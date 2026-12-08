@@ -1,0 +1,32 @@
+{
+  "scenario": "workouts-v1",
+  "scene": "workouts/full",
+  "launch_to_ready_p95_ms": 600,
+  "max_resident_mib": 128,
+  "idle_renders": 2,
+  "idle_cpu_percent": 1,
+  "release_binary_mib": 30.31,
+  "dist_binary_mib": 19.89,
+  "regression_tolerances": {
+    "launch_to_ready_ms": {
+      "relative": 0.1,
+      "absolute": 25
+    },
+    "max_resident_mib": {
+      "relative": 0.05,
+      "absolute": 4
+    },
+    "idle_cpu_percent": {
+      "relative": 0.5,
+      "absolute": 0.25
+    },
+    "idle_renders": {
+      "relative": 0,
+      "absolute": 0.5
+    },
+    "release_binary_mib": {
+      "relative": 0.02,
+      "absolute": 0.25
+    }
+  }
+}

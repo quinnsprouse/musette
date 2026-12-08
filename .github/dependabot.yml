@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    # why: Rune moves only through cargo xtask rune, which measures, reads the changelog and renders before the bump lands.
+    ignore:
+      - dependency-name: rune
+      - dependency-name: rune-kit
+    # why: every pull request runs the macOS job, and each one runs again when main moves, so a week's updates share one.
+    groups:
+      cargo:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

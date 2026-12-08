@@ -1,0 +1,116 @@
+<workout_file>
+    <uniqueId>0c6f3c1e-7a52-4d0b-9e1a-3b5d2f8a4c10</uniqueId>
+    <legacyIdHash>204815162</legacyIdHash>
+    <author>Musette</author>
+    <name>Threshold Visits</name>
+    <description>A test workout written for Musette, in the shape Zwift saves. It&apos;s a stepped warm-up, three visits to threshold, two short trips above it, and an easy finish.</description>
+    <sportType>bike</sportType>
+    <visibleAfterTime>1798819200</visibleAfterTime>
+    <category>Threshold</category>
+    <tags />
+    <workout>
+        <Warmup Duration="75" Power="0.5">
+            <textevent timeoffset="0" message="Easy spin to start. Nothing to prove yet." locIndex="1" />
+        </Warmup>
+        <Warmup Duration="75" Power="0.57">
+            <textevent timeoffset="0" message="A little more each step." locIndex="2" />
+        </Warmup>
+        <Warmup Duration="75" Power="0.63">
+            <textevent timeoffset="0" message="Keep your shoulders loose." locIndex="3" />
+        </Warmup>
+        <Warmup Duration="75" Power="0.7">
+            <textevent timeoffset="0" message="Last small step of the ramp." locIndex="4" />
+        </Warmup>
+        <Warmup Duration="300" Power="0.75">
+            <textevent timeoffset="0" message="Hold this and let your breathing settle." locIndex="5" />
+            <textevent timeoffset="150" message="Halfway through this one." locIndex="6" />
+        </Warmup>
+        <Warmup Duration="90" Power="0.55">
+            <textevent timeoffset="0" message="Ease off. Drink if you need to." locIndex="7" />
+        </Warmup>
+        <SteadyState Duration="60" Power="0.9">
+            <textevent timeoffset="0" message="Bring it up, just under the line." locIndex="8" />
+        </SteadyState>
+        <SteadyState Duration="180" Power="1">
+            <textevent timeoffset="0" message="On the line. Hard, but you&apos;re in control." locIndex="9" />
+            <textevent timeoffset="90" message="Halfway through this one." locIndex="10" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.9">
+            <textevent timeoffset="0" message="Bring it up, just under the line." locIndex="11" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="0.6">
+            <textevent timeoffset="0" message="Recover. Remember how that felt." locIndex="12" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="13" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.9">
+            <textevent timeoffset="0" message="Bring it up, just under the line." locIndex="14" />
+        </SteadyState>
+        <SteadyState Duration="180" Power="1">
+            <textevent timeoffset="0" message="On the line. Hard, but you&apos;re in control." locIndex="15" />
+            <textevent timeoffset="90" message="Halfway through this one." locIndex="16" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.9">
+            <textevent timeoffset="0" message="Bring it up, just under the line." locIndex="17" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="0.6">
+            <textevent timeoffset="0" message="Recover. Remember how that felt." locIndex="18" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="19" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.9">
+            <textevent timeoffset="0" message="Bring it up, just under the line." locIndex="20" />
+        </SteadyState>
+        <SteadyState Duration="180" Power="1">
+            <textevent timeoffset="0" message="On the line. Hard, but you&apos;re in control." locIndex="21" />
+            <textevent timeoffset="90" message="Halfway through this one." locIndex="22" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.9">
+            <textevent timeoffset="0" message="Bring it up, just under the line." locIndex="23" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="0.6">
+            <textevent timeoffset="0" message="Recover. Remember how that felt." locIndex="24" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="25" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="0.95">
+            <textevent timeoffset="0" message="A touch under. Stay smooth." locIndex="26" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="27" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="1">
+            <textevent timeoffset="0" message="On the line. Hard, but you&apos;re in control." locIndex="28" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="29" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="1.05">
+            <textevent timeoffset="0" message="Over the line for a minute – count it down." locIndex="30" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="0.95">
+            <textevent timeoffset="0" message="A touch under. Stay smooth." locIndex="31" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="32" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="0.6">
+            <textevent timeoffset="0" message="Recover. Remember how that felt." locIndex="33" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="34" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="1">
+            <textevent timeoffset="0" message="On the line. Hard, but you&apos;re in control." locIndex="35" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="36" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="1.05">
+            <textevent timeoffset="0" message="Over the line for a minute – count it down." locIndex="37" />
+        </SteadyState>
+        <SteadyState Duration="120" Power="1">
+            <textevent timeoffset="0" message="On the line. Hard, but you&apos;re in control." locIndex="38" />
+            <textevent timeoffset="60" message="Halfway through this one." locIndex="39" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.65">
+            <textevent timeoffset="0" message="Done. Spin it out." locIndex="40" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.6">
+            <textevent timeoffset="0" message="Recover. Remember how that felt." locIndex="41" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.55">
+            <textevent timeoffset="0" message="Easier again." locIndex="42" />
+        </SteadyState>
+        <SteadyState Duration="60" Power="0.5">
+            <textevent timeoffset="0" message="That&apos;s the ride. Nice work." locIndex="43" />
+        </SteadyState>
+    </workout>
+</workout_file>

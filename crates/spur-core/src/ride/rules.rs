@@ -1,0 +1,20 @@
+// why: the bar opens for the last ten seconds of a block and the first eight of the next, from the presence board.
+pub const BAR_BEFORE_END_MS: u64 = 10_000;
+pub const BAR_AFTER_START_MS: u64 = 8_000;
+pub const LONG_BLOCK_INVERT_MS: u64 = 10_000;
+pub const SHORT_BLOCK_INVERT_MS: u64 = 3_000;
+
+pub const FINISH_BAR_MS: u64 = 20_000;
+pub const FREE_RIDE_AFTER_MS: u64 = 60_000;
+
+// why: a finish line this far before the planned end is a quit, which gets no celebration.
+pub const EARLY_QUIT_MS: u64 = 5_000;
+
+pub const NUDGE_AFTER_MS: u64 = 5_000;
+pub const NUDGE_OFF_PERMILLE: u32 = 50;
+
+// why: from the plan; the probe ride can widen or narrow it.
+pub const SPLIT_WINDOW_MS: u64 = 3_000;
+
+// why: provisional; covers a watt of rounding between Zwift's FTP sums and ours, with room to spare.
+pub const TARGET_NOTICE_TOLERANCE_WATTS: u32 = 5;

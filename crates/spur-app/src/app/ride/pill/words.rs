@@ -1,0 +1,108 @@
+use rune::LocalTime;
+use spur_core::clock_text::{clock, clock_of_day, time_left};
+use spur_core::ride::{NextBlock, NumbersOnly, TargetView, WorkoutView};
+use spur_core::workout::{BlockKind, NumbersOnlyReason};
+use spur_core::zone::Effort;
+
+// why: every word the pill and bar show that the core's clock text does not already give.
+pub const NEXT: &str = "Next";
+pub const WATTS: &str = "W";
+pub const AVERAGE: &str = "avg";
+pub const AVERAGE_WATTS: &str = "avg W";
+// why: the widest words a ride puts after power and heart rate, a three-digit target and a zone; their slots are measured to hold them.
+pub const POWER_ROOM: &str = "/ 000 W";
+pub const HEART_ROOM: &str = "Z0";
+pub const ESTIMATED: &str = "Estimated";
+// why: the quiet mark beside a countdown Musette only estimates: read as "about".
+pub const ABOUT: &str = "~";
+pub const RIDING: &str = "Riding";
+pub const FREE_RIDE: &str = "Free ride";
+pub const SEPARATOR: &str = " · ";
+// why: a thin space between a time's digits and its smaller "h" or "m", set at the unit's size so it stays small.
+pub const UNIT_SPACE: &str = "\u{2009}";
+
+pub fn numbers_only(why: &NumbersOnly) -> &'static str {
+    match why {
+        NumbersOnly::NoPlan => "No workout chosen",
+        NumbersOnly::NotStarted => "Workout not started",
+        NumbersOnly::CannotFollow { reason, .. } => match reason {
+            NumbersOnlyReason::DistanceBlock => "Can't time a distance workout",
+            NumbersOnlyReason::RouteBased => "Can't time a route workout",
+        },
+    }
+}
+
+pub fn kind_name(kind: BlockKind, effort: Option<Effort>) -> &'static str {
+    match kind {
+        BlockKind::WarmUp => Effort::WarmUp.name(),
+        BlockKind::CoolDown => Effort::CoolDown.name(),
+        BlockKind::Ramp => "Ramp",
+        BlockKind::FreeRide => FREE_RIDE,
+        BlockKind::Steady => effort.map_or(FREE_RIDE, Effort::name),
+    }
+}
+
+pub fn per_target(watts: u32) -> String {
+    format!("/ {watts} {WATTS}")
+}
+
+pub fn per_cadence(rpm: u32) -> String {
+    format!("/ {rpm}")
+}
+
+// why: where the block sits: its place in a set, the span a moving target covers, or its place in the workout.
+pub fn place(view: &WorkoutView) -> String {
+    let moving = view
+        .target
+        .filter(|target| target.start_watts != target.end_watts);
+    if let Some(set) = view.set {
+        format!("{} of {}", set.index, set.count)
+    } else if let Some(TargetView {
+        start_watts,
+        end_watts,
+        ..
+    }) = moving
+    {
+        format!("{start_watts} to {end_watts} {WATTS}")
+    } else {
+        format!(
+            "Block {} of {}",
+            view.block.saturating_add(1),
+            view.blocks()
+        )
+    }
+}
+
+pub fn next_detail(next: &NextBlock) -> String {
+    let length = clock(u64::from(next.seconds));
+    next.target_watts.map_or(length.clone(), |watts| {
+        format!("{length} at {watts} {WATTS}")
+    })
+}
+
+pub fn ridden(ms: u64) -> String {
+    format!("{} ridden", clock(ms / 1_000))
+}
+
+pub fn left(seconds: u64) -> String {
+    format!("{}{SEPARATOR}ends ", time_left(seconds))
+}
+
+// why: the clock time the workout ends, in the Mac's own time zone; a pure function of the instant, so it reads no clock.
+pub fn clock_time(at_ms: u64) -> String {
+    let local = LocalTime::at(i64::try_from(at_ms).unwrap_or(i64::MAX));
+    let minutes = local.hour.saturating_mul(60).saturating_add(local.minute);
+    clock_of_day(u16::try_from(minutes).unwrap_or(0))
+}
+
+pub fn blocks_done(done: usize, blocks: usize) -> String {
+    format!("{done} of {blocks} blocks{SEPARATOR}")
+}
+
+pub fn kilojoules(kj: u32) -> String {
+    format!("{kj} kJ")
+}
+
+pub fn average_power(watts: u32) -> String {
+    format!("{watts} {WATTS}")
+}

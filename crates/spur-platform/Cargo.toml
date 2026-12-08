@@ -1,0 +1,27 @@
+[package]
+name = "spur-platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+objc2-app-kit.workspace = true
+objc2 = { workspace = true, features = ["std"] }
+objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSString", "NSUUID", "NSValue"] }
+block2 = { workspace = true, features = ["std"] }
+dispatch2 = { workspace = true, features = ["std", "block2", "objc2"] }
+libc.workspace = true
+objc2-core-bluetooth = { workspace = true, features = ["std", "bitflags", "dispatch2", "CBAdvertisementData", "CBAttribute", "CBCentralManager", "CBCharacteristic", "CBManager", "CBPeer", "CBPeripheral", "CBService", "CBUUID"] }
+
+[dev-dependencies]
+objc2-foundation = { workspace = true, features = ["std", "NSDate", "NSGeometry", "NSRunLoop", "NSString"] }
+
+# why: the main queue and AppKit answer only on the process's main thread, and the default harness runs each test on a thread of its own.
+[[test]]
+name = "main_thread"
+harness = false
+
+[lints]
+workspace = true

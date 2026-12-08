@@ -1,0 +1,88 @@
+[workspace]
+members = ["crates/*", "xtask"]
+default-members = ["crates/spur-app"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3", default-features = false, features = ["accessibility", "metal-backend"] }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
+accesskit = "=0.25.2"
+objc2-app-kit = "=0.3.2"
+objc2 = { version = "=0.6.5", default-features = false }
+objc2-foundation = { version = "=0.3.2", default-features = false }
+block2 = { version = "=0.6.2", default-features = false }
+dispatch2 = { version = "=0.3.1", default-features = false }
+libc = { version = "=0.2.191", default-features = false }
+objc2-core-bluetooth = { version = "=0.3.2", default-features = false }
+roxmltree = { version = "=0.21.2", default-features = false, features = ["std"] }
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.150"
+
+[workspace.lints.rust]
+unused_must_use = "deny"
+unused_qualifications = "deny"
+unused_lifetimes = "deny"
+trivial_numeric_casts = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+mem_forget = "deny"
+exit = "deny"
+allow_attributes = "deny"
+arithmetic_side_effects = "deny"
+cast_lossless = "deny"
+cast_possible_truncation = "deny"
+cast_possible_wrap = "deny"
+cast_sign_loss = "deny"
+cognitive_complexity = "deny"
+float_cmp = "deny"
+fn_params_excessive_bools = "deny"
+get_unwrap = "deny"
+indexing_slicing = "deny"
+let_underscore_must_use = "deny"
+lossy_float_literal = "deny"
+map_err_ignore = "deny"
+multiple_unsafe_ops_per_block = "deny"
+needless_pass_by_value = "deny"
+panic = "deny"
+panic_in_result_fn = "deny"
+string_slice = "deny"
+struct_excessive_bools = "deny"
+too_many_lines = "deny"
+undocumented_unsafe_blocks = "deny"
+unreachable = "deny"
+unused_result_ok = "deny"
+unwrap_in_result = "deny"
+wildcard_enum_match_arm = "deny"
+
+[profile.release]
+debug = "line-tables-only"
+
+[profile.dist]
+inherits = "release"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+debug = false
+
+[profile.dev.package."*"]
+opt-level = 2
+
+# why: Rune builds with its own copies of these crates, and Cargo applies a patch only from the workspace that builds, so Rune's patch table is repeated here at Rune's revision. Without winit's, Rune doesn't compile.
+[patch.crates-io]
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }

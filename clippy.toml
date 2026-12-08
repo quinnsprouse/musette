@@ -1,0 +1,17 @@
+too-many-lines-threshold = 60
+cognitive-complexity-threshold = 12
+too-many-arguments-threshold = 6
+max-fn-params-bools = 1
+max-struct-bools = 3
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+disallowed-macros = [
+  { path = "std::debug_assert", reason = "a check that vanishes in release hides the bug where it ships; handle the case or return an error" },
+  { path = "std::debug_assert_eq", reason = "a check that vanishes in release hides the bug where it ships; handle the case or return an error" },
+  { path = "std::debug_assert_ne", reason = "a check that vanishes in release hides the bug where it ships; handle the case or return an error" },
+]
+disallowed-methods = [
+  { path = "std::env::set_var", reason = "process-wide state changed at run time is invisible to callers; pass the value where it is needed" },
+  { path = "std::env::remove_var", reason = "process-wide state changed at run time is invisible to callers; pass the value where it is needed" },
+  { path = "std::process::abort", reason = "return an error and let main report it" },
+]

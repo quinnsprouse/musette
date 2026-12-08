@@ -1,0 +1,61 @@
+# Shipping
+
+`app.json` holds the app's display name, identifier, version, minimum macOS version, and category. `build.rs` uses the name and identifier for `spur::TITLE` and `spur::IDENTIFIER`. `version-match` requires the workspace version to match `app.json`. The executable stays `spur`, the package name the code imports, whatever `app.json` calls the app.
+
+`cargo xtask bundle` builds the `dist` profile into a signed `target/bundle/<Name>.app`, a zip, and a disk image, with the app icon and license notices for the fonts, icons, and app. The disk image, `<Name>-<version>.dmg`, holds the app beside a link to Applications. It is the file a person downloads; the zip is for notarizing and the update feed.
+
+- It builds for this Mac's architecture only. An Apple silicon build is not a universal binary, so don't claim Intel support without building and testing that target.
+- Without `SPUR_SIGN_IDENTITY`, the bundle is signed ad hoc for use on this Mac, with no hardened runtime and no entitlements, and the disk image is unsigned. macOS forgets the Bluetooth and Documents permissions each time an ad hoc build changes. On another Mac, Gatekeeper blocks the first open of an ad hoc build until the person chooses Open Anyway in System Settings, under Privacy & Security.
+- With `SPUR_SIGN_IDENTITY` set, the disk image is signed too, and the bundle is signed with the hardened runtime and the entitlements in `assets/app.entitlements`, which allow Bluetooth. It asks Apple's server for a secure timestamp only when Apple issued the identity, because the server may refuse a self-made certificate. A self-made certificate keeps the permissions across rebuilds but can't be notarized.
+- `Info.plist` carries `NSBluetoothAlwaysUsageDescription` and `NSDocumentsFolderUsageDescription`, set in `scripts/bundle.mjs`. macOS ends an app that uses Bluetooth without the first, so the app starts Bluetooth only when its bundle has that key. `scripts/test-bundle.mjs` checks the plist, the entitlements, the license files, and the signing arguments without building or signing.
+
+## Where data lives
+
+- Preferences and data share the folder `rune::prefs::Prefs` uses for the identifier, described in [Rune](RUNE.md#menus-shortcuts-and-preferences). It holds `prefs.json` and any file a screen's store saves. `cargo run` and the bundled app use the same folder because both read the identifier from `app.json`.
+- A new identifier starts with an empty folder and default preferences, so the FTP, zones and chosen workout reset. The old folder stays in place, so existing installs lose access to their data unless your app moves it.
+
+## Before you ship outside your Mac
+
+1. Set your identifier and version in `app.json`. Replace the app icon using [Assets](ASSETS.md).
+2. Add the license notices your Rust dependencies require. The bundle includes only those for the fonts, icons, and app.
+3. Run `cargo xtask bundle` with `SPUR_SIGN_IDENTITY` set to your Developer ID Application identity from your keychain.
+4. Submit the disk image with `xcrun notarytool submit <dmg> --keychain-profile <profile> --wait`. One accepted submission covers the image and the app inside it.
+5. Staple the accepted ticket to both with `xcrun stapler staple <dmg>` and `xcrun stapler staple <app>`. Validate each with `xcrun stapler validate`, then zip the app again with `ditto -c -k --keepParent <app> <zip>`.
+6. Test a quarantined download on a clean Mac running a supported macOS. Check launch, quit, appearance, input, and accessibility.
+
+The kit doesn't notarize or publish the app.
+
+## Release
+
+The site's Download button opens the [latest release's disk image](https://github.com/quinnsprouse/musette/releases/latest/download/Musette.dmg), so every release must carry a disk image named exactly Musette.dmg.
+
+1. Set the version in `app.json` and the workspace, and run `cargo xtask bundle`.
+2. Copy the disk image to that name and publish it with the zip:
+
+   ```sh
+   cp target/bundle/Musette-<version>.dmg Musette.dmg
+   gh release create v<version> Musette.dmg target/bundle/Musette-<version>.zip --title "Musette <version>" --notes-file <notes>
+   ```
+
+3. Download from the link above and open the image to check it.
+
+Until a release is notarized, its notes and the site must say that macOS blocks the first open and how to allow it.
+
+## Updates
+
+The app can tell a person that a newer version exists and open its download address. It doesn't download or install the update.
+
+1. Add `updates` to `app.json`:
+
+   ```json
+   "updates": {
+     "feed": "https://example.com/spur/latest.json",
+     "download": "https://example.com/spur/Spur-{version}.zip"
+   }
+   ```
+
+   The app reads `feed`. `download` is where each release's zip will be, with `{version}` in place of the version. Both must be HTTPS. Without `updates`, the app never checks and has no Check for Updates menu item.
+2. Run `cargo xtask bundle --notes=<file>`. Beside the zip, it writes a file named latest.json with the version, the download address, and the notes from that file.
+3. After notarizing, publish the zip at the download address, and then latest.json at the feed address. In the other order, an app that reads the feed offers a download that isn't there yet.
+
+The feed's address may redirect to the file, as the latest/download link of a GitHub release does. Each hop must be HTTPS. The app ignores feed fields it doesn't know, so a later feed can carry more.

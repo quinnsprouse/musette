@@ -1,0 +1,130 @@
+pub mod bench;
+mod carry;
+mod controls;
+mod face;
+mod feeds;
+mod journal;
+mod landing;
+mod launch;
+mod live;
+mod log;
+mod menu;
+mod motion;
+mod motion_stories;
+mod overlay;
+mod panel;
+mod pill;
+mod placed_stories;
+mod replay;
+mod scripts;
+mod shell;
+mod sources;
+mod stories;
+mod translate;
+pub mod workout_file;
+
+pub use carry::{Carry, Settle, bounded, nearest};
+pub use controls::{
+    SETTINGS_ACTION, Targets, choose_source, chosen, move_pill, open_settings, press,
+};
+pub use face::{DONE, Face, Lead, Mark, Number, PAUSED, RECONNECTING, Time, Tone, WAITING};
+pub use feeds::{DeviceRow, Feeds, MAX_DEVICE_ROWS, Source};
+pub use journal::{
+    Entry, JOURNAL_FOLDER, JOURNAL_ON, JOURNAL_VERSION, Journal, MALFORMED_EVERY_MS, MalformedNote,
+    entry_for, file_name, line, showing,
+};
+pub use landing::{LANDING_NAME, Landing, Mover, attach};
+pub use launch::{BENCH_FLAG, Launch, REPLAY_FLAG, launch, workouts_folder};
+pub use live::{SensorsLink, scan, start_sensors, zwift_changed};
+pub use log::{
+    LOG_FOLDER, LogSource, MAX_NOTE_CHARS, Note, Read, event_for, local_offset, log_folder,
+    note_for,
+};
+pub use menu::{
+    CHORDS, Choice, Control, MenuInput, SensorsState, available, choice, describe, status,
+};
+pub use motion::{Knob, Morph, Roll, Shape, Slow, Tuning, Turn};
+pub use motion_stories::{MOVING, Moving, Step, times};
+pub use overlay::{LOG_POLL, Logged, MenuItemLink, Overlay, poll};
+pub use panel::{
+    Column, DEFAULT_SPOT, Free, PANEL_NAME, Row, SPOTS, STAGE, Screen, Spot, configured, placement,
+    spec, strip,
+};
+pub use pill::words::UNIT_SPACE;
+pub use pill::{
+    Caption, Cell, CellInk, Reading, Sheet, Tail, Trend, Words, effort_layers, view, words,
+};
+pub use placed_stories::{LANDING_STORY, PLACED, Placed};
+pub use replay::{
+    Cue, LOG_LATE_S, MAX_REPLAY_EVENTS, REPLAY_EPOCH_MS, Replay, SCRIPTS, Script, events, fixture,
+    fixture_with, script,
+};
+pub use shell::put_up;
+pub use sources::screen;
+pub use sources::{Sources, ZWIFT_BUNDLE_ID, install, opening};
+pub use stories::{Fixture, STORIES, board_config, names, playground};
+pub use translate::{Offer, Untranslated, translate};
+
+use rune::{AppHandle, OverlayHandle};
+use spur_core::ride::{Event, Sensor};
+
+pub type Handle = OverlayHandle<Overlay>;
+
+// why: what the app's state keeps of a running overlay: the handle that feeds it and the window's handle, which reopening the app shows.
+pub struct Link {
+    pub overlay: Handle,
+    pub window: AppHandle<super::State>,
+}
+
+pub fn now_ms() -> u64 {
+    spur_platform::follow::now_ms()
+}
+
+// why: the one door every outside event goes through; the time is the caller's, taken when the event happened, and the overlay takes its own fresh time to draw.
+pub fn send(handle: &Handle, event: Event) {
+    handle.update_if(move |s, tx| s.take(event, tx));
+}
+
+// why: the seam for Bluetooth: a decoded reading enters here, on the main thread, stamped as it arrives.
+pub fn reading(handle: &Handle, sensor: Sensor, value: u32) {
+    let at_ms = now_ms();
+    send(
+        handle,
+        Event::Reading {
+            sensor,
+            value,
+            at_ms,
+        },
+    );
+}
+
+pub fn sensor_dropped(handle: &Handle, sensor: Sensor) {
+    let at_ms = now_ms();
+    send(handle, Event::SensorDropped { sensor, at_ms });
+}
+
+pub fn trainer_target(handle: &Handle, watts: u32) {
+    let at_ms = now_ms();
+    send(handle, Event::TrainerTarget { watts, at_ms });
+}
+
+// why: what Settings hands the overlay in one go, so the screens never reach inside it.
+#[derive(Clone, Copy)]
+pub struct Settings {
+    pub config: spur_core::ride::Config,
+    pub spot: Spot,
+}
+
+pub fn apply_settings(handle: &Handle, settings: Settings) {
+    let Settings { config, spot } = settings;
+    // why: the strip moves only when the spot changed, so saving zones never nudges the pill.
+    handle.update_if(move |s, tx| {
+        s.set_spot(spot);
+        s.set_config(config, tx)
+    });
+}
+
+pub fn choose_plan(handle: &Handle, plan: spur_core::workout::Plan) {
+    let at_ms = now_ms();
+    send(handle, Event::PlanChosen { plan, at_ms });
+}

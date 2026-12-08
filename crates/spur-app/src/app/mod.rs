@@ -1,0 +1,163 @@
+mod actions;
+mod preferences;
+pub mod ride;
+mod scenes;
+mod screen;
+mod storage;
+pub mod update;
+
+pub use crate::screens::Route;
+pub(crate) use actions::gated;
+pub use actions::{Action, Menu, Scope, actions, menu_items};
+pub use preferences::{
+    APPEARANCE, Appearance, FTP, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, MAX_HR,
+    NUDGE, OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Pref, Preferences, Switch, SwitchPref,
+    THRESHOLD_HR, apply_to_overlay, ftp, heart_zones, ride_settings, set_position,
+};
+pub use scenes::{Scene, scenes};
+pub use screen::{Routed, Screen};
+pub use storage::{Storage, ZWIFT_WORKOUTS, zwift_workouts};
+
+use crate::{
+    log,
+    screens::Screens,
+    tokens::{Contrast, Palette, Scheme},
+};
+use rune::{Cx, El, Key, KeyEvent, Tx, Waker};
+use std::sync::{Arc, OnceLock};
+
+type Wake = Arc<OnceLock<Waker>>;
+
+pub struct State {
+    pub update: update::State,
+    pub route: Route,
+    pub screens: Screens,
+    pub preferences: Preferences,
+    pub storage: Storage,
+    pub increase_contrast: bool,
+    // why: the overlay and the window's handle on a launch that put the panel up; None in tests, scenes and measurement runs.
+    pub ride: Option<ride::Link>,
+    wake: Wake,
+}
+
+impl State {
+    pub fn new(storage: Storage) -> State {
+        let wake = Wake::default();
+        let preferences = Preferences::open(&storage);
+        let screens = Screens::open(&storage, &preferences, &forward(&wake));
+        State::with(storage, preferences, screens, wake)
+    }
+
+    fn with(storage: Storage, preferences: Preferences, screens: Screens, wake: Wake) -> State {
+        State {
+            update: update::State::new(forward(&wake)),
+            route: Route::HOME,
+            screens,
+            preferences,
+            storage,
+            increase_contrast: spur_platform::increase_contrast(),
+            ride: None,
+            wake,
+        }
+    }
+
+    pub fn is_modal(&self) -> bool {
+        self.update.open || self.screens.is_modal()
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.update.is_busy() || self.screens.is_busy()
+    }
+
+    // why: what a screen built after the window opened, as a scene builds one, gives its jobs.
+    pub fn waker(&self) -> Waker {
+        forward(&self.wake)
+    }
+}
+
+// why: Rune hands over its waker in setup, after the screens have opened, so every job wakes the window through the cell setup fills; until then waking does nothing.
+fn forward(wake: &Wake) -> Waker {
+    let wake = wake.clone();
+    Arc::new(move || {
+        if let Some(waker) = wake.get() {
+            waker();
+        }
+    })
+}
+
+pub fn init() -> State {
+    State::new(Storage::memory())
+}
+
+pub fn setup(s: &mut State, waker: Waker) {
+    if s.wake.set(waker).is_err() {
+        log::event("app", "setup ran twice; the first waker stays");
+    }
+    launched(s);
+}
+
+// why: setup runs after init, where main.rs hands over the overlay; only then may the screens feed it, and the saved workout is chosen again once the list has loaded. The overlay took the saved settings when it was made.
+fn launched(s: &mut State) {
+    let Some(link) = &s.ride else {
+        return;
+    };
+    s.screens.live(&s.storage, &link.overlay);
+}
+
+pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
+    let updated = s.update.poll(tx);
+    s.screens.poll(tx) || updated
+}
+
+// why: an accessory app has no Dock icon and Rune brings nothing back for one, so launching Musette again opens its window here.
+pub fn reopen(s: &mut State, _: bool, _: &mut Tx) -> bool {
+    let Some(link) = &s.ride else {
+        return false;
+    };
+    link.window.open();
+    true
+}
+
+pub fn show(s: &mut State, route: Route, tx: &mut Tx) {
+    s.route = route;
+    tx.instant();
+}
+
+pub fn back_on_escape(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
+    if event.key != Key::Escape {
+        return false;
+    }
+    show(s, Route::HOME, tx);
+    true
+}
+
+pub fn key(s: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
+    if s.is_modal() {
+        return false;
+    }
+    if actions::key(s, event, tx) {
+        return true;
+    }
+    s.route.key(s, event, tx)
+}
+
+// why: the one rule for the palette: the appearance preference over the system's, and the Increase Contrast setting.
+pub fn palette(s: &State, system_dark: bool) -> Palette {
+    let dark = s.preferences.get(APPEARANCE).is_dark(system_dark);
+    Palette::new(
+        Scheme::from_dark(dark),
+        Contrast::from_increased(s.increase_contrast),
+    )
+}
+
+pub fn playground_dark(s: &State) -> bool {
+    // why: Playground::dark is given only the state, so System asks AppKit for the appearance.
+    palette(s, spur_platform::dark_appearance()).scheme == Scheme::Dark
+}
+
+pub fn view(s: &State, cx: &mut Cx<State>) -> El {
+    let p = palette(s, cx.system_dark());
+    let mut layers = vec![s.route.view(s, cx, p)];
+    update::dialog(&s.update, p, &mut layers);
+    rune::el().w_full().h_full().children(layers)
+}

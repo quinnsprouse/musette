@@ -1,0 +1,201 @@
+# Architecture
+
+| Crate | Owns | May depend on |
+| --- | --- | --- |
+| `spur-core` | Deterministic domain types: zones, workouts, the ride, sensor bytes, Zwift's log lines, and time as text | Nothing |
+| `spur-platform` | Native calls Rune does not expose and any unsafe code: file watches, Bluetooth, the menu-bar item, and the panel | AppKit, Core Bluetooth |
+| `spur-app` | The app's frame, screens, the overlay, recipes, shared controls, and tokens | Rune, serde, both crates above |
+
+### Core modules
+
+Each takes times as plain numbers and reads no file, clock, or environment.
+
+| Module | Holds |
+| --- | --- |
+| `zone` | `Ftp`, power zones, and heart-rate zones from a maximum, a threshold, or custom floors |
+| `workout` | `Workout` and its blocks, and `Plan`, which is no workout, a timed one, or one Musette can only show numbers for |
+| `ride` | `Ride`, the state machine. `Ride::apply` takes an `Event` and `Ride::snapshot` gives the `Snapshot` the pill draws |
+| `sensor` | Decoders for the Bluetooth heart-rate, power, speed and cadence, and indoor-bike packets, and `CadenceMeter` |
+| `zwift_log` | `LogClock`, which turns the log's stamps into absolute seconds, and `classify`, which picks the lines that matter |
+| `clock_text` | Countdowns, clock times, and watts as text |
+
+### Platform modules
+
+Everything here runs on the main thread and reports through callbacks.
+
+| Module | Holds |
+| --- | --- |
+| `follow` | `Follower`, which reads the new lines of Zwift's log, and `now_ms`, the one wall clock |
+| `watch` | `Watch`, file-change notices for a folder and the file open in it |
+| `screen` | `menu_bar_height`, `size`, and `ScreenWatch`, which reports a Space or screen change |
+| `apps` | `is_running` and `AppWatch`, which report Zwift starting and quitting |
+| `panel` | `pin_dark`, which keeps the overlay's glass dark in light mode |
+| `sensors` | `Sensors`, read-only Bluetooth that joins devices Zwift has connected. It starts only inside the signed app |
+| `status_item` | `StatusItem`, the menu-bar item and its menu |
+| `journal` | `Journal`, one ride's journal file, written a line at a time |
+| `on_main` | `OnMain`, which holds a value that may be touched only on the main thread |
+| `xtask` | Checks and tooling, never shipped | Its own tools |
+
+## Layout
+
+Paths are under `crates/spur-app/`.
+
+| Path | Holds |
+| --- | --- |
+| `src/lib.rs` | `spec()`, which starts without disk access, `app(storage)`, the running app, and `bench_app()`, the test bench's window |
+| `src/main.rs` | The app on real storage. A plain launch or `--replay` also puts up the overlay; `--bench` opens the test bench's own window instead |
+| `src/log.rs` | All diagnostic logging |
+| `src/jobs.rs` | `Jobs`, for all background work |
+| `src/app/mod.rs` | The frame's root `State`, init, setup, poll, key, and view |
+| `src/app/update/` | App-wide update state, transport, dialog, sidebar row, and scenes |
+| `src/app/screen.rs` | The `Screen` trait |
+| `src/app/actions.rs` | Actions, the menu bar, and `gated!` |
+| `src/app/preferences.rs` | Preference keys and the values shared by two screens |
+| `src/app/storage.rs` | Where preferences and data live, and Zwift's workouts folder |
+| `src/app/ride/` | The overlay, its live sources, the menu-bar item, and its stories. See [The overlay](#the-overlay) |
+| `src/app/scenes.rs` | `State::scene()`, where every scene starts |
+| `src/screens/mod.rs` | The `screens!` list |
+| `src/screens/settings/mod.rs` | Settings, the smallest complete screen |
+| `src/screens/workouts/mod.rs` | Workouts, the home screen and the model for reads |
+| `src/recipes/mod.rs` | One Playground story per pattern and the `Design/Tokens` page |
+| `src/ui/mod.rs` | The shell and the shared controls, free of domain types |
+| `src/tokens/mod.rs` | Every color, metric, and type style |
+| `tests/app/main.rs` | The one test binary |
+
+A screen is a folder under `src/screens/`. `cargo xtask new screen <name>` writes the four files required by `screen-shape` and a test file. It registers the screen and the test.
+
+| File | Holds |
+| --- | --- |
+| `mod.rs` | `State`, `impl Screen`, small state methods, and constructors for scenes |
+| `view.rs` | `view`. After about 150 lines, split it by region into neighboring files, as `screens/workouts/` does |
+| `keys.rs` | Unmodified keys. A chord is an [action](#actions-and-keys) |
+| `scenes.rs` | `SCENES` and the scene functions |
+| `actions.rs` | `ACTIONS`, once there are several actions |
+| `service.rs` | Jobs, with submodules as needed, as in `screens/workouts/service/folder.rs` |
+| `store.rs` | File storage, once the screen saves anything, with its format in a module under it |
+
+## Rules of the structure
+
+1. **One list of screens.** `screens!` in `screens/mod.rs` has one line per screen, and its first line is `Route::HOME`. `app/` names no screen. A screen builds its `crate::jobs::Jobs` from the waker that `open` and `scene` receive, so each job result wakes the window. `screen-shape` enforces the folder structure and list entry.
+2. **One root state.** `app::State` holds the route, each screen's `State` under `screens`, as in `s.screens.workouts`, and the frame's state, such as preferences.
+3. **Handlers narrow the root state.** Rune has [no lenses](RUNE.md#state-and-handlers), so handlers are closures over `app::State`. Pass the narrowest state a screen function needs, as in `|s: &mut app::State| service::reload(&mut s.screens.workouts)`. Pass the root state only when the function needs the route or preferences. `handler-size` limits handlers to two statements.
+4. **Screens never import each other.** `screen-imports` rejects imports from another screen. Values shared by two screens, such as `Appearance`, live in `app/preferences.rs`. Copy recipes instead of importing `crate::recipes`, so the recipes remain free to change. `duplicates` accepts a recipe's function copied as it is.
+5. **Shared code has no screen dependencies.** `shared-imports` forbids `ui/` and `recipes/` from importing `screens`, `app`, or `spur_core`, except `spur_core::listed!`. You can replace each screen without changing shared code.
+6. **Blocking I/O runs in a job.** `blocking-io` allows it only in a screen's service or store. The policy can't tell whether a call runs in a job, so each store method takes a [`Background`](#reads-and-writes). The exception is `Preferences`, which writes `rune::prefs::Prefs` from handlers as Rune intends, under `prefs-in-frame`.
+7. **Routing stays in the window.** `app::show` switches the route at once. Escape and back buttons go to `Route::HOME`. Every screen's `poll` runs regardless of the route, so a hidden screen can receive a job result.
+8. **Scenes reach their state the way the app does.** Name a scene `<screen>/<state>` in lowercase, as in `workouts/missing`, and list it in `SCENES`. Each scene starts from `app::State::scene()` and calls the running app's functions, so it can't show an unreachable state. Scenes leave no work pending. Workouts' scenes therefore publish made-up workouts through `service::publish` and start no read.
+9. **A listed enum includes its list.** When a picker, tabs, or a sidebar show an enum's variants, declare it with `spur_core::listed!`. The macro adds `ALL`, so nobody writes the list by hand.
+
+## Reads and writes
+
+Workouts is the model for a screen that reads files. `screens/workouts/service.rs` starts the read and lands its answer, `screens/workouts/service/folder.rs` does the blocking reads inside the job, and `screens/workouts/words.rs` words each failure for a person. Follow these rules.
+
+- Data is available only after a load succeeds. The `Source` is `Loading`, `Ready(Arc<[Entry]>)`, or `Failed(FolderError)`.
+- `service::publish` alone changes the source state, and hands the overlay the chosen workout's plan when it changed.
+- Each kind of work has its own `Jobs`. Starting a job supersedes the one in progress on the same instance. `is_busy` covers every `Jobs` because tests wait for it to turn false.
+- Long jobs check their `Cancel` as they run, as `folder::read` does between files, so superseded work frees its worker.
+- Every read is bounded by a named constant: `MAX_FOLDERS`, `MAX_FILES` and `MAX_FILE_BYTES`.
+- `Jobs::take` returns `Err(Lost)` when a job ends without a result, as a panicked job does. A lost load becomes a failure with Try again.
+- Every function that touches disk takes a `&service::Background`. Only the service can make one, so a handler or a view can't read a file by mistake.
+- A file the screen can't use is listed with its reason, not hidden. A folder it can't read replaces the list with its message and Try again. `crate::log` gets the full error.
+- The person's own folders are read only on a live launch, as `ride::workouts_folder` decides. `Storage::workouts` names the folder, and tests name a temporary one with `Storage::with_workouts`.
+
+A screen that saves follows the same shape with a `store.rs`: writes are pessimistic and run one at a time, the source changes only when the save succeeds, a new value passes the same check as a loaded one, the file is written through a temporary file and a rename, and its format carries a version number that a newer build raises and an older file still reads.
+
+## Remote data
+
+`Recipes/Remote` in `recipes/remote.rs` is the model for a screen that gets data from a server. Copy `Transport`, `Refusal`, `Failure`, `fetch`, `load`, and `poll` into the screen's `service.rs`. Copy `Load` and the recipe's `State` fields into the screen's `mod.rs`. Build `reads` from the waker that `open` receives. The recipe uses `App::handle()` only because a story has no `setup`. Copy the list in `recipes/remote/view.rs` with its `Selection`, and pass the keys to `ui::list_key` from the screen's `keys.rs`.
+
+Start the first load in `open`, as `State::new` does in the recipe. `open` runs for every screen at launch, and `app::show` only switches the route, so the answer is usually there when the screen appears. Reload and Try again load again. Give the screen its own `scene` that starts no request, as Workouts does.
+
+- Call the blocking `Transport` only inside a job. Don't add an async runtime. Jobs already run off the main thread, so a runtime adds an unnecessary scheduler and binary size.
+- Convert each error to a typed `Failure` where it happens, and send the underlying error to `crate::log`. Show `Failure::title()` and `Failure::message()` in the view, never the raw error. Offline has its own title and message, with Try again.
+- `fetch` checks the job's `Cancel` before each attempt. A real transport checks it between reads, so superseded work stops early.
+- Retries are bounded by `ATTEMPTS` and limited to what `Refusal::retries` allows. They wait through `Transport::wait`, so tests don't sleep.
+- `fetch` rejects a response over `MAX_RESPONSE` as `TooLarge` without keeping a partial response.
+- Writes to a server are pessimistic too. Retry only when the server makes repeating the write safe.
+- Tests script the fake transport in `recipes/remote/fake.rs`, so they need no network or clock. Until the server exists, copy `Fake` and `Reply` as the stand-in. A script of replies can fail and then answer, which one fixed reply can't.
+
+### Adding a client crate
+
+`std::net` has no TLS, so a product usually needs a blocking HTTP client crate, such as [ureq](https://crates.io/crates/ureq). Read the source of the version you pin. Decide in the transport:
+
+- The connection timeout and the timeout for each read, so an unresponsive server fails as `TimedOut` and releases one of Rune's `MAX_THREADS` workers.
+- Which statuses become `Refusal::Unavailable` for `fetch` to retry, such as a 5xx or 429, and which become `Refusal::Refused`.
+- How to stream the body so `fetch` applies `MAX_RESPONSE` while it reads. Reading the whole body first defeats the limit.
+- The TLS stack and the crate features you need. Turn off the rest.
+
+Keep every call to the crate in the transport because `blocking-io` doesn't recognize its paths. Declare the crate in `[workspace.dependencies]` with an exact `=` version, and inherit it in `crates/spur-app/Cargo.toml` with `.workspace = true`. Commit the `Cargo.lock` that Cargo writes. If the binary exceeds its ceilings, see [Binary size](PERFORMANCE.md#binary-size).
+
+## Storage and preferences
+
+A preference controls the app's setup, such as its appearance, the FTP or the chosen workout. The app works without a preference, so it only logs a failed write. Data is anything a person made or would miss, such as a saved list they built. Even one small list goes through its screen's store and write path, because only that path can show a failed save and offer a retry.
+
+- The owner of a preference declares its typed key, as `screens/workouts/mod.rs` declares `CHOSEN`. Read and write it with `s.preferences.get` and `s.preferences.set`. Keys shared by two screens, or by a screen and the frame, live in `app/preferences.rs`, as the overlay's settings do in `app/preferences/overlay.rs`.
+- The key string is the stored name. Renaming a key or changing its type resets the preference to its default for everyone who saved it.
+
+## Actions and keys
+
+A screen lists its own `ACTIONS` through `app::gated!`, as in `screens/workouts/mod.rs`. `app/actions.rs` builds the menu bar from every screen's list and matches the same chords in `app::key`, so the menu bar and headless tests agree.
+
+- Make a chord an action instead of a case in `keys.rs`, so it appears in the menu bar. An action with `shortcut: None` is only a menu item, which is enough to open a screen.
+- `Scope::Showing` acts while its screen is visible. `Scope::Anywhere` acts on any screen, as Settings… does. Neither acts behind a modal.
+- A row's `run` calls one operation that does nothing when unavailable. The control uses the same check for its enabled state, as Reload in `screens/workouts/view.rs` is disabled while a read is under way.
+- `app::key` ignores keys while anything is modal. Otherwise, it tries the actions, then the current screen's `keys.rs`.
+
+## App-wide features
+
+A feature that belongs to no screen lives in its own folder under `app/`, with its state on `app::State`. `app/update/` is the model. Copy its shape:
+
+- **State and work.** `update::State` owns a `Jobs` for each kind of work, and `app::poll` polls it beside the screens. A call that blocks or starts a process lives in `spur-platform`, because `blocking-io` covers all of `app/`.
+- **Dialog.** `app::view` draws the route, then the feature adds its dialog on top with `ui::dialog`. `State::is_modal` is true while it is open, so no screen takes keys or actions behind it.
+- **Sidebar.** The feature offers its row as a function, as `update::sidebar` does, and the home screen's sidebar places it.
+- **Actions and scenes.** `actions()` in `app/actions.rs` and `scenes()` in `app/scenes.rs` each add the feature's list after the screens'.
+
+### Updates
+
+The app reads the feed that `updates` in `app.json` names ([Shipping](SHIPPING.md#updates)). Only a launch with no arguments and without `SPUR_MEASURE` checks, which `main.rs` decides: once at launch, then every 24 hours through `Tx::wake_after`. Tests, scenes, `look` and `perf` build `State::new`, which never asks.
+
+A check the person asked for shows its result in the dialog, and a failure there has Try again. A check nobody asked for shows the sidebar row when it finds a newer version. Its failure goes to `crate::log` and changes nothing on screen.
+
+The app opens the release's download address in the browser. It never downloads or runs an update.
+
+## The overlay
+
+The overlay is the pill over the film. It is an app-wide feature in `app/ride/`, with its own state, `Overlay`, in its own panel. `app::State` keeps a `ride::Link`: the overlay's handle and the window's handle. Tests, scenes, and measurement runs have none.
+
+| File | Holds |
+| --- | --- |
+| `mod.rs` | The doors everything else uses: `send`, `reading`, `apply_settings`, and `choose_plan` |
+| `launch.rs` | `launch`, which tells a plain launch, `--replay`, `--bench`, and everything else apart, and `workouts_folder` |
+| `overlay.rs` | `Overlay`, which owns the `Ride`, and `poll`, which wakes when the ride says the next thing changes |
+| `face.rs` | `Face`, what the pill shows for a `Snapshot` |
+| `pill.rs` | The pill and the bar it opens into |
+| `motion.rs` | `Morph`, the kind of change the last change of face was, and `Tuning`, the motion values the bench can change while it runs |
+| `moves.rs` in `pill/` | `Moves`, every transition the pill and the bar use, picked by the spot, the `Morph` and the `Tuning`; the values are in `tokens/overlay/morph.rs` |
+| `digits.rs` in `pill/` | The countdown drawn one character at a time, so a digit that changes rolls |
+| `panel.rs` | `Spot`, the five places the pill rests, `Screen`, and the panel's placement: a strip as wide as the screen in the spot's row |
+| `carry.rs` | The arithmetic of a drag: `Carry`, where a held pill is and which spot it would land in, and `Settle`, the strip's sampled spring to another row |
+| `carry.rs` in `overlay/` | What `Overlay` does with a drag: pick up, follow the pointer, put down, save the spot, and step the settle |
+| `landing.rs` | `Landing`, the click-through strip that outlines the nearest spot while the pill is held, and `Mover`, the handles a drag moves |
+| `sources.rs` | `install`, which puts the panel up with the saved settings and starts the log, Zwift, and screen watches |
+| `live.rs` | Bluetooth: started once, joined when Zwift starts, let go when it quits |
+| `feeds.rs` | `Feeds`, which picks one source for each number and counts malformed packets |
+| `translate.rs` | Bluetooth packets to ride events |
+| `log.rs` | Zwift's log lines to ride events |
+| `journal.rs` | The ride journal's lines, for comparing a ride with a recording of Zwift |
+| `menu.rs` | The menu-bar menu and `CHORDS`, the global shortcuts |
+| `controls.rs` | What a menu row or shortcut does |
+| `shell.rs` | Puts up the menu-bar item and registers the shortcuts |
+| `workout_file/` | A Zwift `.zwo` file to a `Plan` |
+| `replay.rs`, `scripts.rs` | Scripted rides for `--replay` and the stories |
+| `stories.rs` | The overlay's Playground stories, which `look` renders |
+| `placed_stories.rs` | The stories for the bottom spots, a held pill, and the landing outline |
+| `motion_stories.rs` | The `Overlay/Motion/…` stories, each a scripted change that R replays and `cargo xtask motion` records as filmstrips |
+| `bench/` | The test bench for `--bench`: its own window, with the overlay on a stage and a deck of rows below; its clock, timeline, moments, keys and pokes. Also the `Overlay/Test bench` story |
+
+- Settings, the menu, and a drag change the pill's position through one function, `app::set_position`, which saves the preference and moves the pill.
+- The panel never follows the pointer. Sideways travel is an offset inside the strip, and only a change of row moves the window, stepped from `poll` on the same spring the offset uses.
+- The saved settings reach the overlay when it is made, before its first frame. The saved workout reaches it once the Workouts list has loaded, through `service::publish`.
+- Headless runs don't draw overlays, so each state of the pill is a story.
+- Motion never holds information back: the face changes at the same moment it always did, and only how it gets there animates. `Overlay::settle` records the `Morph` with the new face.
