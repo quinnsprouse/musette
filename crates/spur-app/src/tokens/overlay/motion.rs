@@ -9,8 +9,8 @@ pub fn hover_leave() -> Anim {
     HOVER_LEAVE.delay(HOVER_LEAVE_AFTER_S)
 }
 
-// why: resting is "less glass, less colour, less contrast": the tint and the effort icon at these shares of full strength.
-pub const GLASS_REST: f32 = 0.55;
+// why: resting is "less glass, less colour, less contrast": the wash and the effort icon at these shares of full strength.
+pub const GLASS_REST: f32 = 0.8;
 pub const ICON_REST: f32 = 0.85;
 
 // why: the finish is a hand-over, not a party: the letters of "Done" drop in one after another, each part of the bar arrives a beat after the one on its left, the profile's blocks take their colours in the order they were ridden, and the line under them lands last.

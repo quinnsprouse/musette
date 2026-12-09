@@ -3,6 +3,7 @@ use crate::app::ride::bench::Bench;
 use crate::app::ride::replay::Replay;
 use crate::tokens;
 use rune::Tx;
+use spur_platform::glass::Glass;
 use std::time::Duration;
 
 impl Overlay {
@@ -57,6 +58,8 @@ impl Overlay {
 
 // why: the overlay's clock. Rune has no repeating tick for an overlay, so a poll takes the time fresh and asks to be woken exactly when the ride says the next thing changes; `clock` is Rune's own, which the wake counts from.
 pub fn poll(s: &mut Overlay, clock: f64, tx: &mut Tx) -> bool {
+    // why: Rune makes the pill's glass view when it first draws the pill, as the standard glass; this is the one call that runs after every frame and so can change it before the next.
+    spur_platform::glass::keep(Glass(tokens::PILL_GLASS));
     s.settle_step(crate::app::ride::now_ms());
     s.report(clock, tx);
     if s.resting(clock) {

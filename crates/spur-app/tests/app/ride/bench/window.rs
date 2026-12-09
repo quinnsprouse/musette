@@ -96,16 +96,19 @@ fn the_tuning_opens_below_the_motion_row() {
     }
 }
 
-// why: the tint is the glass's first child, drawn in the pill's tint ink.
+// why: the wash is the glass's first child, found by its key.
 fn tint(rt: &Runtime<Overlay>) -> Option<f32> {
     let elements = rt.elements();
     let pill = elements
         .iter()
         .position(|element| element.key.as_deref() == Some("pill"));
-    let ink = tokens::pill_ink().tint;
     elements
         .iter()
-        .find(|element| pill.is_some() && element.parent == pill && element.fill == ink)
+        .find(|element| {
+            pill.is_some()
+                && element.parent == pill
+                && element.key.as_deref() == Some(tokens::WASH_KEY)
+        })
         .map(|element| element.opacity)
 }
 

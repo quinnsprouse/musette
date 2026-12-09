@@ -1,12 +1,15 @@
-use objc2::MainThreadMarker;
+use objc2::rc::Retained;
+use objc2::runtime::AnyClass;
+use objc2::{MainThreadMarker, msg_send};
 use objc2_app_kit::{
-    NSAppearanceCustomization, NSAppearanceNameDarkAqua, NSApplication, NSBackingStoreType,
+    NSAppearanceCustomization, NSAppearanceNameDarkAqua, NSApplication, NSBackingStoreType, NSView,
     NSWindow, NSWindowStyleMask,
 };
 use objc2_foundation::{NSDate, NSDefaultRunLoopMode, NSPoint, NSRect, NSRunLoop, NSSize};
 use spur_platform::{
     apps::{AppWatch, is_running},
     follow::{BATCH_LINES, Follower, LOG_FILE, Start, now_ms},
+    glass::{Glass, adopt, keep, solid_asked, worn},
     panel::{PinError, pin_dark},
     screen::{ScreenWatch, menu_bar_height},
     sensors::{SensorError, Sensors, can_use_bluetooth},
@@ -24,6 +27,8 @@ use std::{
 
 const DEADLINE_MS: u64 = 5000;
 const TURN_SECONDS: f64 = 0.05;
+// why: any of AppKit's numbered glasses other than the standard one, so the change can be read back.
+const GLASS: isize = 20;
 
 // why: this target has no harness, so a failed step returns an error from main, which fails `cargo test`.
 type Check = Result<(), Box<dyn Error>>;
@@ -37,6 +42,7 @@ fn main() -> Check {
     screen()?;
     apps()?;
     panel(mtm)?;
+    glass(mtm)?;
     sensors()?;
     status_item()?;
     watch()?;
@@ -56,10 +62,11 @@ fn apps() -> Check {
     assert_that(AppWatch::new(made_up, |_| {}).is_ok(), "app watch")
 }
 
-fn panel(mtm: MainThreadMarker) -> Check {
+// why: a borderless window that is never ordered front, so nothing reaches the screen.
+fn window(mtm: MainThreadMarker) -> Retained<NSWindow> {
     let _app = NSApplication::sharedApplication(mtm);
     let rect = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(10.0, 10.0));
-    // SAFETY: a borderless window that is never ordered front, so nothing reaches the screen.
+    // SAFETY: the mask, backing and rect are valid for a borderless window, made on the main thread.
     let window = unsafe {
         NSWindow::initWithContentRect_styleMask_backing_defer(
             mtm.alloc(),
@@ -71,6 +78,11 @@ fn panel(mtm: MainThreadMarker) -> Check {
     };
     // SAFETY: the test keeps its own reference, so AppKit must not release the window on close.
     unsafe { window.setReleasedWhenClosed(false) };
+    window
+}
+
+fn panel(mtm: MainThreadMarker) -> Check {
+    let window = window(mtm);
     let number = u32::try_from(window.windowNumber())?;
     assert_that(pin_dark(number) == Ok(()), "pinned")?;
     let name = window.appearance().ok_or("no appearance")?.name();
@@ -81,6 +93,43 @@ fn panel(mtm: MainThreadMarker) -> Check {
     assert_that(
         pin_dark(u32::MAX) == Err(PinError::NoWindow),
         "an unknown window number is refused",
+    )
+}
+
+// why: the glass view exists from macOS 26; on an older system there is nothing to dress, and the pill keeps the material Rune gives it.
+fn glass(mtm: MainThreadMarker) -> Check {
+    assert_that(keep(Glass(GLASS)) == 0, "no panel is adopted yet")?;
+    let Some(class) = AnyClass::get(c"NSGlassEffectView") else {
+        println!("main_thread: this system has no glass view");
+        return Ok(());
+    };
+    let window = window(mtm);
+    // SAFETY: the class is a view class, and `new` returns an instance this test owns.
+    let pane: Retained<NSView> = unsafe { msg_send![class, new] };
+    let host = NSView::new(mtm);
+    host.addSubview(&pane);
+    window
+        .contentView()
+        .ok_or("no content view")?
+        .addSubview(&host);
+    adopt(u32::try_from(window.windowNumber())?);
+    assert_that(
+        keep(Glass(GLASS)) == 1,
+        "the adopted panel's glass is dressed",
+    )?;
+    let asked = if solid_asked() {
+        Glass::STANDARD
+    } else {
+        Glass(GLASS)
+    };
+    assert_that(worn(&pane) == Some(asked), "it wears the glass asked for")?;
+    assert_that(keep(Glass(GLASS)) == 1, "asking again changes nothing")?;
+    assert_that(worn(&host).is_none(), "a plain view wears none")?;
+    window.close();
+    adopt(u32::MAX);
+    assert_that(
+        keep(Glass(GLASS)) == 0,
+        "an unknown window has nothing to dress",
     )
 }
 

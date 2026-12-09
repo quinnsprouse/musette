@@ -189,14 +189,30 @@ pub fn keyed_number(drawn: El, number: &Number, scope: &str, moves: &Moves) -> E
 
 // why: text that rests dimmer and comes to full strength under the pointer (the resting and hover boards).
 pub fn bright(value: impl Into<String>, ty: Type, weight: f32, ink: PillInk) -> El {
-    text(value.into())
-        .font(ty.style(weight))
-        .color(ink.rest)
-        .group_color(ink.text)
+    shaded(
+        text(value.into())
+            .font(ty.style(weight))
+            .color(ink.rest)
+            .group_color(ink.text),
+    )
 }
 
 pub fn quiet(value: impl Into<String>, ty: Type, weight: f32, colour: Color) -> El {
+    shaded(on_chip(value, ty, weight, colour))
+}
+
+// why: dark text on a white chip, which needs no shade under it.
+pub fn on_chip(value: impl Into<String>, ty: Type, weight: f32, colour: Color) -> El {
     text(value.into()).font(ty.style(weight)).color(colour)
+}
+
+fn shaded(drawn: El) -> El {
+    drawn.text_shadow(
+        0.0,
+        tokens::SHADE_DROP,
+        tokens::SHADE_BLUR,
+        tokens::pill_shade(),
+    )
 }
 
 pub fn number(number: &Number, ty: Type, ink: PillInk) -> El {
@@ -250,7 +266,7 @@ pub fn time_line(time: &Time, unit: Type) -> (String, Vec<Span>) {
 pub fn time(time: &Time, ty: Type, unit: Type, colour: Option<Color>, ink: PillInk) -> El {
     let (drawn, spans) = time_line(time, unit);
     let shown = match colour {
-        Some(colour) => quiet(drawn, ty, tokens::WEIGHT_SEMIBOLD, colour),
+        Some(colour) => on_chip(drawn, ty, tokens::WEIGHT_SEMIBOLD, colour),
         None => bright(drawn, ty, tokens::WEIGHT_SEMIBOLD, ink),
     };
     shown.spans(spans).label(time.text())

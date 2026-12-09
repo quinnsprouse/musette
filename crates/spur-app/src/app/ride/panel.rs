@@ -147,6 +147,9 @@ pub fn sized(size: (f32, f32)) -> OverlaySpec<Overlay> {
 }
 
 fn pin(created: OverlayCreated) {
+    if let Some(number) = created.window_number {
+        spur_platform::glass::adopt(number);
+    }
     let pinned = created.window_number.map(spur_platform::panel::pin_dark);
     if let Some(Err(error)) = pinned {
         log::event(

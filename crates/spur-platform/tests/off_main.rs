@@ -2,6 +2,7 @@ use objc2::MainThreadMarker;
 use spur_platform::{
     OffMainThread,
     apps::{AppWatch, is_running},
+    glass::{Glass, adopt, keep},
     panel::{PinError, pin_dark},
     screen::{ScreenWatch, menu_bar_height},
     sensors::{SensorError, Sensors},
@@ -28,6 +29,16 @@ fn main_thread_pieces_refuse_other_threads() {
         Err(SensorError::OffMainThread)
     ));
     assert!(StatusItem::new(None, "M", |_| {}).is_err());
+}
+
+// why: the glass is dressed only from the main thread; anywhere else a poll's call does nothing.
+#[test]
+fn glass_is_left_alone_off_the_main_thread() {
+    if MainThreadMarker::new().is_some() {
+        return;
+    }
+    adopt(1);
+    assert_eq!(keep(Glass(1)), 0);
 }
 
 #[test]

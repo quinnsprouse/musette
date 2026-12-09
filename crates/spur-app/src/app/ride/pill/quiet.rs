@@ -1,5 +1,7 @@
 use super::super::face::{Face, Lead, Number, Time};
-use super::bits::{bright, divider, keyed_number, moving_mark, number, quiet, reading_icon};
+use super::bits::{
+    bright, divider, keyed_number, moving_mark, number, on_chip, quiet, reading_icon,
+};
 use super::digits::{Look, countdown as digits};
 use super::moves::Moves;
 use super::slots;
@@ -98,7 +100,7 @@ fn nudge(nudge: Nudge, ink: PillInk, moves: &Moves) -> El {
                 .transition(moves.arrow(nudge.direction))
                 .a11y_hidden(),
         )
-        .child(quiet(
+        .child(on_chip(
             to,
             tokens::TEXT_CHIP,
             tokens::WEIGHT_BOLD,

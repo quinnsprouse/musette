@@ -1,5 +1,5 @@
 use super::super::face::Time;
-use super::bits::{bright, quiet, time};
+use super::bits::{bright, on_chip, time};
 use super::moves::Moves;
 use super::{numerals, slots};
 use crate::tokens::{self, PillInk, Type};
@@ -18,7 +18,7 @@ pub struct Look {
 
 fn glyph(c: char, look: Look) -> El {
     match look.on_chip {
-        Some(colour) => quiet(c.to_string(), look.ty, tokens::WEIGHT_SEMIBOLD, colour),
+        Some(colour) => on_chip(c.to_string(), look.ty, tokens::WEIGHT_SEMIBOLD, colour),
         None => bright(c.to_string(), look.ty, tokens::WEIGHT_SEMIBOLD, look.ink),
     }
 }

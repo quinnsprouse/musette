@@ -30,6 +30,7 @@ Everything here runs on the main thread and reports through callbacks.
 | `screen` | `menu_bar_height`, `size`, and `ScreenWatch`, which reports a Space or screen change |
 | `apps` | `is_running` and `AppWatch`, which report Zwift starting and quitting |
 | `panel` | `pin_dark`, which keeps the overlay's glass dark in light mode |
+| `glass` | `adopt` and `keep`, which put one of the system's numbered glasses on the overlay's glass views, and leave the standard glass for anyone who asked the system for less transparency or more contrast |
 | `pointer` | `PointerWatch`, which reports the pointer entering or leaving a `Zone` of the screen and wakes nothing while the pointer is still |
 | `sensors` | `Sensors`, read-only Bluetooth that joins devices Zwift has connected. It starts only inside the signed app |
 | `status_item` | `StatusItem`, the menu-bar item and its menu |

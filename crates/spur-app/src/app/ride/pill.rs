@@ -72,7 +72,7 @@ fn width<S>(key: &str, cx: &Cx<S>) -> Option<f32> {
         .map(|[width, _]| width)
 }
 
-// why: what lies on the glass under its content. The tint is its own layer, fainter at rest, so white text reads and the pill recedes until pointed at; the edge catches the light when it is. Each one's width leads as the glass's does, or its edge trails the glass's while it grows.
+// why: what lies on the glass under its content. The wash is its own layer, fainter at rest, so white text reads and the pill recedes until pointed at; the edge catches the light when it is. Each one's width leads as the glass's does, or its edge trails the glass's while it grows.
 fn layers(radius: f32, ink: tokens::PillInk) -> [El; 2] {
     let layer = || {
         el().absolute(0.0, 0.0)
@@ -84,7 +84,8 @@ fn layers(radius: f32, ink: tokens::PillInk) -> [El; 2] {
     };
     [
         layer()
-            .fill(ink.tint)
+            .key(tokens::WASH_KEY)
+            .linear_gradient(std::f32::consts::PI, tokens::pill_wash())
             .group_opacity(tokens::GLASS_REST, 1.0),
         layer()
             .border(tokens::BORDER_S, ink.lit_edge)

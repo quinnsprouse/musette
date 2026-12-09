@@ -15,7 +15,6 @@ pub struct EffortInk {
 pub struct PillInk {
     // why: what headless renders and the contrast test draw in place of the glass; the live panel draws the glass instead.
     pub stand_in: Color,
-    pub tint: Color,
     // why: full strength, while the pointer is over the pill.
     pub text: Color,
     // why: the resting numbers, about 70% white over the glass (the resting board); 8:1 on the stand-in.
@@ -62,7 +61,6 @@ pub fn pill_ink() -> PillInk {
     let amber = rgb(0xFFC53D);
     PillInk {
         stand_in: rgb(0x1C1C20),
-        tint: rgb(0x000000).alpha(0.3),
         text: rgb(0xF7F7F8),
         rest: rgb(0xBDBDC3),
         secondary: rgb(0xA6A6AF),
