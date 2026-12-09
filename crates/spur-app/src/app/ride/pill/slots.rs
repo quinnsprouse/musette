@@ -110,19 +110,15 @@ pub fn pill_number() -> f32 {
     )
 }
 
-// why: a countdown drawn a character at a time: each digit in a slot as wide as the widest digit, anything else at its own width, so the row is as wide as the whole time measured at its widest and only a digit that changed moves.
-pub fn characters(text: &str, ty: tokens::Type) -> Vec<(char, f32)> {
+// why: a countdown drawn a glyph at a time: each digit has room as wide as the widest digit and anything else its own width, so the row is as wide as the whole time measured at its widest and only what changed moves.
+pub fn rooms(ty: tokens::Type) -> impl Fn(char) -> f32 {
     let style = ty.style(tokens::WEIGHT_SEMIBOLD);
-    let digit = widest_digit(style);
-    let digit_width = width(&digit.to_string(), &[], style);
-    text.chars()
-        .map(|c| {
-            let room = if c.is_ascii_digit() {
-                digit_width
-            } else {
-                width(&c.to_string(), &[], style)
-            };
-            (c, room)
-        })
-        .collect()
+    let digit = width(&widest_digit(style).to_string(), &[], style);
+    move |c| {
+        if c.is_ascii_digit() {
+            digit
+        } else {
+            width(&c.to_string(), &[], style)
+        }
+    }
 }

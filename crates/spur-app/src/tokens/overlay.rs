@@ -3,6 +3,7 @@ mod carry;
 mod ink;
 mod morph;
 mod motion;
+mod numeric;
 mod tuning;
 
 pub use bar::*;
@@ -10,6 +11,7 @@ pub use carry::*;
 pub use ink::*;
 pub use morph::*;
 pub use motion::*;
+pub use numeric::*;
 pub use tuning::*;
 
 use super::{ICON_M, SPACE_M, SPACE_S, SPACE_XL, SPACE_XS};

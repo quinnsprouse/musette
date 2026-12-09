@@ -1,7 +1,7 @@
 use super::super::face::{Face, Lead};
 use super::bits::{bright, divider, effort_icon, moving_mark, quiet};
 use super::chart::chart;
-use super::digits::{Look, countdown};
+use super::digits::{Look, Roll, countdown, dropped};
 use super::moves::Moves;
 use super::readings::readings;
 use super::sheet::{Caption, Sheet, Tail};
@@ -31,7 +31,6 @@ fn lead(face: &Face, sheet: &Sheet, ink: PillInk, moves: &Moves) -> Option<El> {
             .h(tokens::BAR_CHIP_HEIGHT)
             .center()
             .radius(tokens::BAR_CHIP_RADIUS)
-            .clip_rounded(tokens::BAR_CHIP_RADIUS)
     };
     let shown = match &sheet.lead {
         Lead::Clock(shown) => {
@@ -49,7 +48,7 @@ fn lead(face: &Face, sheet: &Sheet, ink: PillInk, moves: &Moves) -> Option<El> {
             chip(slots::clock(shown))
                 .fill(fill)
                 .motion(tokens::CHIP_COLOUR)
-                .child(countdown(shown, look, moves.bar_roll(), moves.replace()))
+                .child(countdown(shown, look, moves))
         }
         Lead::Words(text) => chip(slots::words(text)).child(word(text, sheet.finish, ink, moves)),
         Lead::None => return None,
@@ -66,18 +65,27 @@ fn lead(face: &Face, sheet: &Sheet, ink: PillInk, moves: &Moves) -> Option<El> {
 
 // why: a word in the countdown's place is one element per letter, named as written, so at the finish its letters can drop in one after another.
 fn word(text: &'static str, finish: bool, ink: PillInk, moves: &Moves) -> El {
+    let style = tokens::TEXT_BAR_CLOCK.style(tokens::WEIGHT_BOLD);
     let letters = text.chars().enumerate().map(|(at, letter)| {
-        let (arrive, wait) = moves.letter(finish, u8::try_from(at).unwrap_or(u8::MAX));
-        bright(
+        let key = format!("{text}-{at}");
+        let drawn = bright(
             letter.to_string(),
             tokens::TEXT_BAR_CLOCK,
             tokens::WEIGHT_BOLD,
             ink,
         )
-        .key(format!("{text}-{at}"))
-        .transition(arrive)
-        .enter_delay(wait)
-        .a11y_hidden()
+        .a11y_hidden();
+        match moves.letter(finish, u8::try_from(at).unwrap_or(u8::MAX)) {
+            Some(after) => {
+                let roll = Roll {
+                    came: Some(after),
+                    went: None,
+                    reduced: moves.reduced,
+                };
+                dropped(key, drawn, style, letter, roll)
+            }
+            None => drawn.key(key).transition(moves.replace()),
+        }
     });
     row()
         .key(text)

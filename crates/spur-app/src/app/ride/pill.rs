@@ -4,6 +4,7 @@ mod cells;
 mod chart;
 mod digits;
 pub mod moves;
+pub mod numerals;
 mod quiet;
 mod readings;
 pub mod rides;
@@ -152,6 +153,8 @@ pub fn view(s: &Overlay, cx: &mut Cx<Overlay>) -> El {
         spot: s.spot(),
         morph: s.morph(),
         tuning: s.tuning(),
+        clock: s.clock(),
+        reduced: cx.system_reduced_motion(),
     };
     let panel = col()
         .w_full()

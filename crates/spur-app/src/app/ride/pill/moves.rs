@@ -1,16 +1,21 @@
 use super::super::face::Mark;
-use super::super::motion::{Morph, Roll, Tuning};
+use super::super::motion::{Morph, Tuning};
 use super::super::panel::{Column, Row, Spot};
 use crate::tokens;
 use rune::{Cycle, Edge, LoopSpec, Sequence, Spring, SpringPair, Transition, Vec2};
+use spur_core::numeric_text::{Cell, Rolling};
 use spur_core::ride::NudgeDirection;
 
 // why: everything the view needs to pick its motion: where the glass lives, what kind of change this is, and the values to run it with. Every transition here is built from tokens; the view only chooses.
 #[derive(Clone, Copy, Debug)]
-pub struct Moves {
+pub struct Moves<'a> {
     pub spot: Spot,
     pub morph: Morph,
     pub tuning: Tuning,
+    // why: which glyphs of the countdown just arrived and which just left, kept by the overlay from one change to the next.
+    pub clock: &'a Rolling,
+    // why: the rider asked the system for less motion.
+    pub reduced: bool,
 }
 
 fn pair(enter: Spring, exit: Spring) -> SpringPair {
@@ -26,7 +31,7 @@ fn soft(scale: f32, anchor: Vec2, blur: f32) -> Transition {
     Transition::scale_anchor(scale, anchor).combined(Transition::blur(blur))
 }
 
-impl Moves {
+impl Moves<'_> {
     // why: the side of the glass that stays put as it changes width: its leading edge at top left, its middle at top centre, its trailing edge at top right.
     pub fn anchor_x(&self) -> f32 {
         match self.spot.column() {
@@ -115,28 +120,13 @@ impl Moves {
         (shown, tokens::BAR_ENTER_DELAY + tokens::BAR_STAGGER * steps)
     }
 
-    // why: a changed digit rolls; with no travel it is a plain crossfade. It travels, so Rune keeps it sharp.
-    pub fn roll(&self, roll: Roll) -> Transition {
-        let exit = Spring::new(
-            roll.spring.duration * tokens::DIGIT_EXIT_SHARE,
-            roll.spring.bounce * tokens::DIGIT_EXIT_SHARE,
-        );
-        let fade = Transition::opacity().springs(pair(roll.spring, exit));
-        if roll.travel <= 0.0 {
-            return fade;
+    // why: the countdown's places for `text`. The overlay's record is of the time the pill shows; a view asked to draw another time draws it as simply there.
+    pub fn cells(&self, text: &str) -> Vec<Cell> {
+        if self.clock.text() == text {
+            self.clock.cells()
+        } else {
+            Rolling::of(text).cells()
         }
-        // why: a countdown only falls, so the new digit drops in from above and the old one sinks away.
-        let enter = Transition::offset(0.0, -roll.travel).combined(Transition::opacity());
-        let leave = Transition::offset(0.0, roll.travel).combined(Transition::opacity());
-        Transition::asymmetric(enter, leave).springs(pair(roll.spring, exit))
-    }
-
-    pub fn bar_roll(&self) -> Transition {
-        self.roll(self.tuning.bar_digits)
-    }
-
-    pub fn pill_roll(&self) -> Transition {
-        self.roll(self.tuning.pill_digits)
     }
 
     // why: a mark swaps in place from half its size, soft and faint; the finish lands with more bounce.
@@ -169,13 +159,10 @@ impl Moves {
         tokens::FINISH_GAP + tokens::FINISH_BEAT * f32::from(index)
     }
 
-    // why: the letters of "Done" drop in one after another, as a countdown's digits do; outside the hand-over the word is replaced whole.
-    pub fn letter(&self, finish: bool, at: u8) -> (Transition, f32) {
-        if !self.handing_over(finish) {
-            return (self.replace(), 0.0);
-        }
-        let wait = self.finish_part(finish, 0) + tokens::LETTER_STAGGER * f32::from(at);
-        (self.bar_roll(), wait)
+    // why: the letters of "Done" drop in one after another, as a countdown's digits do, each this long after the finish lands; outside the hand-over the word is replaced whole.
+    pub fn letter(&self, finish: bool, at: u8) -> Option<f32> {
+        self.handing_over(finish)
+            .then(|| self.finish_part(finish, 0) + tokens::LETTER_STAGGER * f32::from(at))
     }
 
     // why: the tick draws only as the finish lands in the bar; carried to the pill, or shown again after a hide, it is simply there.

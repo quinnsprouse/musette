@@ -10,6 +10,7 @@ use super::motion::{Morph, Tuning};
 use super::panel::{DEFAULT_SPOT, STAGE, Screen, Spot};
 use super::replay::Replay;
 use rune::Tx;
+use spur_core::numeric_text::Rolling;
 use spur_core::ride::{Config, Event, Ride, Snapshot};
 use spur_platform::on_main::OnMain;
 use spur_platform::status_item::{MenuEntry, StatusItem};
@@ -23,6 +24,7 @@ mod live;
 mod measure;
 mod motion_seam;
 mod reach;
+mod roll;
 
 pub use clock::poll;
 pub use measure::MEASURE_RIDE;
@@ -68,6 +70,8 @@ pub struct Overlay {
     // why: what kind of change the face last made, and the motion values the view draws it with.
     morph: Morph,
     tuning: Tuning,
+    // why: which glyphs of the countdown the last change brought and took away, so the view rolls exactly those.
+    clock: Rolling,
     // why: the screen the strip stands on, the pill while it is held, and the strip's window on its way after a drop.
     screen: Screen,
     mover: Option<Mover>,
@@ -103,6 +107,7 @@ impl Overlay {
             bench: None,
             morph: Morph::Within,
             tuning: Tuning::default(),
+            clock: Rolling::default(),
             screen: STAGE,
             mover: None,
             carry: None,
@@ -265,6 +270,7 @@ impl Overlay {
         let changed = now != was;
         if changed {
             self.morph = Morph::of(&was, &now);
+            self.roll(&was, &now);
         }
         self.snapshot = snapshot;
         self.taken_ms = now_ms;

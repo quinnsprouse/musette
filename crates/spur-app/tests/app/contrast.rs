@@ -25,6 +25,7 @@ struct Drawn {
     vis: [f32; 4],
     fill: Color,
     inks: Vec<(Color, f32)>,
+    fading: bool,
 }
 
 // why: what an element draws that someone must read: its text, its icon, a graphic that is its fill (ui marks one with `ui::GRAPHIC`), and an edge that marks focus or selection, drawn in the accent role.
@@ -74,6 +75,10 @@ fn drawn(run: &Run<State>, images: &BTreeSet<String>, p: Palette) -> Vec<Drawn> 
             let fill = paint.colors.get(C_FILL).copied().filter(|_| !image);
             let seen = |color: Color| color.alpha(color.a * snap.op);
             let glyph = if track.text.is_some() { TEXT } else { GRAPHIC };
+            let before = frame.checked_sub(1).and_then(|last| {
+                let (_, then) = track.frames.iter().find(|(k, _)| *k == last)?;
+                Some(then.op)
+            });
             let inks = inks(paint, glyph, image, p);
             Some(Drawn {
                 path: track.path.clone(),
@@ -84,6 +89,7 @@ fn drawn(run: &Run<State>, images: &BTreeSet<String>, p: Palette) -> Vec<Drawn> 
                     .into_iter()
                     .map(|(ink, bar)| (seen(ink), bar))
                     .collect(),
+                fading: before.is_some_and(|then| then > snap.op),
             })
         })
         .collect()
@@ -111,14 +117,14 @@ fn behind(all: &[Drawn], front: &Drawn) -> Option<Color> {
     Some(layers.fold(Color::TRANSPARENT, |below, other| over(other.fill, below)))
 }
 
-// why: the one place an ink is let off its bar, each case for its reason (docs/agents/TESTING.md lists them). Hidden: drawn at no opacity, as a row's pin is until the row is hovered. Unavailable: drawn in the disabled role, which WCAG sets no bar for. Held: the two known gaps on a `pressed` fill in light, left to the owner's palette decision (DESIGN-TOKENS.md): `faint` graphics at 2.80:1 and `muted` text at 4.40:1.
-fn exempt(ink: Color, bar: f32, background: Color, p: Palette) -> bool {
+// why: the one place an ink is let off its bar, each case for its reason (docs/agents/TESTING.md lists them). Hidden: drawn at no opacity, as a row's pin is until the row is hovered. Fading: fainter than at the sample before, as a countdown's old digit is while it leaves; it is on its way out and is measured where it comes to rest. Unavailable: drawn in the disabled role, which WCAG sets no bar for. Held: the two known gaps on a `pressed` fill in light, left to the owner's palette decision (DESIGN-TOKENS.md): `faint` graphics at 2.80:1 and `muted` text at 4.40:1.
+fn exempt(front: &Drawn, (ink, bar): (Color, f32), background: Color, p: Palette) -> bool {
     let role = ink.alpha(1.0);
     let hidden = ink.a <= 0.0;
     let unavailable = role == p.disabled;
     let gap = if bar < TEXT { p.faint } else { p.muted };
     let held = p.scheme == Scheme::Light && background == p.pressed && role == gap;
-    hidden || unavailable || held
+    hidden || front.fading || unavailable || held
 }
 
 // why: the pairs that fail, and how many were measured, so a walk that reads nothing can't pass.
@@ -138,7 +144,7 @@ fn check(run: &Run<State>, scope: &str, p: Palette) -> (usize, Vec<String>) {
             continue;
         };
         for &(color, minimum) in &front.inks {
-            if exempt(color, minimum, background, p) {
+            if exempt(front, (color, minimum), background, p) {
                 continue;
             }
             measured = measured.saturating_add(1);

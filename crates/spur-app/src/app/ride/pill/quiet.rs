@@ -30,8 +30,7 @@ fn countdown(time: &Time, face: &Face, ink: PillInk, moves: &Moves) -> El {
         .radius(tokens::PILL_CHIP_RADIUS)
         .fill(fill)
         .motion(tokens::CHIP_COLOUR)
-        .clip_rounded(tokens::PILL_CHIP_RADIUS)
-        .child(digits(time, look, moves.pill_roll(), moves.replace()));
+        .child(digits(time, look, moves));
     let about = face.estimated.then(|| {
         quiet(
             words::ABOUT,

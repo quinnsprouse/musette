@@ -13,12 +13,6 @@ spur_core::listed! {
         WithinDuration,
         WithinBounce,
         Fade,
-        BarTravel,
-        BarDuration,
-        BarBounce,
-        PillTravel,
-        PillDuration,
-        PillBounce,
     }
 }
 
@@ -33,7 +27,6 @@ enum Unit {
     Duration,
     Bounce,
     Fade,
-    Travel,
 }
 
 impl Unit {
@@ -50,11 +43,6 @@ impl Unit {
                 tokens::BOUNCE_MOST,
             ),
             Unit::Fade => (tokens::FADE_STEP, tokens::FADE_LEAST, tokens::FADE_MOST),
-            Unit::Travel => (
-                tokens::TRAVEL_STEP,
-                tokens::TRAVEL_LEAST,
-                tokens::TRAVEL_MOST,
-            ),
         }
     }
 }
@@ -62,18 +50,9 @@ impl Unit {
 impl Knob {
     fn unit(self) -> Unit {
         match self {
-            Knob::OpenDuration
-            | Knob::CloseDuration
-            | Knob::WithinDuration
-            | Knob::BarDuration
-            | Knob::PillDuration => Unit::Duration,
-            Knob::OpenBounce
-            | Knob::CloseBounce
-            | Knob::WithinBounce
-            | Knob::BarBounce
-            | Knob::PillBounce => Unit::Bounce,
+            Knob::OpenDuration | Knob::CloseDuration | Knob::WithinDuration => Unit::Duration,
+            Knob::OpenBounce | Knob::CloseBounce | Knob::WithinBounce => Unit::Bounce,
             Knob::Fade => Unit::Fade,
-            Knob::BarTravel | Knob::PillTravel => Unit::Travel,
         }
     }
 
@@ -86,21 +65,14 @@ impl Knob {
             Knob::WithinDuration => "In place, duration",
             Knob::WithinBounce => "In place, bounce",
             Knob::Fade => "Content fade",
-            Knob::BarTravel => "Bar digits, travel",
-            Knob::BarDuration => "Bar digits, duration",
-            Knob::BarBounce => "Bar digits, bounce",
-            Knob::PillTravel => "Pill digits, travel",
-            Knob::PillDuration => "Pill digits, duration",
-            Knob::PillBounce => "Pill digits, bounce",
         }
     }
 
-    // why: the value as the page shows it: seconds and bounce to two places, points whole.
+    // why: the value as the page shows it: seconds and bounce to two places.
     pub fn shown(self, value: f32) -> String {
         match self.unit() {
             Unit::Duration | Unit::Fade => format!("{value:.2} s"),
             Unit::Bounce => format!("{value:.2}"),
-            Unit::Travel => format!("{value:.0} pt"),
         }
     }
 }
@@ -131,12 +103,6 @@ impl Tuning {
             Knob::WithinDuration => self.within.duration,
             Knob::WithinBounce => self.within.bounce,
             Knob::Fade => self.fade,
-            Knob::BarTravel => self.bar_digits.travel,
-            Knob::BarDuration => self.bar_digits.spring.duration,
-            Knob::BarBounce => self.bar_digits.spring.bounce,
-            Knob::PillTravel => self.pill_digits.travel,
-            Knob::PillDuration => self.pill_digits.spring.duration,
-            Knob::PillBounce => self.pill_digits.spring.bounce,
         }
     }
 
@@ -153,12 +119,6 @@ impl Tuning {
             Knob::WithinDuration => tuned.within = with_duration(self.within),
             Knob::WithinBounce => tuned.within = with_bounce(self.within),
             Knob::Fade => tuned.fade = to,
-            Knob::BarTravel => tuned.bar_digits.travel = to,
-            Knob::BarDuration => tuned.bar_digits.spring = with_duration(self.bar_digits.spring),
-            Knob::BarBounce => tuned.bar_digits.spring = with_bounce(self.bar_digits.spring),
-            Knob::PillTravel => tuned.pill_digits.travel = to,
-            Knob::PillDuration => tuned.pill_digits.spring = with_duration(self.pill_digits.spring),
-            Knob::PillBounce => tuned.pill_digits.spring = with_bounce(self.pill_digits.spring),
         }
         tuned
     }

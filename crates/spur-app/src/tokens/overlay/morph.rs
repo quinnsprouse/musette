@@ -32,14 +32,6 @@ pub const PILL_ENTER_DELAY: f32 = 0.08;
 // why: the pill is small, so it lands with a little more bounce than the bar did.
 pub const PILL_ENTER: Spring = Spring::new(0.42, 0.25);
 
-// why: the countdown's digits roll one at a time, the new one down from above, the old one sinking away, because a countdown only falls. The bar is looked at in its last ten seconds, so it rolls far enough to see, with a little bounce.
-pub const BAR_DIGIT_TRAVEL: f32 = 10.0;
-pub const BAR_DIGIT: Spring = Spring::new(0.32, 0.3);
-// why: the quiet pill is on screen all ride and must recede: a short, flat roll, nearly a crossfade.
-pub const PILL_DIGIT_TRAVEL: f32 = 4.0;
-pub const PILL_DIGIT: Spring = Spring::new(0.22, 0.0);
-// why: the old digit leaves on a shorter spring than the new one arrives on.
-pub const DIGIT_EXIT_SHARE: f32 = 0.8;
 // why: the chip of the last seconds fills white and its digits turn black on a short colour spring, not a cut.
 pub const CHIP_COLOUR: Spring = Spring::new(0.24, 0.0);
 

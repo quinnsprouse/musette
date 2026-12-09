@@ -178,7 +178,9 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `pill.rs` | The pill and the bar it opens into |
 | `motion.rs` | `Morph`, the kind of change the last change of face was, and `Tuning`, the motion values the bench can change while it runs |
 | `moves.rs` in `pill/` | `Moves`, every transition the pill and the bar use, picked by the spot, the `Morph` and the `Tuning`; the values are in `tokens/overlay/morph.rs` |
-| `digits.rs` in `pill/` | The countdown drawn one character at a time, so a digit that changes rolls |
+| `digits.rs` in `pill/` | The countdown drawn one glyph at a time, each in three nested boxes (blur, way out, way in), so the glyphs that change roll as the system's numbers do |
+| `numerals.rs` in `pill/` | The curves of that roll, drawn from the two springs in `tokens/overlay/numeric.rs`, and the turn each glyph waits for |
+| `numeric_text.rs` in `spur-core` | `Rolling`, which glyphs of a changed number arrive and leave; the overlay keeps one for the countdown in `crates/spur-app/src/app/ride/overlay/roll.rs` |
 | `panel.rs` | `Spot`, the five places the pill rests, `Screen`, and the panel's placement: a strip as wide as the screen in the spot's row |
 | `carry.rs` | The arithmetic of a drag: `Carry`, where a held pill is and which spot it would land in, and `Settle`, the strip's sampled spring to another row |
 | `carry.rs` in `overlay/` | What `Overlay` does with a drag: pick up, follow the pointer, put down, save the spot, and step the settle |

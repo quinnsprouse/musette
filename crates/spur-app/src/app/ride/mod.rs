@@ -44,13 +44,14 @@ pub use log::{
 pub use menu::{
     CHORDS, Choice, Control, MenuInput, SensorsState, available, choice, describe, status,
 };
-pub use motion::{Knob, Morph, Roll, Shape, Slow, Tuning, Turn};
+pub use motion::{Knob, Morph, Shape, Slow, Tuning, Turn};
 pub use motion_stories::{MOVING, Moving, Step, times};
 pub use overlay::{LOG_POLL, Logged, MEASURE_RIDE, MenuItemLink, Overlay, poll};
 pub use panel::{
     Column, DEFAULT_SPOT, Free, PANEL_NAME, Row, SPOTS, STAGE, Screen, Spot, configured, placement,
     spec, strip,
 };
+pub use pill::numerals;
 pub use pill::words::UNIT_SPACE;
 pub use pill::{
     Caption, Cell, CellInk, Reading, Sheet, Tail, Trend, Words, effort_layers, view, words,

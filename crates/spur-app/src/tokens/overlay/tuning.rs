@@ -8,9 +8,6 @@ pub const BOUNCE_MOST: f32 = 0.6;
 pub const FADE_STEP: f32 = 0.01;
 pub const FADE_LEAST: f32 = 0.08;
 pub const FADE_MOST: f32 = 0.5;
-pub const TRAVEL_STEP: f32 = 1.0;
-pub const TRAVEL_LEAST: f32 = 0.0;
-pub const TRAVEL_MOST: f32 = 16.0;
 
 // why: slow motion stretches every motion by these factors, never the ride's clock.
 pub const SLOW_HALF: f32 = 0.5;

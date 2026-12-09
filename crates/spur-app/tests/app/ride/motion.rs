@@ -60,8 +60,6 @@ fn the_tuning_starts_from_the_tokens() {
     assert_eq!(tuning.close, tokens::GLASS_CLOSE);
     assert_eq!(tuning.within, tokens::GLASS_WITHIN);
     assert_eq!(tuning.fade.to_bits(), tokens::CONTENT_FADE.to_bits());
-    assert_eq!(tuning.bar_digits.spring, tokens::BAR_DIGIT);
-    assert_eq!(tuning.pill_digits.spring, tokens::PILL_DIGIT);
 }
 
 fn turned_many(knob: Knob, turn: Turn) -> f32 {
@@ -104,24 +102,15 @@ fn stepping_stays_in_bounds_and_comes_back() {
 #[test]
 fn the_copied_values_name_the_tokens_they_replace() {
     let text = Tuning::default().text();
-    for name in [
-        "GLASS_OPEN",
-        "GLASS_CLOSE",
-        "GLASS_WITHIN",
-        "CONTENT_FADE",
-        "BAR_DIGIT_TRAVEL",
-        "BAR_DIGIT",
-        "PILL_DIGIT_TRAVEL",
-        "PILL_DIGIT",
-    ] {
+    for name in ["GLASS_OPEN", "GLASS_CLOSE", "GLASS_WITHIN", "CONTENT_FADE"] {
         assert!(text.contains(&format!("pub const {name}:")), "{name}");
     }
     assert!(text.contains("Spring::new(0.50, 0.18)"), "{text}");
 }
 
-// why: the countdown is drawn one character at a time so a digit can roll, but it reads as one time and keeps its width.
+// why: the countdown is drawn one glyph at a time so a digit can roll, each in a place named from the end of the time, but it reads as one time and keeps its width.
 #[test]
-fn a_countdown_splits_into_keyed_characters_and_still_reads_as_one_time() {
+fn a_countdown_splits_into_places_and_still_reads_as_one_time() {
     for name in ["Overlay/Quiet/Threshold", "Overlay/Change/4 Bar folds away"] {
         let story = STORIES.iter().find(|story| story.name == name);
         assert!(story.is_some(), "{name}");
@@ -137,18 +126,17 @@ fn a_countdown_splits_into_keyed_characters_and_still_reads_as_one_time() {
         let rt = open(name);
         assert!(drawn(&rt, &text), "{name} is named {text}");
         let mut digit_widths = Vec::new();
-        for (at, c) in text.chars().enumerate() {
-            let cell = rect(&rt, &format!("digit-{at}"));
-            assert!(cell.is_some(), "{name} has a cell for {c} at {at}");
+        for (from_end, c) in text.chars().rev().enumerate() {
+            let place = rect(&rt, &format!("place-{from_end}"));
             assert!(
-                rect(&rt, &format!("{at}-{c}")).is_some(),
-                "{name} keys {c} at {at}"
+                place.is_some(),
+                "{name} has a place for {c}, {from_end} from the end"
             );
             if c.is_ascii_digit() {
-                digit_widths.extend(cell.map(|[_, _, width, _]| width));
+                digit_widths.extend(place.map(|[_, _, width, _]| width));
             }
         }
-        assert!(rect(&rt, &format!("digit-{}", text.chars().count())).is_none());
+        assert!(rect(&rt, &format!("place-{}", text.chars().count())).is_none());
         assert!(
             digit_widths
                 .windows(2)

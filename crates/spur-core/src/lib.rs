@@ -5,6 +5,7 @@ pub use version::Version;
 mod listed;
 
 pub mod clock_text;
+pub mod numeric_text;
 pub mod ride;
 pub mod sensor;
 pub mod workout;

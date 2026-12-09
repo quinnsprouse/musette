@@ -72,7 +72,7 @@ A launch plays the block change from three seconds before its first moment. Belo
 | Overlay | Open or close the bar (off when the overlay would not offer it), hide or show the overlay, and its position: Left, Centre, Right, Low left or Low right |
 | Zwift | Pause or resume as Zwift's menu does, skip to the next block, and make Zwift quit or start again |
 | Sensors | Mute or unmute power, heart rate or cadence; Target off plan sends a trainer target 100 W above the plan's |
-| Motion | Slow every motion of the overlay to 1×, ½×, ¼× or ⅒× (the ride's clock keeps its speed). Tune shows steppers for the glass's springs for opening, closing and changing in place, the content fade, and the travel and spring of the digits; Back to the defaults; Copy these values puts them on the clipboard as lines for `tokens/overlay/morph.rs`; Loop the bar opens and closes the bar every two seconds until stopped |
+| Motion | Slow every motion of the overlay to 1×, ½×, ¼× or ⅒× (the ride's clock keeps its speed). Tune shows steppers for the glass's springs for opening, closing and changing in place, and the content fade; Back to the defaults; Copy these values puts them on the clipboard as lines for `tokens/overlay/morph.rs`; Loop the bar opens and closes the bar every two seconds until stopped |
 
 A muted number stays muted and a hidden overlay stays hidden when you move on the timeline.
 

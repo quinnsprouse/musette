@@ -23,9 +23,10 @@
 | `crates/spur-core/tests/` | Zones, workouts, the ride and the sensor and log decoders |
 | `xtask/tests/` | Every rule's accepted and rejected cases, plus the scaffold |
 
-`contrast.rs` requires 4.5:1 for text and 3:1 for other inks against the drawn background. It tests at rest and with one control of each kind hovered and pressed. There are three exceptions:
+`contrast.rs` requires 4.5:1 for text and 3:1 for other inks against the drawn background. It tests at rest and with one control of each kind hovered and pressed. There are four exceptions:
 
 - Ink at zero opacity is invisible, such as a row's pin before hover.
+- Ink that is fainter than at the sample before is fading out, such as a countdown's old digit while it leaves. The test measures it where it comes to rest.
 - WCAG sets no requirement for the disabled role.
 - On a `pressed` fill in light mode, `faint` graphics at 2.80:1 and `muted` text at 4.40:1 are the two known gaps in [Design tokens](DESIGN-TOKENS.md). Both await a palette decision.
 

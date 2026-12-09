@@ -84,13 +84,6 @@ impl Slow {
     }
 }
 
-// why: how a countdown's digit rolls: how far it travels, in points, and on what spring. A travel of 0 is a plain crossfade.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Roll {
-    pub travel: f32,
-    pub spring: Spring,
-}
-
 // why: the handful of motion values worth tuning by eye, held by the overlay so the bench can change them while it runs; every launch starts from the tokens, and a live ride never changes them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tuning {
@@ -98,8 +91,6 @@ pub struct Tuning {
     pub close: Spring,
     pub within: Spring,
     pub fade: f32,
-    pub bar_digits: Roll,
-    pub pill_digits: Roll,
     pub slow: Slow,
 }
 
@@ -110,14 +101,6 @@ impl Default for Tuning {
             close: tokens::GLASS_CLOSE,
             within: tokens::GLASS_WITHIN,
             fade: tokens::CONTENT_FADE,
-            bar_digits: Roll {
-                travel: tokens::BAR_DIGIT_TRAVEL,
-                spring: tokens::BAR_DIGIT,
-            },
-            pill_digits: Roll {
-                travel: tokens::PILL_DIGIT_TRAVEL,
-                spring: tokens::PILL_DIGIT,
-            },
             slow: Slow::Full,
         }
     }
@@ -147,10 +130,6 @@ impl Tuning {
             spring("GLASS_CLOSE", self.close),
             spring("GLASS_WITHIN", self.within),
             number("CONTENT_FADE", self.fade),
-            number("BAR_DIGIT_TRAVEL", self.bar_digits.travel),
-            spring("BAR_DIGIT", self.bar_digits.spring),
-            number("PILL_DIGIT_TRAVEL", self.pill_digits.travel),
-            spring("PILL_DIGIT", self.pill_digits.spring),
         ]
         .join("\n")
     }

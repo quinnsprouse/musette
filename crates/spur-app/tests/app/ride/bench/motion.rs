@@ -33,7 +33,7 @@ fn slow_motion_and_the_steppers_change_the_tuning_and_never_the_ride() {
     tune(&mut o, Tune::Turn(Knob::OpenDuration, Turn::Up), WALL);
     assert!(o.tuning().open.duration > tokens::GLASS_OPEN.duration);
     let face = Face::of(o.snapshot());
-    tune(&mut o, Tune::Turn(Knob::BarTravel, Turn::Down), WALL);
+    tune(&mut o, Tune::Turn(Knob::Fade, Turn::Down), WALL);
     assert_eq!(
         Face::of(o.snapshot()),
         face,
