@@ -96,6 +96,7 @@ fn view(snapshot: &Snapshot) -> Option<&WorkoutView> {
         Phase::Workout(view) => Some(view),
         Phase::WaitingForZwift
         | Phase::Reconnecting
+        | Phase::Connected
         | Phase::NumbersOnly(_)
         | Phase::Paused(_)
         | Phase::Finished(_)
@@ -197,6 +198,9 @@ fn each_other_story_shows_the_state_it_is_named_for() {
     assert_shows("Overlay/Zwift/Reconnecting", |s| {
         s.phase == Phase::Reconnecting
     });
+    assert_shows("Overlay/Zwift/Zwift connected", |s| {
+        s.phase == Phase::Connected && !s.bar.is_open()
+    });
     assert_shows("Overlay/Estimated/Pill", |s| {
         quiet(s) && s.certainty() == Certainty::Estimated
     });
@@ -229,5 +233,5 @@ fn each_other_story_shows_the_state_it_is_named_for() {
             Phase::NumbersOnly(NumbersOnly::CannotFollow { .. })
         )
     });
-    assert_eq!(STORIES.len(), 39, "a new story gets a line here");
+    assert_eq!(STORIES.len(), 40, "a new story gets a line here");
 }

@@ -2,7 +2,7 @@ use super::pill::{open, rect};
 use crate::support::settle;
 use rune::OverlayPlacement;
 use spur::app::ride::{SPOTS, STAGE, Screen, Spot, bounded, nearest, placement};
-use spur::tokens::{EDGE_GIVE, OVERLAY_PANEL, PILL_INSET, PILL_TOP};
+use spur::tokens::{CLICK_SLOP, EDGE_GIVE, OVERLAY_PANEL, PILL_INSET, PILL_TOP};
 
 const DESK: Screen = Screen {
     width: 1_440.0,
@@ -98,15 +98,57 @@ fn a_drag_carries_the_pill_and_a_drop_snaps_it_to_the_nearest_corner() {
     assert!((left(&rt) - landed).abs() < 1.0, "{} {landed}", left(&rt));
 }
 
+fn click(rt: &mut rune::Runtime<crate::support::State>, x: f32, y: f32, travel: f32) {
+    rt.pointer_down(x, y);
+    if travel > 0.0 {
+        rt.pointer_move(x + travel, y);
+    }
+    rt.pointer_up(x + travel, y);
+    settle(rt);
+}
+
+fn middle(rt: &rune::Runtime<crate::support::State>) -> (f32, f32) {
+    let [x, y, width, height] = rect(rt, "pill").unwrap_or_default();
+    assert!(width > 0.0, "the story draws no pill");
+    (x + width / 2.0, y + height / 2.0)
+}
+
 #[test]
-fn a_press_that_does_not_move_leaves_the_pill_where_it_was() {
+fn a_click_opens_the_bar_and_a_second_click_shuts_it_where_the_pill_was() {
     let mut rt = open("Overlay/Quiet/Threshold");
     let before = rect(&rt, "pill");
-    let Some([x, y, width, height]) = before else {
-        panic!("the story draws no pill");
-    };
-    rt.pointer_down(x + width / 2.0, y + height / 2.0);
-    rt.pointer_up(x + width / 2.0, y + height / 2.0);
-    settle(&mut rt);
+    assert!(rect(&rt, "bar").is_none());
+    let (x, y) = middle(&rt);
+    click(&mut rt, x, y, 0.0);
+    assert!(rect(&rt, "bar").is_some(), "a click opens the bar");
+    let (x, y) = middle(&rt);
+    click(&mut rt, x, y, 0.0);
+    assert!(rect(&rt, "bar").is_none(), "a second click shuts it");
+    assert_eq!(rect(&rt, "pill"), before);
+}
+
+#[test]
+fn a_press_that_wobbles_less_than_the_slop_is_still_a_click() {
+    let mut rt = open("Overlay/Quiet/Threshold");
+    let (x, y) = middle(&rt);
+    click(&mut rt, x, y, CLICK_SLOP - 1.0);
+    assert!(rect(&rt, "bar").is_some());
+}
+
+#[test]
+fn a_drag_moves_the_pill_and_never_opens_the_bar() {
+    let mut rt = open("Overlay/Quiet/Threshold");
+    let (x, y) = middle(&rt);
+    click(&mut rt, x, y, 400.0);
+    assert!(rect(&rt, "bar").is_none());
+}
+
+#[test]
+fn a_click_does_nothing_where_the_bar_cannot_open() {
+    let mut rt = open("Overlay/Zwift/Waiting for Zwift");
+    let before = rect(&rt, "pill");
+    let (x, y) = middle(&rt);
+    click(&mut rt, x, y, 0.0);
+    assert!(rect(&rt, "bar").is_none());
     assert_eq!(rect(&rt, "pill"), before);
 }

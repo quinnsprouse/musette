@@ -24,6 +24,9 @@ impl Overlay {
     // why: the pointer came into reach of the pill or left it, as the pointer watch saw.
     pub fn set_near(&mut self, near: bool) -> bool {
         self.pointer.near = near;
+        if !near {
+            self.forget_hint();
+        }
         self.listen();
         false
     }

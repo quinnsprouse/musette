@@ -28,18 +28,27 @@ impl Ride {
 
     pub(super) fn ask_bar(&mut self, request: BarRequest, at: u64) {
         let position = self.position(at);
-        self.bar = Some(BarOverride {
-            open: match request {
-                BarRequest::Open => true,
-                BarRequest::Close => false,
-            },
-            scope: self.bar_scope(position.as_ref()),
-        });
+        let here = self.bar_scope(position.as_ref());
+        let (open, scope) = match (request, here) {
+            (BarRequest::Open, BarScope::Block(_)) => (true, BarScope::Workout),
+            (BarRequest::Open, _) => (true, here),
+            (BarRequest::Close, _) => (false, here),
+        };
+        self.bar = Some(BarOverride { open, scope });
+    }
+
+    // why: whether an ask still stands: one made for the whole workout holds in every block of it.
+    fn asked_here(&self, asked: BarOverride, position: Option<&Position>) -> bool {
+        let here = self.bar_scope(position);
+        match (asked.scope, here) {
+            (BarScope::Workout, BarScope::Block(_)) => true,
+            (scope, _) => scope == here,
+        }
     }
 
     pub(super) fn bar_at(&self, now: u64, position: Option<&Position>) -> Bar {
         match self.bar {
-            Some(asked) if asked.scope == self.bar_scope(position) => {
+            Some(asked) if self.asked_here(asked, position) => {
                 if asked.open {
                     Bar::Open(BarOpen::Asked)
                 } else {

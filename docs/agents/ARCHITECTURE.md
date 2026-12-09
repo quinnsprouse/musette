@@ -184,7 +184,8 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `numeric_text.rs` in `spur-core` | `Rolling`, which glyphs of a changed number arrive and leave; the overlay keeps one for the countdown in `crates/spur-app/src/app/ride/overlay/roll.rs` |
 | `panel.rs` | `Spot`, the five places the pill rests, `Screen`, and the panel's placement: a strip as wide as the screen in the spot's row |
 | `carry.rs` | The arithmetic of a drag: `Carry`, where a held pill is and which spot it would land in, and `Settle`, the strip's sampled spring to another row |
-| `carry.rs` in `overlay/` | What `Overlay` does with a drag: pick up, follow the pointer, put down, save the spot, and step the settle |
+| `carry.rs` in `overlay/` | What `Overlay` does with a press: a press that stays within `CLICK_SLOP` is a click and does what `Control::Bar` does; past it, a drag: pick up, follow the pointer, put down, save the spot, and step the settle |
+| `hint.rs` in `overlay/` | `Hint`, whether the line under a rested-on pill is up, and `HintLine`, what it says: what a click does now and the keycaps `keycaps.rs` makes from the control's chord. `crates/spur-app/src/app/ride/pill/hint.rs` draws it |
 | `landing.rs` | `Landing`, the click-through strip that outlines the nearest spot while the pill is held, and `Mover`, the handles a drag moves |
 | `sources.rs` | `install`, which puts the panel up with the saved settings and starts the log, Zwift, and screen watches |
 | `live.rs` | Bluetooth: started once, joined when Zwift starts, let go when it quits |

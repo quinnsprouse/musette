@@ -6,6 +6,9 @@ use rune::{Beat, Easing, Spring};
 pub const PRESS_PILL: f32 = 0.97;
 pub const PRESS_BAR: f32 = 0.99;
 
+// why: a press that travels less than this is a click, which opens the bar or shuts it; past it the pill is picked up. A little more than the system's four points, for a hand reaching from a bike.
+pub const CLICK_SLOP: f32 = 6.0;
+
 // why: dropped, the pill springs to the nearest spot with a little overshoot, the way a thing let go settles.
 pub const SETTLE: Spring = Spring::new(0.45, 0.2);
 // why: the strip's own window moves for a change of row, stepped from the overlay's poll at about a frame of a 120 Hz screen, until the spring is within half a point.

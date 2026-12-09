@@ -1,6 +1,7 @@
 mod bar;
 mod carry;
 mod glass;
+mod hint;
 mod ink;
 mod morph;
 mod motion;
@@ -10,6 +11,7 @@ mod tuning;
 pub use bar::*;
 pub use carry::*;
 pub use glass::*;
+pub use hint::*;
 pub use ink::*;
 pub use morph::*;
 pub use motion::*;

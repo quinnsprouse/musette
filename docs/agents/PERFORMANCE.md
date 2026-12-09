@@ -73,7 +73,7 @@ Keep the pointer away from the pill while it measures. With the pointer by the p
 
 ### Rules for a change to the overlay
 
-- A motion that repeats for as long as a state lasts, such as the waiting breath, needs a frame-rate cap and a reason. One that repeats every second, such as the countdown's roll, is the largest cost the pill has: measure it before and after. `a_roll_in_the_pill_is_still_within_its_frames` in `crates/spur-app/tests/app/ride/roll.rs` counts the frames that roll moves for with no screen, and fails when it would take the steady ride over its ceiling.
+- A motion that repeats for as long as a state lasts, such as the waiting ring (`ORBIT_FPS`), needs a frame-rate cap and a reason. One that repeats every second, such as the countdown's roll, is the largest cost the pill has: measure it before and after. `a_roll_in_the_pill_is_still_within_its_frames` in `crates/spur-app/tests/app/ride/roll.rs` counts the frames that roll moves for with no screen, and fails when it would take the steady ride over its ceiling.
 - A new source of time goes through `Overlay::wake_in`, so `poll` asks for one wake and rests until it.
 - A value that changes without a transition updates its text in place. Replacing a keyed element draws several frames even with no transition.
 - After any change to the pill's motion, its sources, or its panel, run `cargo xtask ride --check` and compare with the last `.scratch/ride.json`.

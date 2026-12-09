@@ -1,4 +1,5 @@
 use super::super::face::{HOURS_UNIT, MINUTES_UNIT, Mark, Number, Time, Tone};
+use super::link;
 use super::moves::Moves;
 use super::words;
 use crate::tokens::{self, EffortInk, PillInk, Type};
@@ -140,38 +141,36 @@ fn done_icon(size: f32, ink: PillInk, moves: &Moves) -> El {
         .a11y_hidden()
 }
 
+pub(super) fn white(glyph: &'static Icon, size: f32, ink: PillInk) -> El {
+    icon(glyph, size)
+        .color(ink.rest)
+        .group_color(ink.text)
+        .a11y_hidden()
+}
+
 // why: the white marks: colour on the pill belongs to the effort icon alone.
 pub fn mark_icon(mark: Mark, size: f32, ink: PillInk, moves: &Moves) -> Option<El> {
-    let glyph: &'static Icon = match mark {
-        Mark::Effort(effort) => return Some(effort_icon(effort, size)),
-        Mark::Riding => return None,
-        Mark::Done => return Some(done_icon(size, ink, moves)),
-        Mark::Paused => &icons::PAUSE,
-        Mark::Waiting => &icons::PENDING,
-        Mark::Reconnecting => &icons::UNLINK,
-    };
-    Some(
-        icon(glyph, size)
-            .color(ink.rest)
-            .group_color(ink.text)
-            .a11y_hidden(),
-    )
+    match mark {
+        Mark::Effort(effort) => Some(effort_icon(effort, size)),
+        Mark::Riding => None,
+        Mark::Done => Some(done_icon(size, ink, moves)),
+        Mark::Paused => Some(white(&icons::PAUSE, size, ink)),
+        Mark::Waiting | Mark::Reconnecting => Some(link::orbit_icon(size, ink)),
+        Mark::Connected => Some(link::connected_icon(size, ink, moves)),
+    }
 }
 
 // why: the mark as it moves: keyed by what it shows, so a new effort swaps in place, and matched by the same name, so between the pill and the bar it travels and grows as one object while everything else crossfades.
 pub fn moving_mark(mark: Mark, size: f32, ink: PillInk, moves: &Moves) -> Option<El> {
     let drawn = mark_icon(mark, size, ink, moves)?;
     let name = format!("mark-{mark:?}");
-    let moving = el()
-        .key(name.clone())
-        .matched(name)
-        .motion(moves.mark())
-        .transition(moves.swap(mark))
-        .child(drawn);
-    Some(match Moves::breath(mark) {
-        Some(breath) => moving.looping(breath),
-        None => moving,
-    })
+    Some(
+        el().key(name.clone())
+            .matched(name)
+            .motion(moves.mark())
+            .transition(moves.swap(mark))
+            .child(drawn),
+    )
 }
 
 // why: a reading is keyed by whether it is a number or a dash, so a new value each second lands as text does and only a lost or regained reading is replaced; held and fresh trade colour on a slow spring.

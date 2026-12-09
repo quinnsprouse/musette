@@ -149,6 +149,7 @@ fn phase_name(phase: &Phase) -> &'static str {
     match phase {
         Phase::WaitingForZwift => "waiting-for-zwift",
         Phase::Reconnecting => "reconnecting",
+        Phase::Connected => "connected",
         Phase::NumbersOnly(NumbersOnly::NoPlan) => "no-plan",
         Phase::NumbersOnly(NumbersOnly::NotStarted) => "not-started",
         Phase::NumbersOnly(NumbersOnly::CannotFollow { .. }) => "cannot-follow",

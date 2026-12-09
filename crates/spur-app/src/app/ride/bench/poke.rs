@@ -15,9 +15,11 @@ pub fn zwift(phase: &Phase) -> Zwift {
     match phase {
         Phase::Paused(_) => Zwift::Paused,
         Phase::WaitingForZwift | Phase::Reconnecting => Zwift::Gone,
-        Phase::Workout(_) | Phase::NumbersOnly(_) | Phase::Finished(_) | Phase::FreeRide(_) => {
-            Zwift::Riding
-        }
+        Phase::Connected
+        | Phase::Workout(_)
+        | Phase::NumbersOnly(_)
+        | Phase::Finished(_)
+        | Phase::FreeRide(_) => Zwift::Riding,
     }
 }
 

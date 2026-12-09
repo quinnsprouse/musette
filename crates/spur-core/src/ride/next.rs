@@ -39,7 +39,7 @@ impl Ride {
                 all.push(self.free_ride_due(*at_ms));
             }
             Stage::Free => all.push(self.ridden_tick(now)),
-            Stage::Before { .. } => {}
+            Stage::Before { .. } => all.push(self.found_until()),
         }
         all
     }

@@ -29,6 +29,7 @@ pub enum Mark {
     Paused,
     Waiting,
     Reconnecting,
+    Connected,
     Done,
 }
 
@@ -109,6 +110,7 @@ impl Number {
 pub const PAUSED: &str = "Paused";
 pub const WAITING: &str = "Waiting for Zwift";
 pub const RECONNECTING: &str = "Reconnecting";
+pub const CONNECTED: &str = "Zwift connected";
 pub const DONE: &str = "Done";
 
 fn mark_and_lead(phase: &Phase) -> (Mark, Lead) {
@@ -126,6 +128,7 @@ fn mark_and_lead(phase: &Phase) -> (Mark, Lead) {
         Phase::NumbersOnly(_) => (Mark::Riding, Lead::None),
         Phase::WaitingForZwift => (Mark::Waiting, Lead::Words(WAITING)),
         Phase::Reconnecting => (Mark::Reconnecting, Lead::Words(RECONNECTING)),
+        Phase::Connected => (Mark::Connected, Lead::Words(CONNECTED)),
     }
 }
 
@@ -140,7 +143,9 @@ impl Face {
         let (mark, lead) = mark_and_lead(phase);
         // why: with no Zwift the overlay is one line, as the ride model keeps it; a pause shows only that it is paused (the quiet-pill board).
         let numbers = match phase {
-            Phase::WaitingForZwift | Phase::Reconnecting | Phase::Paused(_) => None,
+            Phase::WaitingForZwift | Phase::Reconnecting | Phase::Connected | Phase::Paused(_) => {
+                None
+            }
             Phase::Workout(_) | Phase::FreeRide(_) | Phase::Finished(_) | Phase::NumbersOnly(_) => {
                 Some((Number::of(snapshot.power), Number::of(snapshot.heart_rate)))
             }
@@ -152,7 +157,8 @@ impl Face {
             | Phase::Finished(_)
             | Phase::NumbersOnly(_)
             | Phase::WaitingForZwift
-            | Phase::Reconnecting => false,
+            | Phase::Reconnecting
+            | Phase::Connected => false,
         };
         let note = match phase {
             Phase::NumbersOnly(why) => Some(words::numbers_only(why)),
@@ -161,7 +167,8 @@ impl Face {
             | Phase::FreeRide(_)
             | Phase::Finished(_)
             | Phase::WaitingForZwift
-            | Phase::Reconnecting => None,
+            | Phase::Reconnecting
+            | Phase::Connected => None,
         };
         let bar = snapshot
             .bar

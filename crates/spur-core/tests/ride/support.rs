@@ -5,6 +5,8 @@ use std::sync::Arc;
 
 // why: a whole second on the wall clock, so log stamps line up with it exactly.
 pub const T0: u64 = 1_000_000;
+// why: Zwift was found a while before the rides here begin, so the pill has finished saying so.
+pub const FOUND: u64 = T0 - 10_000;
 pub const STAMP0: u64 = 1_000;
 pub const MARGIN: u64 = 300;
 
@@ -37,7 +39,7 @@ pub fn plan(blocks: Vec<Block>) -> Plan {
 
 pub fn chosen_with(config: Config, blocks: Vec<Block>) -> Ride {
     let mut ride = Ride::new(config);
-    ride.apply(Event::ZwiftConnected { at_ms: T0 });
+    ride.apply(Event::ZwiftConnected { at_ms: FOUND });
     ride.apply(Event::PlanChosen {
         plan: plan(blocks),
         at_ms: T0,

@@ -1,15 +1,15 @@
-use crate::support::{T0, at, config, log, pedal, press, read, secs};
+use crate::support::{FOUND, T0, at, config, log, pedal, plan, press, read, secs};
 use spur_core::ride::{
-    Bar, BarShut, Certainty, Config, Event, LogLine, NumbersOnly, OverlayRequest, Phase,
-    PowerShown, Ride, RiderAction, Sensor, Shown,
+    Bar, BarRequest, BarShut, CONNECTED_MS, Certainty, Config, Event, LogLine, NumbersOnly,
+    OverlayRequest, Phase, PowerShown, Ride, RiderAction, Sensor, Shown,
 };
-use spur_core::workout::{NumbersOnlyReason, Plan};
+use spur_core::workout::{Block, NumbersOnlyReason, Plan};
 use spur_core::zone::{HrZone, HrZones};
 use std::sync::Arc;
 
 fn connected(config: Config) -> Ride {
     let mut ride = Ride::new(config);
-    ride.apply(Event::ZwiftConnected { at_ms: T0 });
+    ride.apply(Event::ZwiftConnected { at_ms: FOUND });
     ride
 }
 
@@ -20,13 +20,75 @@ fn before_zwift_there_is_one_line_and_a_lost_link_says_reconnecting() {
     assert_eq!(ride.next_change(T0), None);
     ride.apply(Event::ZwiftConnected { at_ms: T0 });
     let riding = Phase::NumbersOnly(NumbersOnly::NoPlan);
-    assert_eq!(ride.snapshot(T0).phase, riding);
+    assert_eq!(ride.snapshot(at(CONNECTED_MS)).phase, riding);
     ride.apply(Event::ZwiftDisconnected { at_ms: at(secs(5)) });
     let lost = ride.snapshot(at(secs(5)));
     assert_eq!(lost.phase, Phase::Reconnecting);
     assert_eq!(lost.bar, Bar::Shut(BarShut::Quiet));
     ride.apply(Event::ZwiftConnected { at_ms: at(secs(9)) });
-    assert_eq!(ride.snapshot(at(secs(9))).phase, riding);
+    let back = at(secs(9));
+    assert_eq!(ride.snapshot(back).phase, Phase::Connected);
+    assert_eq!(
+        ride.snapshot(back.saturating_add(CONNECTED_MS)).phase,
+        riding
+    );
+}
+
+#[test]
+fn a_pill_that_was_looking_for_zwift_says_it_found_it_and_then_goes_on() {
+    let mut ride = Ride::new(config());
+    ride.apply(Event::ZwiftConnected { at_ms: T0 });
+    let found = ride.snapshot(T0);
+    assert_eq!(found.phase, Phase::Connected);
+    assert_eq!(found.bar, Bar::Shut(BarShut::Quiet), "it is one line");
+    let ends = at(CONNECTED_MS);
+    assert_eq!(ride.next_change(T0), Some(ends), "the overlay wakes then");
+    assert_eq!(
+        ride.snapshot(ends.saturating_sub(1)).phase,
+        Phase::Connected
+    );
+    assert_eq!(
+        ride.snapshot(ends).phase,
+        Phase::NumbersOnly(NumbersOnly::NoPlan)
+    );
+    assert_eq!(ride.next_change(ends), None);
+}
+
+#[test]
+fn a_bar_asked_for_while_it_says_so_waits_for_the_numbers() {
+    let mut ride = Ride::new(config());
+    ride.apply(Event::ZwiftConnected { at_ms: T0 });
+    ride.apply(Event::Bar {
+        request: BarRequest::Open,
+        at_ms: at(500),
+    });
+    assert_eq!(ride.snapshot(at(500)).bar, Bar::Shut(BarShut::Quiet));
+}
+
+#[test]
+fn a_workout_that_starts_while_it_says_so_is_shown_at_once() {
+    let mut ride = Ride::new(config());
+    ride.apply(Event::ZwiftConnected { at_ms: T0 });
+    ride.apply(Event::PlanChosen {
+        plan: plan(vec![Block::steady(120, 900)]),
+        at_ms: T0,
+    });
+    assert_eq!(ride.snapshot(at(400)).phase, Phase::Connected);
+    log(&mut ride, LogLine::WorkoutStarted, 0, at(500));
+    assert!(
+        ride.snapshot(at(500)).workout().is_some(),
+        "the countdown never waits behind the words"
+    );
+}
+
+#[test]
+fn a_pill_already_showing_numbers_never_stops_to_say_zwift_was_found() {
+    let mut ride = Ride::new(config());
+    read(&mut ride, Sensor::Power, 150, T0);
+    let numbers = Phase::NumbersOnly(NumbersOnly::NoPlan);
+    assert_eq!(ride.snapshot(T0).phase, numbers);
+    ride.apply(Event::ZwiftConnected { at_ms: at(200) });
+    assert_eq!(ride.snapshot(at(200)).phase, numbers);
 }
 
 #[test]

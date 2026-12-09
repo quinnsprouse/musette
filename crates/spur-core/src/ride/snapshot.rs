@@ -23,6 +23,7 @@ impl Snapshot {
             Phase::Workout(view) | Phase::Paused(view) => Some(view),
             Phase::WaitingForZwift
             | Phase::Reconnecting
+            | Phase::Connected
             | Phase::NumbersOnly(_)
             | Phase::Finished(_)
             | Phase::FreeRide(_) => None,
@@ -39,6 +40,8 @@ impl Snapshot {
 pub enum Phase {
     WaitingForZwift,
     Reconnecting,
+    // why: Zwift was just found, and nothing is being ridden yet.
+    Connected,
     NumbersOnly(NumbersOnly),
     Workout(WorkoutView),
     Paused(WorkoutView),

@@ -1,7 +1,7 @@
 use super::panel::spec;
 use super::pill::rides::{CHANGE, EFFORTS, FINISH, FREE, LONG, MISSING, RAMP, ROUTE, SHORT};
 use super::replay::{Script, fixture_with};
-use super::scripts::{DEMO, FLOOR, NUMBERS, WAITING};
+use super::scripts::{DEMO, FLOOR, FOUND, NUMBERS, WAITING};
 use crate::tokens::{BOARD_FTP_WATTS, BOARD_MAX_HEART_RATE};
 use rune::{Playground, Story};
 use spur_core::ride::Config;
@@ -57,6 +57,7 @@ pub const STORIES: &[Fixture] = &[
     at("Overlay/Missing/No power", &MISSING, 310),
     at("Overlay/Zwift/Paused", &DEMO, 110),
     at("Overlay/Zwift/Waiting for Zwift", &WAITING, 0),
+    at("Overlay/Zwift/Zwift connected", &FOUND, 4),
     at("Overlay/Zwift/Reconnecting", &DEMO, 432),
     at("Overlay/Estimated/Pill", &FLOOR, 40),
     at("Overlay/Estimated/Bar", &FLOOR, 55),
@@ -68,7 +69,7 @@ pub const STORIES: &[Fixture] = &[
     at("Overlay/Free ride/Bar", &FREE, 405),
     at("Overlay/Free ride/After the finish", &FINISH, 640),
     at("Overlay/Numbers only/No workout", &NUMBERS, 20),
-    at("Overlay/Numbers only/Not started", &EFFORTS, 1),
+    at("Overlay/Numbers only/Not started", &FLOOR, 2),
     at("Overlay/Numbers only/Route workout", &ROUTE, 30),
 ];
 

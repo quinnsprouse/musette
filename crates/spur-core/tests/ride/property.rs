@@ -32,6 +32,7 @@ fn position(ride: &Ride, now: u64) -> Option<(usize, u64)> {
         Phase::Workout(view) | Phase::Paused(view) => Some((view.block, view.block_left_shown_s)),
         Phase::WaitingForZwift
         | Phase::Reconnecting
+        | Phase::Connected
         | Phase::NumbersOnly(_)
         | Phase::Finished(_)
         | Phase::FreeRide(_) => None,

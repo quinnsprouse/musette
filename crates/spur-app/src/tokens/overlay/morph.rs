@@ -42,18 +42,21 @@ pub const ICON_ENTER: Spring = Spring::new(0.35, 0.3);
 pub const ICON_EXIT: Spring = Spring::new(0.18, 0.0);
 // why: the finish is seen once a workout, so its mark may land with more bounce.
 pub const DONE_ENTER: Spring = Spring::new(0.4, 0.3);
-// why: waiting and reconnecting mean "still trying", so their mark breathes slowly between these strengths; a stepped loop at a low frame rate, so a long wait for Zwift costs a few frames a second, not sixty.
-pub const BREATH_PERIOD: f32 = 2.4;
-pub const BREATH: &[(f32, f32)] = &[
+// why: waiting and reconnecting mean "still looking", so their mark is a ring of ten short marks with the brightest stepping round it once a second and two fainter ones behind it. Each mark's strength through one turn is these steps; it is drawn ten times a second, so a long wait for Zwift costs ten frames a second, not sixty. Under Reduce Motion every mark holds the one still strength.
+pub const ORBIT_MARKS: u8 = 10;
+pub const ORBIT_PERIOD: f32 = 1.0;
+pub const ORBIT: &[(f32, f32)] = &[
     (0.0, 1.0),
-    (0.15, 0.9),
-    (0.35, 0.62),
-    (0.5, 0.55),
-    (0.65, 0.62),
-    (0.85, 0.9),
-    (1.0, 1.0),
+    (0.099, 1.0),
+    (0.1, 0.76),
+    (0.199, 0.76),
+    (0.2, 0.54),
+    (0.299, 0.54),
+    (0.3, 0.36),
+    (1.0, 0.36),
 ];
-pub const BREATH_FPS: f32 = 12.0;
+pub const ORBIT_STILL: f32 = 0.6;
+pub const ORBIT_FPS: f32 = 10.0;
 
 // why: the nudge chip is wiped in from its leading edge, beside power, at the pace the pill widens to make room, so it never lies over the heart rate it pushes aside; its arrow comes in a few points along the way it points. It leaves sooner than it came.
 pub const NUDGE_FROM: f32 = 0.9;

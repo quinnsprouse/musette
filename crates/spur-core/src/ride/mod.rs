@@ -20,9 +20,9 @@ pub use config::{
 pub use effort::EFFORT_SETTLE_MS;
 pub use event::{BarRequest, Event, LogLine, OverlayRequest, PerSensor, RiderAction, Sensor, Trim};
 pub use rules::{
-    BAR_AFTER_START_MS, BAR_BEFORE_END_MS, EARLY_QUIT_MS, FINISH_BAR_MS, FREE_RIDE_AFTER_MS,
-    LONG_BLOCK_INVERT_MS, NUDGE_AFTER_MS, NUDGE_OFF_PERMILLE, SHORT_BLOCK_INVERT_MS,
-    SPLIT_WINDOW_MS, TARGET_NOTICE_TOLERANCE_WATTS,
+    BAR_AFTER_START_MS, BAR_BEFORE_END_MS, CONNECTED_MS, EARLY_QUIT_MS, FINISH_BAR_MS,
+    FREE_RIDE_AFTER_MS, LONG_BLOCK_INVERT_MS, NUDGE_AFTER_MS, NUDGE_OFF_PERMILLE,
+    SHORT_BLOCK_INVERT_MS, SPLIT_WINDOW_MS, TARGET_NOTICE_TOLERANCE_WATTS,
 };
 pub use sensors::{FRESH_MS, HELD_MS, MAX_POWER_SAMPLES, POWER_MEMORY_MS, Shown, THREE_SECOND_MS};
 pub use snapshot::{
@@ -54,9 +54,10 @@ enum ZwiftLink {
     Lost,
 }
 
-// why: the rider's open or close lasts while the overlay shows the same thing it showed when they asked.
+// why: how long the rider's ask lasts. A close lasts while the overlay shows the same thing it showed when they asked: this block, the finish, or the time outside a workout. An open in a workout is the rider keeping the bar, so it lasts the whole workout, through every block, until they close it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BarScope {
+    Workout,
     Block(usize),
     Finish,
     Elsewhere,
@@ -84,6 +85,8 @@ pub struct Ride {
     skipped: usize,
     bar: Option<BarOverride>,
     zwift: ZwiftLink,
+    // why: when Zwift was found while the pill said only that it was looking; the pill says so for a moment before it goes on.
+    found_at: Option<u64>,
     hidden: bool,
 }
 
@@ -104,6 +107,7 @@ impl Ride {
             skipped: 0,
             bar: None,
             zwift: ZwiftLink::Never,
+            found_at: None,
             hidden: false,
         }
     }
@@ -138,7 +142,7 @@ impl Ride {
                 arrived_ms,
             } => self.log(line, stamp_s.saturating_mul(1_000), arrived_ms),
             Event::TrainerTarget { watts, at_ms } => self.check_target(watts, at_ms),
-            Event::ZwiftConnected { .. } => self.zwift = ZwiftLink::Connected,
+            Event::ZwiftConnected { at_ms } => self.connect(at_ms),
             Event::ZwiftDisconnected { .. } => {
                 if self.zwift == ZwiftLink::Connected {
                     self.zwift = ZwiftLink::Lost;
@@ -152,6 +156,14 @@ impl Ride {
                 };
             }
         }
+    }
+
+    // why: Zwift is found. Only a pill that was saying it was looking says it has found it; one already showing numbers goes on showing them.
+    fn connect(&mut self, at: u64) {
+        if self.looking() {
+            self.found_at = Some(at);
+        }
+        self.zwift = ZwiftLink::Connected;
     }
 
     pub fn snapshot(&self, now_ms: u64) -> Snapshot {

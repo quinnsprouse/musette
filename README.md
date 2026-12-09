@@ -50,6 +50,10 @@ Every shortcut is Control-Option plus a key, and each has a row in the menu-bar 
 
 The menu also sets the pill's position and opens Settings (Command-Comma).
 
+Click the pill to open the bar, and click the bar to close it. A bar you open stays open through every block of the workout until you close it. A bar you close stays shut until the block changes. A click does nothing while the pill waits for Zwift. Rest the pointer on the pill for half a second and a line under it says what a click does, with the shortcut that does the same.
+
+While Musette looks for Zwift, the pill shows a ring of marks with one stepping round it. When it finds Zwift, the pill says "Zwift connected" for about two seconds and then shows the numbers. A workout that starts in that time is shown at once.
+
 The pill has five spots: top left, top centre, top right, bottom left and bottom right. Drag the pill or the bar to move it. An outline shows the nearest spot while you hold it, and it settles there when you let go. A fast throw counts toward the spot it is heading for.
 
 ## Test bench

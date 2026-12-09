@@ -23,6 +23,7 @@ pub fn status(snapshot: &Snapshot) -> String {
         Phase::Paused(_) => return "Paused".to_owned(),
         Phase::WaitingForZwift => return "Waiting for Zwift".to_owned(),
         Phase::Reconnecting => return "Reconnecting".to_owned(),
+        Phase::Connected => return "Zwift connected".to_owned(),
     };
     let shape = if snapshot.bar.is_open() {
         "bar open"

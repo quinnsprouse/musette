@@ -155,6 +155,16 @@ fn the_waiting_pill_is_one_line_with_no_numbers() {
     assert!(rect(&rt, "pill-heart").is_none());
 }
 
+// why: sensors are already talking in this story, and the pill still says only that Zwift was found until the beat is over.
+#[test]
+fn the_connected_pill_is_one_line_with_no_numbers() {
+    let rt = open("Overlay/Zwift/Zwift connected");
+    assert!(drawn(&rt, spur::app::ride::CONNECTED));
+    assert!(rect(&rt, "pill-power").is_none());
+    assert!(rect(&rt, "pill-heart").is_none());
+    assert!(rect(&rt, "bar").is_none());
+}
+
 #[test]
 fn the_nudge_names_the_target_it_points_to() {
     let rt = open("Overlay/Change/5 Nudge up");

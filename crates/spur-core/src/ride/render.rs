@@ -1,5 +1,5 @@
 use super::clock::{Certainty, Hold};
-use super::rules::{FINISH_BAR_MS, LONG_BLOCK_INVERT_MS, SHORT_BLOCK_INVERT_MS};
+use super::rules::{CONNECTED_MS, FINISH_BAR_MS, LONG_BLOCK_INVERT_MS, SHORT_BLOCK_INVERT_MS};
 use super::snapshot::{
     Bar, BarShut, Finished, FreeRide, NextBlock, NumbersOnly, Phase, Snapshot, TargetView,
     WorkoutView,
@@ -69,7 +69,10 @@ impl Ride {
             .map(|(zones, bpm)| zones.zone(bpm));
         let phase = self.phase(now, position.as_ref());
         // why: with no Zwift the overlay is one line, so nothing else may ask to be drawn.
-        let quiet = matches!(phase, Phase::WaitingForZwift | Phase::Reconnecting);
+        let quiet = matches!(
+            phase,
+            Phase::WaitingForZwift | Phase::Reconnecting | Phase::Connected
+        );
         let bar = if quiet {
             Bar::Shut(BarShut::Quiet)
         } else {
@@ -95,18 +98,30 @@ impl Ride {
         self.power.channel.heard() || self.heart_rate.heard() || self.cadence.heard()
     }
 
+    // why: with no workout under way and Zwift never seen or lost, the pill says only that it is looking for Zwift.
+    pub(super) fn looking(&self) -> bool {
+        match (&self.stage, self.zwift) {
+            (_, ZwiftLink::Lost) => true,
+            (Stage::Before { clock }, ZwiftLink::Never) => clock.is_none() && !self.heard(),
+            (Stage::Before { .. }, ZwiftLink::Connected)
+            | (Stage::Workout(_) | Stage::Done { .. } | Stage::Free, _) => false,
+        }
+    }
+
+    pub(super) fn found_until(&self) -> Option<u64> {
+        self.found_at.map(|at| at.saturating_add(CONNECTED_MS))
+    }
+
     fn phase(&self, now: u64, position: Option<&Position>) -> Phase {
         if self.zwift == ZwiftLink::Lost {
             return Phase::Reconnecting;
         }
         match &self.stage {
-            Stage::Before { clock } => {
-                if self.zwift == ZwiftLink::Never && clock.is_none() && !self.heard() {
-                    Phase::WaitingForZwift
-                } else {
-                    Phase::NumbersOnly(self.numbers_only())
-                }
+            Stage::Before { .. } if self.looking() => Phase::WaitingForZwift,
+            Stage::Before { .. } if self.found_until().is_some_and(|until| now < until) => {
+                Phase::Connected
             }
+            Stage::Before { .. } => Phase::NumbersOnly(self.numbers_only()),
             Stage::Workout(_) => {
                 position.map_or(Phase::NumbersOnly(NumbersOnly::NotStarted), |position| {
                     let view = self.view(now, position);

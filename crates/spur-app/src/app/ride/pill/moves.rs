@@ -136,9 +136,12 @@ impl Moves<'_> {
         }
         let enter = match mark {
             Mark::Done => tokens::DONE_ENTER,
-            Mark::Effort(_) | Mark::Riding | Mark::Paused | Mark::Waiting | Mark::Reconnecting => {
-                tokens::ICON_ENTER
-            }
+            Mark::Effort(_)
+            | Mark::Riding
+            | Mark::Paused
+            | Mark::Waiting
+            | Mark::Reconnecting
+            | Mark::Connected => tokens::ICON_ENTER,
         };
         Transition::scale(tokens::ICON_SWAP_SCALE)
             .combined(Transition::blur(tokens::ICON_SWAP_BLUR))
@@ -196,18 +199,15 @@ impl Moves<'_> {
         tokens::TALLY_START + Moves::tally_stagger(blocks) * count
     }
 
-    // why: "still trying": waiting and reconnecting breathe; nothing else moves at rest.
-    pub fn breath(mark: Mark) -> Option<LoopSpec> {
-        match mark {
-            Mark::Waiting | Mark::Reconnecting => Some(LoopSpec::cycle(Cycle {
-                period: tokens::BREATH_PERIOD,
-                phase: 0.0,
-                stops: tokens::BREATH,
-                still: 1.0,
-                fps: tokens::BREATH_FPS,
-            })),
-            Mark::Effort(_) | Mark::Riding | Mark::Paused | Mark::Done => None,
-        }
+    // why: "still looking": one mark of the ring, lit when the turn reaches its place on it; nothing else on the pill moves at rest.
+    pub fn orbit(turn: f32) -> LoopSpec {
+        LoopSpec::cycle(Cycle {
+            period: tokens::ORBIT_PERIOD,
+            phase: turn,
+            stops: tokens::ORBIT,
+            still: tokens::ORBIT_STILL,
+            fps: tokens::ORBIT_FPS,
+        })
     }
 
     // why: the nudge chip grows from its leading edge, beside the power it is about: a wipe that starts at its leading edge and opens toward the trailing one as the pill makes room there.
@@ -239,6 +239,19 @@ impl Moves<'_> {
         );
         Transition::asymmetric(Transition::blur_replace(), leave)
             .springs(pair(tokens::REPLACE_ENTER, tokens::REPLACE_EXIT))
+    }
+
+    // why: the line under the pill comes out of the glass, from the edge of it the line sits against, and goes faster than it came.
+    pub fn hint(&self) -> Transition {
+        let (from, edge) = match self.spot.row() {
+            Row::Top => (-tokens::HINT_TRAVEL, tokens::ANCHOR_START),
+            Row::Bottom => (tokens::HINT_TRAVEL, tokens::ANCHOR_END),
+        };
+        let anchor = Vec2::new(self.anchor_x(), edge);
+        Transition::offset(0.0, from)
+            .combined(Transition::scale_anchor(tokens::HINT_SCALE, anchor))
+            .combined(Transition::opacity())
+            .springs(pair(tokens::HINT_ENTER, tokens::HINT_EXIT))
     }
 
     // why: hiding pulls the glass a touch smaller toward the screen's edge at its spot, soft, quickly; it comes back the same way.

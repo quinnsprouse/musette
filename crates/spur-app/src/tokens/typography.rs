@@ -63,6 +63,9 @@ pub const TEXT_BAR_CLOCK_UNIT: Type = Type::new(28.0, 34.0);
 pub const TEXT_BAR_CAPTION: Type = Type::new(15.0, 18.0);
 // why: the line under the profile, set smaller than the caption so time left and the end time fit the chart's width.
 pub const TEXT_BAR_TAIL: Type = Type::new(13.0, 16.0);
+// why: the line under a pill the pointer rests on, and the keys of the shortcut it names: read from the desk with the pointer there, so they are the window's size, not the room's.
+pub const TEXT_HINT: Type = Type::new(13.0, 16.0);
+pub const TEXT_KEYCAP: Type = Type::new(11.0, 16.0);
 
 scale!(TYPE_SCALE: Type {
     TEXT_XXS = Type::new(9.0, 10.0),

@@ -127,7 +127,10 @@ fn riding(snapshot: &Snapshot) -> Option<&WorkoutView> {
 }
 
 fn quiet(phase: &Phase) -> bool {
-    matches!(phase, Phase::WaitingForZwift | Phase::Reconnecting)
+    matches!(
+        phase,
+        Phase::WaitingForZwift | Phase::Reconnecting | Phase::Connected
+    )
 }
 
 // why: the same rule hides a menu row and makes its shortcut do nothing, so a stray press mid-workout can never restart it.
@@ -176,6 +179,7 @@ pub fn status(input: &MenuInput<'_>) -> (String, String) {
             text("Zwift has closed"),
             text("Waiting for it to open again"),
         ),
+        Phase::Connected => (text("Zwift connected"), chosen()),
         Phase::NumbersOnly(NumbersOnly::NoPlan) => (chosen(), text("Live numbers only")),
         Phase::NumbersOnly(NumbersOnly::NotStarted) => (chosen(), text("Not started")),
         Phase::NumbersOnly(NumbersOnly::CannotFollow { name, reason }) => {

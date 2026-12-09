@@ -3,6 +3,8 @@ mod bits;
 mod cells;
 mod chart;
 mod digits;
+mod hint;
+mod link;
 pub mod moves;
 pub mod numerals;
 mod quiet;
@@ -130,6 +132,8 @@ fn glass(face: &Face, stance: &Stance, moves: &Moves, cx: &Cx<Overlay>) -> El {
         .hover_group()
         .hover_motion_within(tokens::HOVER_ENTER, tokens::hover_leave())
         .hit()
+        .on_hover_change(|s: &mut Overlay, over: bool, tx: &mut Tx| s.rested(over, tx))
+        .hover_delays(tokens::HINT_DWELL, std::time::Duration::ZERO)
         .on_drag(|s: &mut Overlay, drag: &mut Drag, tx: &mut Tx| s.carried(drag, tx))
         .press_scale(stance.press)
         .offset(stance.carried_x, 0.0)
@@ -175,5 +179,11 @@ pub fn view(s: &Overlay, cx: &mut Cx<Overlay>) -> El {
     if face.hidden {
         return panel;
     }
-    panel.child(glass(&face, &Stance::of(s, &face), &moves, cx))
+    let glass = glass(&face, &Stance::of(s, &face), &moves, cx);
+    let hint = s.hint().map(|hint| hint::line(&hint, &moves));
+    // why: the line sits on the side of the glass the film is on: under a pill along the top of the screen, over one along the bottom.
+    match s.spot().row() {
+        Row::Top => panel.gap(tokens::HINT_GAP).child(glass).children(hint),
+        Row::Bottom => panel.gap(tokens::HINT_GAP).children(hint).child(glass),
+    }
 }

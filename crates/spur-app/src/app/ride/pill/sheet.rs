@@ -224,7 +224,7 @@ impl Sheet {
             Phase::FreeRide(ride) => Some(of_free_ride(snapshot, ride)),
             Phase::Finished(finish) => Some(of_finish(finish, plan)),
             Phase::NumbersOnly(why) => Some(of_numbers(snapshot, why)),
-            Phase::WaitingForZwift | Phase::Reconnecting => None,
+            Phase::WaitingForZwift | Phase::Reconnecting | Phase::Connected => None,
         }
     }
 }

@@ -2,7 +2,7 @@ use crate::app::ride::pill::rides::{
     CHANGE, EFFORTS, FINISH, FREE, LONG, MISSING, RAMP, ROUTE, SHORT,
 };
 use crate::app::ride::replay::Script;
-use crate::app::ride::scripts::{DEMO, FLOOR, NUMBERS, WAITING};
+use crate::app::ride::scripts::{DEMO, FLOOR, FOUND, NUMBERS, WAITING};
 
 // why: a scripted ride as the Workout row offers it: its chip and one line on what it shows.
 pub struct Workout {
@@ -20,7 +20,7 @@ const fn workout(script: &'static Script, chip: &'static str, about: &'static st
 }
 
 // why: every script in `SCRIPTS`, in the order the bench offers them; the first is the one a launch plays.
-pub const WORKOUTS: [Workout; 13] = [
+pub const WORKOUTS: [Workout; 14] = [
     workout(
         &CHANGE,
         "Block change",
@@ -74,6 +74,11 @@ pub const WORKOUTS: [Workout; 13] = [
     ),
     workout(&ROUTE, "Route", "A workout Musette can name but not time"),
     workout(&WAITING, "No Zwift", "Zwift is not running"),
+    workout(
+        &FOUND,
+        "Zwift found",
+        "Waiting, then Zwift connected, then the numbers",
+    ),
 ];
 
 pub fn of(script: &Script) -> Option<(usize, &'static Workout)> {

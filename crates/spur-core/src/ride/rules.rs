@@ -16,5 +16,8 @@ pub const NUDGE_OFF_PERMILLE: u32 = 50;
 // why: from the plan; the probe ride can widen or narrow it.
 pub const SPLIT_WINDOW_MS: u64 = 3_000;
 
+// why: finding Zwift is said once, for this long, before the pill goes on to the numbers; only ever outside a workout, where nothing on the pill is timed.
+pub const CONNECTED_MS: u64 = 1_800;
+
 // why: provisional; covers a watt of rounding between Zwift's FTP sums and ours, with room to spare.
 pub const TARGET_NOTICE_TOLERANCE_WATTS: u32 = 5;

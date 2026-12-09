@@ -5,7 +5,8 @@ use spur_core::workout::Block;
 
 // why: made-up rides, data only, that drive the stories, the tests and `--replay`. Times are seconds from the start; nothing here comes from a real log.
 pub const SCRIPTS: &[Script] = &[
-    DEMO, FLOOR, NUMBERS, WAITING, EFFORTS, CHANGE, RAMP, LONG, SHORT, FINISH, FREE, ROUTE, MISSING,
+    DEMO, FLOOR, NUMBERS, WAITING, FOUND, EFFORTS, CHANGE, RAMP, LONG, SHORT, FINISH, FREE, ROUTE,
+    MISSING,
 ];
 
 fn demo_blocks() -> Vec<Block> {
@@ -106,4 +107,17 @@ pub const WAITING: Script = Script {
     cannot_follow: None,
     blocks: none,
     cues: &[],
+};
+
+// why: Musette open first and Zwift opened a few seconds later, with the sensors talking from then on.
+pub const FOUND: Script = Script {
+    name: "found",
+    title: "Found",
+    cannot_follow: None,
+    blocks: none,
+    cues: &[
+        (3, Cue::Zwift(true)),
+        (3, power(120, 60)),
+        (3, heart(104, 60)),
+    ],
 };

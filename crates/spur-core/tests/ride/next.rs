@@ -1,4 +1,4 @@
-use crate::support::{T0, at, chosen_with, config, log, pedal, read, secs, started, when};
+use crate::support::{FOUND, T0, at, chosen_with, config, log, pedal, read, secs, started, when};
 use spur_core::ride::{
     Config, Event, LogLine, Phase, Ride, Rounding, Sensor, Snapshot, TargetView,
 };
@@ -33,7 +33,7 @@ pub fn drawn(snapshot: &Snapshot) -> String {
         ),
         Phase::Finished(finished) => format!("finished {}", finished.celebrating),
         Phase::FreeRide(free) => format!("free {} {:?}", free.ridden_shown_s, free.effort),
-        Phase::WaitingForZwift | Phase::Reconnecting | Phase::NumbersOnly(_) => {
+        Phase::WaitingForZwift | Phase::Reconnecting | Phase::Connected | Phase::NumbersOnly(_) => {
             format!("{:?}", snapshot.phase)
         }
     };
@@ -81,7 +81,7 @@ fn next_change_finds_the_bar_edges() {
 #[test]
 fn next_change_after_a_reading_follows_the_hold_and_the_dash() {
     let mut ride = Ride::new(config());
-    ride.apply(Event::ZwiftConnected { at_ms: T0 });
+    ride.apply(Event::ZwiftConnected { at_ms: FOUND });
     read(&mut ride, Sensor::HeartRate, 140, T0);
     assert_next(&ride, T0, Some(at(secs(2))));
     assert_next(&ride, at(secs(2)), Some(at(secs(5))));

@@ -83,13 +83,9 @@ fn with_auto_open_off_the_bar_stays_shut_but_the_countdown_still_inverts() {
 }
 
 #[test]
-fn the_riders_choice_holds_until_the_block_changes() {
+fn a_bar_the_rider_closes_stays_shut_until_the_block_changes() {
     let mut ride = started(vec![Block::steady(60, 700), Block::steady(60, 900)]);
-    ride.apply(Event::Bar {
-        request: BarRequest::Open,
-        at_ms: when(20_000),
-    });
-    assert_eq!(bar(&ride, 30_000), Some(Bar::Open(BarOpen::Asked)));
+    assert_eq!(bar(&ride, 52_000), Some(OPEN));
     ride.apply(Event::Bar {
         request: BarRequest::Close,
         at_ms: when(52_000),
@@ -97,6 +93,25 @@ fn the_riders_choice_holds_until_the_block_changes() {
     assert_eq!(bar(&ride, 55_000), Some(Bar::Shut(BarShut::Asked)));
     assert_eq!(bar(&ride, 60_000), Some(OPEN));
     assert_eq!(bar(&ride, 68_000), Some(QUIET));
+}
+
+#[test]
+fn a_bar_the_rider_opens_stays_open_through_every_block_until_they_close_it() {
+    let mut ride = started(vec![Block::steady(60, 700), Block::steady(60, 900)]);
+    ride.apply(Event::Bar {
+        request: BarRequest::Open,
+        at_ms: when(20_000),
+    });
+    let kept = Some(Bar::Open(BarOpen::Asked));
+    assert_eq!(bar(&ride, 30_000), kept);
+    assert_eq!(bar(&ride, 60_000), kept);
+    assert_eq!(bar(&ride, 80_000), kept, "past the first eight seconds");
+    ride.apply(Event::Bar {
+        request: BarRequest::Close,
+        at_ms: when(80_000),
+    });
+    assert_eq!(bar(&ride, 81_000), Some(Bar::Shut(BarShut::Asked)));
+    assert_eq!(bar(&ride, 112_000), Some(Bar::Shut(BarShut::Asked)));
 }
 
 #[test]

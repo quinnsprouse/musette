@@ -8,13 +8,21 @@ use super::stories::board_config;
 use crate::tokens;
 use rune::{Playground, Story};
 
-// why: the pill away from the top centre and the pill in the hand, which no scripted ride reaches: a spot is the rider's choice and a carry is their hand. Each is a ride frozen at one second, stood at its spot.
+// why: what the rider's hand is doing to the pill: nothing, holding it, or resting the pointer on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hand {
+    Away,
+    Holding,
+    Resting,
+}
+
+// why: the pill away from the top centre, the pill in the hand and the pill under a resting pointer, which no scripted ride reaches: a spot is the rider's choice, and a carry and a rest are their hand. Each is a ride frozen at one second, stood at its spot.
 pub struct Placed {
     pub name: &'static str,
     pub script: &'static Script,
     pub second: u32,
     pub spot: Spot,
-    pub held: bool,
+    pub hand: Hand,
 }
 
 const fn placed(
@@ -22,14 +30,14 @@ const fn placed(
     script: &'static Script,
     second: u32,
     spot: Spot,
-    held: bool,
+    hand: Hand,
 ) -> Placed {
     Placed {
         name,
         script,
         second,
         spot,
-        held,
+        hand,
     }
 }
 
@@ -39,16 +47,43 @@ pub const PLACED: &[Placed] = &[
         &EFFORTS,
         450,
         Spot::BottomLeft,
-        false,
+        Hand::Away,
     ),
     placed(
         "Overlay/Spots/Bottom right, bar",
         &CHANGE,
         1133,
         Spot::BottomRight,
-        false,
+        Hand::Away,
     ),
-    placed("Overlay/Carried/Held", &EFFORTS, 450, Spot::TopLeft, true),
+    placed(
+        "Overlay/Carried/Held",
+        &EFFORTS,
+        450,
+        Spot::TopLeft,
+        Hand::Holding,
+    ),
+    placed(
+        "Overlay/Hint/Click to open",
+        &EFFORTS,
+        450,
+        Spot::TopCentre,
+        Hand::Resting,
+    ),
+    placed(
+        "Overlay/Hint/Click to close",
+        &CHANGE,
+        1133,
+        Spot::TopCentre,
+        Hand::Resting,
+    ),
+    placed(
+        "Overlay/Hint/Over a pill along the bottom",
+        &EFFORTS,
+        450,
+        Spot::BottomLeft,
+        Hand::Resting,
+    ),
 ];
 
 pub const LANDING_STORY: &str = "Overlay/Carried/Landing spot";
@@ -56,8 +91,10 @@ pub const LANDING_STORY: &str = "Overlay/Carried/Landing spot";
 fn made(story: &Placed) -> Overlay {
     let mut overlay = fixture_with(story.script, story.second, board_config());
     overlay.set_spot(story.spot);
-    if story.held {
-        overlay.hold(tokens::LANDING_STORY_GLASS);
+    match story.hand {
+        Hand::Away => {}
+        Hand::Holding => overlay.hold(tokens::LANDING_STORY_GLASS),
+        Hand::Resting => overlay.rest_on(),
     }
     overlay
 }

@@ -1,10 +1,15 @@
 use super::Overlay;
 use crate::app::ride::carry::{Carry, Pace, Settle, bounded, nearest};
 use crate::app::ride::landing::Mover;
+use crate::app::ride::menu::Control;
 use crate::app::ride::panel::{Screen, Spot, placement, strip};
 use crate::app::{self, Position};
 use crate::tokens;
 use rune::{Drag, Phase, Tx};
+
+fn dragged(drag: &Drag) -> bool {
+    drag.dx.hypot(drag.dy) > tokens::CLICK_SLOP
+}
 
 impl Overlay {
     pub fn attach_mover(&mut self, mover: Mover) -> bool {
@@ -57,13 +62,26 @@ impl Overlay {
         self.screen.panel_y(carry.from.row()) + (carry.at.1 - rest_y)
     }
 
-    // why: the one handler of a drag on the glass. A press picks the pill up, a move carries it, and the release drops it on a spot; a cancelled drag puts it back.
+    // why: the one handler of a press on the glass. Short of CLICK_SLOP of travel it is a click, which opens the bar or shuts it. Past that it is a drag: the pill is picked up there, carried, and dropped on a spot, and a cancelled drag puts it back. So a click never shows where the pill could land.
     pub fn carried(&mut self, drag: &Drag, tx: &mut Tx) {
         let wall_ms = app::ride::now_ms();
         match drag.phase {
-            Phase::Down => self.pick_up(drag),
-            Phase::Move => self.carry_to(drag, wall_ms),
-            Phase::Up => self.put_down(drag, wall_ms, tx),
+            Phase::Down => self.spend_hint(),
+            Phase::Move => {
+                if self.carry.is_none() && dragged(drag) {
+                    self.pick_up(drag);
+                }
+                self.carry_to(drag, wall_ms);
+            }
+            Phase::Up if self.carry.is_some() => self.put_down(drag, wall_ms, tx),
+            Phase::Up => self.clicked(drag, tx),
+        }
+    }
+
+    // why: a click is the bar's shortcut made with the pointer, so it goes through the same door and does nothing where that does nothing.
+    fn clicked(&mut self, drag: &Drag, tx: &mut Tx) {
+        if !drag.cancelled() {
+            self.press(Control::Bar, tx);
         }
     }
 
