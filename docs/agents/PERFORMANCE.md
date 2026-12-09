@@ -94,7 +94,6 @@ The shipped binary is the `dist` profile built without the app's `dev` feature. 
 | Full link-time optimisation | 22.6 MB | A slower build | Yes |
 | Full, optimised for size with `s` | 18.8 MB | The interface's own code ran 34 % slower | No |
 | Full, optimised for size with `z` | 13.9 MB | It ran 3.4 times slower | No |
-| Full, with `panic = "abort"` | 19.5 MB | A lost GPU device, which Rune recovers from by catching a panic, would end the app | No |
 
 Those sizes are with the `dev` feature. Leaving it out, as the bundle does, takes the chosen build from 22.6 MB to 22.1 MB. The speed figures are the CPU time of the headless contrast test, which lays out, animates and paints every scene and story without a GPU. The app draws every second of a ride of hours, so the code that draws is built for speed and never for size.
 
@@ -104,6 +103,9 @@ Code that never runs while the overlay draws is built for size. The `[profile.di
 | --- | --- | --- | --- |
 | Every crate built for speed | 22.1 MB | None | No |
 | The crates in that list built for size | 20.7 MB | None: the contrast test, built with the `dist` profile, took 3.58 s before and 3.52 s after, the median of six runs each | Yes |
+| The same, with `panic = "abort"` | 18.0 MB | A panic on a background job ends the app instead of failing that job | Yes |
+
+The shipped app ends on a panic instead of unwinding, which leaves the unwinding tables and landing pads out of the binary. Nothing on the Mac recovers from a panic. The one Rune catches, in `rune-staging`, is wgpu's panic for a lost Vulkan device, and Rune draws on the Mac with its own Metal backend, which reports a lost device as an error. The cost is in the table: a panic in a `crate::jobs::Jobs` worker, which unwinding would turn into a failed job, ends the app. The workspace lints deny `panic`, `unwrap_used`, `expect_used` and `indexing_slicing`, so such a panic would have to come from a dependency. Only `dist` sets it; tests and `cargo run` still unwind.
 
 A crate joins that list only when nothing calls it on a frame, on a wake, or once a second of a ride. Measure the contrast test before and after, built with the `dist` profile, because `cargo xtask perf` and `cargo xtask ride` build `release` and do not see these tables. The tables stay off `release`: without link-time optimisation across crates they made that binary 3 MB larger.
 

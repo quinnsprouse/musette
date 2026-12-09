@@ -98,7 +98,7 @@ Workouts is the model for a screen that reads files. `screens/workouts/service.r
 - Each kind of work has its own `Jobs`. Starting a job supersedes the one in progress on the same instance. `is_busy` covers every `Jobs` because tests wait for it to turn false.
 - Long jobs check their `Cancel` as they run, as `folder::read` does between files, so superseded work frees its worker.
 - Every read is bounded by a named constant: `MAX_FOLDERS`, `MAX_FILES` and `MAX_FILE_BYTES`.
-- `Jobs::take` returns `Err(Lost)` when a job ends without a result, as a panicked job does. A lost load becomes a failure with Try again.
+- `Jobs::take` returns `Err(Lost)` when a job ends without a result, as a panicked job does. A lost load becomes a failure with Try again. The shipped build ends on a panic instead, so there a panicked job closes the app ([Performance](PERFORMANCE.md#binary-size)).
 - Every function that touches disk takes a `&service::Background`. Only the service can make one, so a handler or a view can't read a file by mistake.
 - A file the screen can't use is listed with its reason, not hidden. A folder it can't read replaces the list with its message and Try again. `crate::log` gets the full error.
 - The person's own folders are read only on a live launch, as `ride::workouts_folder` decides. `Storage::workouts` names the folder, and tests name a temporary one with `Storage::with_workouts`.

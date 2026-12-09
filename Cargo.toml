@@ -70,13 +70,14 @@ wildcard_enum_match_arm = "deny"
 [profile.release]
 debug = "line-tables-only"
 
-# why: the shipped app is built for speed, with every crate optimised as one. Measured on this app: optimising for size made the interface's own code 34 % (`s`) to 3.4 times (`z`) slower for 4 to 9 MB, and `panic = "abort"` would turn the lost GPU device Rune recovers from into a crash, so neither is used (docs/agents/PERFORMANCE.md, Binary size).
+# why: the shipped app is built with every crate optimised as one, and its drawing code for speed: optimising all of it for size ran the interface's own code 34 % (`s`) to 3.4 times (`z`) slower. It ends on a panic instead of unwinding, which leaves out the unwinding tables and landing pads. On the Mac nothing recovers from a panic: the one Rune catches is wgpu's lost Vulkan device, and Rune draws here with its own Metal backend (docs/agents/PERFORMANCE.md, Binary size).
 [profile.dist]
 inherits = "release"
 lto = "fat"
 codegen-units = 1
 strip = "symbols"
 debug = false
+panic = "abort"
 
 # why: these crates never run while the overlay draws: the shader compiler and wgpu, which Rune links but its own Metal backend does not call, the image and media decoders, text editing and spelling, the clipboard, and the workout file parser. Built for size they make the shipped binary 1.4 MB smaller, with no change in the CPU time of the headless contrast test (docs/agents/PERFORMANCE.md, Binary size). They are set on `dist` alone: on `release`, which has no link-time optimisation across crates, the same tables made the binary 3 MB larger. A crate that runs on a frame, on a wake, or once a second of a ride stays out of this list.
 [profile.dist.package.naga]
