@@ -14,6 +14,7 @@ pub mod sheet;
 mod slots;
 pub mod words;
 
+pub use bar::tail_width;
 pub use bits::effort_layers;
 pub use cells::{Cell, CellInk};
 pub use sheet::{Caption, Reading, Sheet, Tail, Trend, Words};

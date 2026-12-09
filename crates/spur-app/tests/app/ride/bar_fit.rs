@@ -1,11 +1,12 @@
 use super::pill::{face, open, rect};
 use crate::support::State;
 use rune::{ElementInfo, Runtime};
-use spur::app::ride::{Fixture, STORIES};
+use spur::app::ride::{Fixture, STORIES, Tail, Words, tail_width, words};
 use spur::tokens::{
     BAR_GAP, BAR_RULE, BAR_RULE_GAP, BAR_WIDTH, PROFILE_BAR_MAX, PROFILE_HEIGHT, PROFILE_WIDTH,
-    TEXT_BAR_TAIL, WEIGHT_REGULAR,
+    TAIL_WIDTH, TEXT_BAR_TAIL, WEIGHT_REGULAR,
 };
+use spur_core::clock_text::HOURS_FROM_SECONDS;
 
 // why: layout lands on fractions of a point; half a point is less than any gap the eye can see.
 const SLACK: f32 = 0.5;
@@ -156,6 +157,33 @@ fn the_profile_stays_a_small_chart_inside_its_box() {
             (tallest - PROFILE_HEIGHT).abs() <= SLACK,
             "{}: the tallest block is {tallest}",
             story.name
+        );
+    }
+}
+
+// why: the end time's hour has one digit or two by the Mac's time zone, and the time left changes form past 99:59. The line once grew with both and took its room from the caption, which spilled only in some zones. Its widest minutes form and its widest hours form must each fit under the profile.
+#[test]
+fn the_line_under_the_profile_is_never_wider_than_the_profile() {
+    for left in [HOURS_FROM_SECONDS - 1, 10 * HOURS_FROM_SECONDS - 1] {
+        let line = vec![
+            Words {
+                text: words::left(left),
+                strong: false,
+            },
+            Words {
+                text: "12:59".to_owned(),
+                strong: true,
+            },
+        ];
+        let drawn: String = line.iter().map(|words| words.text.as_str()).collect();
+        let tail = Tail {
+            cells: Vec::new(),
+            line,
+        };
+        assert!(
+            tail_width(&tail) <= TAIL_WIDTH + SLACK,
+            "{drawn} is {} wide",
+            tail_width(&tail)
         );
     }
 }

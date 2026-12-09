@@ -136,7 +136,7 @@ fn caption(caption: &Caption, wait: f32, ink: PillInk, moves: &Moves) -> El {
     el().key("bar-caption").grow(1.0).min_w(0.0).child(words)
 }
 
-fn tail(tail: &Tail, wait: f32, ink: PillInk, moves: &Moves) -> El {
+fn tail_line(tail: &Tail, ink: PillInk) -> (String, Vec<Span>) {
     let drawn: String = tail.line.iter().map(|words| words.text.as_str()).collect();
     let mut spans = Vec::new();
     let mut at: usize = 0;
@@ -151,6 +151,17 @@ fn tail(tail: &Tail, wait: f32, ink: PillInk, moves: &Moves) -> El {
         }
         at = end;
     }
+    (drawn, spans)
+}
+
+// why: the room the line under the profile is given, for the test that holds every form of it to the profile's width: a wider line would take its room from the caption.
+pub fn tail_width(tail: &Tail) -> f32 {
+    let (drawn, spans) = tail_line(tail, tokens::pill_ink());
+    slots::tail(&drawn, &spans)
+}
+
+fn tail(tail: &Tail, wait: f32, ink: PillInk, moves: &Moves) -> El {
+    let (drawn, spans) = tail_line(tail, ink);
     let width = slots::tail(&drawn, &spans);
     // why: the clock ticks in place; only a new form of the line (time left, then the finish sum) swaps.
     let skeleton: String = drawn.chars().filter(|c| !c.is_ascii_digit()).collect();

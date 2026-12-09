@@ -60,7 +60,8 @@ pub use panel::{
 pub use pill::numerals;
 pub use pill::words::UNIT_SPACE;
 pub use pill::{
-    Caption, Cell, CellInk, Reading, Sheet, Tail, Trend, Words, effort_layers, view, words,
+    Caption, Cell, CellInk, Reading, Sheet, Tail, Trend, Words, effort_layers, tail_width, view,
+    words,
 };
 pub use placed_stories::{Hand, LANDING_STORY, PLACED, Placed};
 pub use reach::zone;

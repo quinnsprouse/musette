@@ -69,7 +69,7 @@ pub fn time_left(seconds: u64) -> String {
 }
 
 // why: a workout can end after midnight, so minutes past the end of the day wrap round to the next morning.
-pub fn clock_of_day(minutes_of_day: u16) -> String {
+fn twelve_hour(minutes_of_day: u16) -> (u16, u16, &'static str) {
     let minutes = minutes_of_day % MINUTES_PER_DAY;
     let suffix = if minutes < MINUTES_PER_HALF_DAY {
         "am"
@@ -80,7 +80,18 @@ pub fn clock_of_day(minutes_of_day: u16) -> String {
         0 => 12,
         hour => hour,
     };
-    format!("{hour}:{:02} {suffix}", minutes % 60)
+    (hour, minutes % 60, suffix)
+}
+
+pub fn clock_of_day(minutes_of_day: u16) -> String {
+    let (hour, minute, suffix) = twelve_hour(minutes_of_day);
+    format!("{hour}:{minute:02} {suffix}")
+}
+
+// why: the same time with no am or pm, for a line with no room for it: a time a few hours off at most is not mistaken for the other half of the day.
+pub fn clock_of_day_short(minutes_of_day: u16) -> String {
+    let (hour, minute, _) = twelve_hour(minutes_of_day);
+    format!("{hour}:{minute:02}")
 }
 
 pub fn watts(value: Option<i32>) -> String {

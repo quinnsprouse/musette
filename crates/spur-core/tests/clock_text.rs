@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 
 use spur_core::clock_text::{
-    ClockParts, MISSING, Rounding, clock, clock_of_day, clock_parts, time_left, watts,
-    whole_seconds,
+    ClockParts, MISSING, Rounding, clock, clock_of_day, clock_of_day_short, clock_parts, time_left,
+    watts, whole_seconds,
 };
 
 #[test]
@@ -102,4 +102,18 @@ fn watts_show_a_dash_when_missing() {
     assert_eq!(watts(Some(-12)), "-12");
     assert_eq!(watts(None), MISSING);
     assert!(!MISSING.is_empty());
+}
+
+#[test]
+fn the_short_clock_of_day_is_the_same_time_without_am_or_pm() {
+    for (minutes, shown) in [
+        (0, "12:00"),
+        (60, "1:00"),
+        (721, "12:01"),
+        (19 * 60 + 42, "7:42"),
+        (1439, "11:59"),
+        (1440, "12:00"),
+    ] {
+        assert_eq!(clock_of_day_short(minutes), shown);
+    }
 }

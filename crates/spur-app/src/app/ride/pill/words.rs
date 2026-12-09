@@ -1,5 +1,5 @@
 use rune::LocalTime;
-use spur_core::clock_text::{clock, clock_of_day, time_left};
+use spur_core::clock_text::{ClockParts, clock, clock_of_day_short, clock_parts, time_left};
 use spur_core::ride::{NextBlock, NumbersOnly, TargetView, WorkoutView};
 use spur_core::workout::{BlockKind, NumbersOnlyReason};
 use spur_core::zone::Effort;
@@ -84,15 +84,20 @@ pub fn ridden(ms: u64) -> String {
     format!("{} ridden", clock(ms / 1_000))
 }
 
+// why: past 99:59 the time left is hours and minutes, a wider line; it drops "left" there, so the line stays as short as the widest minutes form whatever hour the workout ends at, and the caption beside it keeps its room.
 pub fn left(seconds: u64) -> String {
-    format!("{}{SEPARATOR}ends ", time_left(seconds))
+    let length = match clock_parts(seconds) {
+        ClockParts::MinutesSeconds { .. } => time_left(seconds),
+        ClockParts::HoursMinutes { .. } => clock(seconds),
+    };
+    format!("{length}{SEPARATOR}ends ")
 }
 
-// why: the clock time the workout ends, in the Mac's own time zone; a pure function of the instant, so it reads no clock.
+// why: the clock time the workout ends, in the Mac's own time zone; a pure function of the instant, so it reads no clock. It carries no am or pm, so the line fits under the profile whatever the hour.
 pub fn clock_time(at_ms: u64) -> String {
     let local = LocalTime::at(i64::try_from(at_ms).unwrap_or(i64::MAX));
     let minutes = local.hour.saturating_mul(60).saturating_add(local.minute);
-    clock_of_day(u16::try_from(minutes).unwrap_or(0))
+    clock_of_day_short(u16::try_from(minutes).unwrap_or(0))
 }
 
 pub fn blocks_done(done: usize, blocks: usize) -> String {
