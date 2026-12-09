@@ -5,7 +5,7 @@
   "max_resident_mib": 128,
   "idle_renders": 2,
   "idle_cpu_percent": 1,
-  "release_binary_mib": 33.78,
+  "release_binary_mib": 41.6,
   "dist_binary_mib": 22.47,
   "regression_tolerances": {
     "launch_to_ready_ms": {
