@@ -11,7 +11,9 @@ allow = ["MIT", "Apache-2.0", "Unicode-3.0", "Zlib", "ISC"]
 confidence-threshold = 0.9
 exceptions = [
   { name = "arrayref", allow = ["BSD-2-Clause"] },
-  { name = "tiny-skia-path", allow = ["BSD-3-Clause"] },
+  { name = "rune-tiny-skia-path", allow = ["BSD-3-Clause"] },
+  # why: a build-time tool only (psm's build script, under Rune's layout crate); none of it is in the app.
+  { name = "ar_archive_writer", allow = ["Apache-2.0 WITH LLVM-exception"] },
 ]
 
 [bans]

@@ -6,7 +6,8 @@ use std::{
     process::Command,
 };
 
-const CRATES: [&str; 2] = ["rune", "rune-kit"];
+// why: Rune keeps `Latest` and its other platform-free types in rune-core, which rune re-exports.
+const CRATES: [&str; 3] = ["rune", "rune-core", "rune-kit"];
 
 fn sources(directory: &Path, found: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(directory).into_iter().flatten().flatten() {
@@ -79,6 +80,12 @@ fn the_workspace_repeats_runes_patch_table() {
         .next()
         .unwrap_or_default();
     assert!(!rune.is_empty(), "Rune's own manifest patches crates");
+    // why: Cargo warns on every build about a patch for a crate the lockfile has none of, so a crate only Rune's other platforms build is left out.
+    let lock = fs::read_to_string(repository().join("Cargo.lock")).unwrap_or_default();
+    let rune: BTreeSet<String> = rune
+        .into_iter()
+        .filter(|name| lock.contains(&format!("name = \"{name}\"\n")))
+        .collect();
     assert_eq!(
         patched(&repository().join("Cargo.toml")),
         rune,

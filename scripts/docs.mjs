@@ -115,7 +115,15 @@ export function missing(file, text, rune, words) {
   ]
     .map((base) => join(root, base))
     .concat(
-      ["", "crates/rune", "crates/rune/src", "crates/rune-kit", "crates/rune-kit/src"].map((base) => join(rune, base)),
+      [
+        "",
+        "crates/rune",
+        "crates/rune/src",
+        "crates/rune-core",
+        "crates/rune-core/src",
+        "crates/rune-kit",
+        "crates/rune-kit/src",
+      ].map((base) => join(rune, base)),
     );
   const find = (path) => roots.map((base) => join(base, path)).find(existsSync);
   const { code, names, links, headings } = references(text);

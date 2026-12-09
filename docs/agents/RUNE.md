@@ -4,9 +4,9 @@ Rune is pre-release. `Cargo.toml` pins `rune` and `rune-kit` to one revision. Ru
 
 ## Read the source
 
-After a build, the pinned source is in `~/.cargo/git/checkouts/rune-*/<first 7 characters of the revision>/`. Check an API there before you use it. If the source differs from your memory of Rune, trust the source. Spur uses these parts:
+After a build, the pinned source is in `~/.cargo/git/checkouts/rune-*/<first 7 characters of the revision>/`. Check an API there before you use it. If the source differs from your memory of Rune, trust the source. Rune keeps its platform-free types, such as `Latest` and `Prefs`, in `crates/rune-core/`, and `rune` re-exports them. Spur uses these parts:
 
-- `crates/rune/README.md`, under the headings What exists; App lifetime; Launching fast; Requests off the main thread; Text fields; Pop-up and context menus; Accessibility; Agent tooling; Playground; Testing stories.
+- `crates/rune/README.md`, under the headings Core model; Views, state, and background work; Layout rules; Motion, rendering, and materials; Text, editing, and key routing; Key routing; Windows, trays, overlays, and media; Accessibility; Launching fast; Agent tooling.
 - `crates/rune/src/shortcuts/README.md`, which covers native menus and `Shortcut` strings.
 - `src/prefs.rs`, `src/latest.rs`, `src/playground/testing.rs`, `crates/rune-kit/README.md`, `CHANGELOG.md` and `examples/`.
 
@@ -31,7 +31,7 @@ Rune builds with its own copies of a few crates, such as `winit`. Cargo applies 
 
 ## Menus, shortcuts and preferences
 
-- Spur's menu items use `MenuItem::keys_first`. A chord goes to the focused element, then to modals, then to `on_key`. The menu item runs only if none takes the chord. Picking the item from the menu always runs it. Rune's README gives the full key order in Key routing, under What exists.
+- Spur's menu items use `MenuItem::keys_first`. A chord goes to the focused element, then to modals, then to `on_key`. The menu item runs only if none takes the chord. Picking the item from the menu always runs it. Rune's README gives the full key order in Key routing, under Core model.
 - With ⌘ held, a key that types one character arrives as a lowercased `Key::Command(c)`, both in a window and in a headless script.
 - `Prefs` stores JSON in `prefs.json`, in `~/Library/Application Support/<id>/`. `RUNE_PREFS_DIR` replaces `~/Library/Application Support`. Each `set` rewrites the whole file on the calling thread through a temporary file and a rename. If the write fails, the value stays set in memory for the rest of the run. A file that doesn't parse moves to `prefs.json.bad`, and the store starts empty.
 
@@ -81,7 +81,7 @@ Tests also use these calls:
 
 Each pattern has a working recipe in the `recipes!` list in `recipes/mod.rs` and in the Playground. Copy the recipe. These notes cover only what a recipe can't show.
 
-- **Layout** follows CSS flexbox. Put `.min_h(0.0)` on each column between a bounded ancestor and a scroll viewport, or the viewport grows to fit its content and never scrolls. Rune's README lists two more flexbox traps under What exists.
+- **Layout** follows CSS flexbox. Put `.min_h(0.0)` on each column between a bounded ancestor and a scroll viewport, or the viewport grows to fit its content and never scrolls. Rune's README lists more flexbox traps under Layout rules.
 - **Lists** (`Recipes/List`). Give every list a `Selection` and pass its keys to `ui::list_key`, even when selecting a row does nothing else yet. Without them, the arrow keys, Home, and End do nothing in the list. A row's own press, such as a pin, captures the item's ID because its index can change between the frame that drew it and the press. The one exception is a sample table in the gallery: `ui/gallery/tables.rs` passes no selection to `ui::data_table` and keys its rows with `ui::RowKeys::own`.
 - **Dialogs** (`Recipes/Dialog`, `Recipes/Confirm`). Ask before a change the person can't undo, and give that choice `ui::danger_button`. The accent button is the safe choice. A change they can undo needs no dialog.
 - **Forms** (`Recipes/Form`). `ui::NameRule` is for a name nothing stores. The type that stores a value validates it, as `Ftp::new` does for the FTP Settings saves, so it can load every value it saves.

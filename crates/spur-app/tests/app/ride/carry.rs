@@ -36,7 +36,9 @@ fn the_strip_is_as_wide_as_the_screen_and_moves_only_for_a_change_of_row() {
             width,
             height,
         } => Some((x, y, width, height)),
-        OverlayPlacement::Edge { .. } | OverlayPlacement::FullScreen => None,
+        OverlayPlacement::Edge { .. }
+        | OverlayPlacement::FullScreen
+        | OverlayPlacement::AtPointer { .. } => None,
     };
     let top = Some((0.0, 30.0, 1_440.0, OVERLAY_PANEL.1));
     let bottom = Some((0.0, 900.0 - OVERLAY_PANEL.1, 1_440.0, OVERLAY_PANEL.1));

@@ -11,8 +11,8 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3", default-features = false, features = ["accessibility", "metal-backend"] }
-rune-kit = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334", default-features = false, features = ["accessibility", "metal-backend"] }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
 accesskit = "=0.25.2"
 objc2-app-kit = "=0.3.2"
 objc2 = { version = "=0.6.5", default-features = false }
@@ -82,7 +82,11 @@ opt-level = 2
 
 # why: Rune builds with its own copies of these crates, and Cargo applies a patch only from the workspace that builds, so Rune's patch table is repeated here at Rune's revision. Without winit's, Rune doesn't compile.
 [patch.crates-io]
-accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
-parley_engine = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
-wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
-winit = { git = "https://github.com/anomalyco/rune", rev = "4e4eec6b76171ce3a3737329a9846cc7cd8af2c3" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "f951792023b3a6b295e3e4862973400453bea334" }
