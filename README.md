@@ -16,10 +16,10 @@ Musette is unfinished. It has run only on scripted rides and in tests. Nothing l
 
 1. Download Musette.dmg from the [latest release](https://github.com/quinnsprouse/musette/releases/latest). It runs on Apple silicon Macs only.
 2. Open the disk image and drag Musette to Applications.
-3. Open Musette. The build is not notarized by Apple, so macOS blocks the first open. Open System Settings, then Privacy & Security, and click Open Anyway beside the note about Musette.
+3. Open Musette. It is signed and notarized by Apple, so macOS asks only whether to open an app from the internet.
 4. Allow Bluetooth and the Documents folder when macOS asks. Musette needs the first for the sensors and the second for Zwift's log and workouts.
 
-A new version asks for both permissions again, because macOS ties them to the build's signature and these builds have no Developer ID.
+Versions before 0.3.1 had no Developer ID. If you update from one, macOS asks for both permissions once more, because it ties them to the build's signature.
 
 ## Try it
 

@@ -29,7 +29,7 @@ The kit doesn't notarize or publish the app.
 
 The site's Download button opens the [latest release's disk image](https://github.com/quinnsprouse/musette/releases/latest/download/Musette.dmg), so every release must carry a disk image named exactly Musette.dmg.
 
-1. Set the version in `app.json` and the workspace, and run `cargo xtask bundle`.
+1. Set the version in `app.json` and the workspace, and run `cargo xtask bundle` with `SPUR_SIGN_IDENTITY` set. Notarize and staple the result.
 2. Copy the disk image to that name and publish it with the zip:
 
    ```sh
@@ -39,7 +39,7 @@ The site's Download button opens the [latest release's disk image](https://githu
 
 3. Download from the link above and open the image to check it.
 
-Until a release is notarized, its notes and the site must say that macOS blocks the first open and how to allow it.
+Releases from 0.3.1 are signed with the Developer ID Application identity of Quinn Sprouse, team Z35ZD6FP33, and notarized with the keychain profile named musette-notary, following the steps in [Before you ship outside your Mac](#before-you-ship-outside-your-mac). Both live in the login keychain of the Mac that makes the release. A release that is not notarized must say in its notes and on the site that macOS blocks the first open and how to allow it.
 
 ## Updates
 
