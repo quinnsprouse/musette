@@ -29,7 +29,7 @@ cargo xtask setup
 cargo run -- --replay demo
 ```
 
-`cargo run -- --replay demo` plays a scripted ride through the overlay, on the real clock. `cargo run` alone starts a live launch, which waits for Zwift. Bluetooth starts only inside the signed app that `cargo xtask bundle` makes.
+`cargo run -- --replay demo` plays a scripted ride through the overlay, on the real clock. `cargo run` alone starts a live launch, which waits for Zwift. Bluetooth starts only inside the signed app that `cargo xtask bundle` makes. That app is built without the developer's modes: it reads no flag, so `--replay` and `--bench` work only from `cargo run`.
 
 The window has two screens. Workouts, the home screen, lists the workout files and picks the one the overlay follows. Settings holds FTP, heart-rate zones, and the overlay's options. Launch Musette again to open the window.
 
@@ -103,6 +103,7 @@ Musette is built on Spur, a starter kit for macOS desktop apps in Rust and [Rune
 | `cargo xtask check:push` | What the pre-push hook runs: `check`, then `smoke` |
 | `cargo xtask check:ci` | `check` and `smoke` on [a fresh copy](docs/agents/TESTING.md#a-fresh-copy) of the staged files |
 | `cargo xtask perf --check` | Check release launch, memory, idle cost, and binary size against `performance.json` |
+| `cargo xtask ride --check` | Check what the overlay costs during a ride: CPU, frames, wakes, and memory against `performance.json` |
 | `cargo xtask native` | Check a real window. It takes over the pointer and keyboard while it runs |
 | `cargo xtask bundle` | Build a signed local `.app`, a zip, and a disk image |
 | `cargo xtask policy <file>...` | Apply the per-file source rules to the named files |

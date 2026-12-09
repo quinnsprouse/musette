@@ -89,6 +89,18 @@ pub fn check(root: &Path) -> Result<(), Box<dyn Error>> {
             "warnings",
         ],
     )?;
+    // why: the shipped app is built without `dev`, which no test or tool builds, so it is linted here or it rots unseen.
+    run(
+        "cargo",
+        &[
+            "clippy",
+            "--no-default-features",
+            "--locked",
+            "--",
+            "-D",
+            "warnings",
+        ],
+    )?;
     run("cargo", &["test", "--locked", "--workspace"])?;
     for test in script_tests()? {
         script(&test, &[])?;

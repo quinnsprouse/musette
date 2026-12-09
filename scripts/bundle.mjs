@@ -107,7 +107,7 @@ function main() {
   const config = readConfig("app.json");
   updateConfig(config.updates);
   const feed = latest(config, readNotes(args.notes));
-  const binary = build("dist");
+  const binary = build("dist", [], true);
   const executable = basename(binary);
   const distBinaryMib = statSync(binary).size / 1024 / 1024;
   const { failures } = verdict({ dist_binary_mib: distBinaryMib }, readConfig("performance.json"), false);

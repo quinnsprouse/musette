@@ -18,8 +18,15 @@ use std::time::Duration;
 
 mod bench_seam;
 mod carry;
+mod clock;
 mod live;
+mod measure;
 mod motion_seam;
+mod reach;
+
+pub use clock::poll;
+pub use measure::MEASURE_RIDE;
+use reach::Pointer;
 
 pub type MenuItemLink = Arc<OnMain<StatusItem>>;
 
@@ -66,6 +73,11 @@ pub struct Overlay {
     mover: Option<Mover>,
     carry: Option<Carry>,
     settle: Option<Settle>,
+    // why: the moment on Rune's clock the last poll asked to be woken at; until then nothing here changes by time alone. None once anything outside a poll touched the ride or asked for a wake.
+    rest_until: Option<f64>,
+    pointer: Pointer,
+    // why: when the next measurement report is due on Rune's clock; None on every launch but `cargo xtask ride`'s.
+    report_at: Option<f64>,
 }
 
 impl Overlay {
@@ -95,6 +107,9 @@ impl Overlay {
             mover: None,
             carry: None,
             settle: None,
+            rest_until: None,
+            pointer: Pointer::default(),
+            report_at: None,
         }
     }
 
@@ -121,6 +136,7 @@ impl Overlay {
 
     // why: the file watch started, so the log is read when it changes and the poll stops asking.
     pub fn watch_log(&mut self) -> bool {
+        self.rest_until = None;
         if let Some((_, pace)) = &mut self.log {
             *pace = LogPace::Watched;
         }
@@ -165,6 +181,7 @@ impl Overlay {
     }
 
     pub fn apply(&mut self, event: Event) {
+        self.rest_until = None;
         if let Some((at_ms, entry)) = journal::entry_for(&event) {
             self.note(at_ms, &entry);
         }
@@ -209,6 +226,7 @@ impl Overlay {
     }
 
     fn read_batch(&mut self) {
+        self.rest_until = None;
         let Some((log, _)) = &mut self.log else {
             return;
         };
@@ -253,47 +271,4 @@ impl Overlay {
         self.after_settle(now_ms);
         changed
     }
-
-    // why: the next moment anything on the pill can change: the ride's own next change, the next scripted event, or the log's next read. None means only an outside event can change it.
-    pub fn wake_in(&self, now_ms: u64) -> Option<Duration> {
-        let ride = self.ride.next_change(now_ms);
-        let replay = self.replay.as_ref().and_then(Replay::next_at);
-        let scripted = self.bench.as_ref().and_then(Bench::next_at);
-        let due = ride.into_iter().chain(replay).chain(scripted).min();
-        let mut wait = due.map(|due| Duration::from_millis(due.saturating_sub(now_ms)));
-        let log = match &self.log {
-            Some(_) if self.log_more => Some(Duration::ZERO),
-            Some((_, LogPace::Polled)) => Some(LOG_POLL),
-            Some((_, LogPace::Watched)) | None => None,
-        };
-        let settle = self
-            .settle
-            .map(|_| Duration::from_millis(crate::tokens::SETTLE_STEP_MS));
-        for sooner in log.into_iter().chain(settle) {
-            wait = Some(wait.map_or(sooner, |wait| wait.min(sooner)));
-        }
-        wait
-    }
-
-    fn refresh(&mut self, now_ms: u64, tx: &mut Tx) -> bool {
-        let changed = self.settle(now_ms);
-        self.ask_wake(now_ms, tx);
-        changed
-    }
-
-    // why: the bench asks for its own wakes, scaled to its clock (bench/run.rs).
-    pub(super) fn ask_wake(&self, now_ms: u64, tx: &mut Tx) {
-        if let Some(wait) = self.wake_in(now_ms) {
-            tx.wake_after(wait);
-        }
-    }
-}
-
-// why: the overlay's clock. Rune has no repeating tick for an overlay, so each poll takes the time fresh and asks to be woken exactly when the ride says the next thing changes.
-pub fn poll(s: &mut Overlay, _: f64, tx: &mut Tx) -> bool {
-    s.settle_step(super::now_ms());
-    let now = s.now();
-    let changed = s.tick(now);
-    s.ask_wake(now, tx);
-    changed
 }

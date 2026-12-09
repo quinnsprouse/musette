@@ -15,6 +15,7 @@ mod overlay;
 mod panel;
 mod pill;
 mod placed_stories;
+mod reach;
 mod replay;
 mod scripts;
 mod shell;
@@ -45,7 +46,7 @@ pub use menu::{
 };
 pub use motion::{Knob, Morph, Roll, Shape, Slow, Tuning, Turn};
 pub use motion_stories::{MOVING, Moving, Step, times};
-pub use overlay::{LOG_POLL, Logged, MenuItemLink, Overlay, poll};
+pub use overlay::{LOG_POLL, Logged, MEASURE_RIDE, MenuItemLink, Overlay, poll};
 pub use panel::{
     Column, DEFAULT_SPOT, Free, PANEL_NAME, Row, SPOTS, STAGE, Screen, Spot, configured, placement,
     spec, strip,
@@ -55,6 +56,7 @@ pub use pill::{
     Caption, Cell, CellInk, Reading, Sheet, Tail, Trend, Words, effort_layers, view, words,
 };
 pub use placed_stories::{LANDING_STORY, PLACED, Placed};
+pub use reach::zone;
 pub use replay::{
     Cue, LOG_LATE_S, MAX_REPLAY_EVENTS, REPLAY_EPOCH_MS, Replay, SCRIPTS, Script, events, fixture,
     fixture_with, script,

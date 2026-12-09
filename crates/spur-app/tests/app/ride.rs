@@ -6,7 +6,9 @@ mod live;
 mod log;
 mod motion;
 mod pill;
+mod reach;
 mod replay;
+mod rest;
 
 use spur::app::ride::{Face, Launch, Overlay, REPLAY_EPOCH_MS, Replay, launch, script};
 use spur_core::ride::Config;

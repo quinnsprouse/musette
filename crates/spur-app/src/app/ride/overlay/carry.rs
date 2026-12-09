@@ -9,6 +9,7 @@ use rune::{Drag, Phase, Tx};
 impl Overlay {
     pub fn attach_mover(&mut self, mover: Mover) -> bool {
         self.mover = Some(mover);
+        self.reach();
         false
     }
 
@@ -25,6 +26,7 @@ impl Overlay {
         if self.carry.is_none() && self.settle.is_none() {
             self.place(self.screen.panel_y(self.spot.row()));
         }
+        self.reach();
         false
     }
 
@@ -126,6 +128,7 @@ impl Overlay {
         if let Some(mover) = &self.mover {
             mover.shown(false);
         }
+        self.reach();
         self.keep(target);
     }
 

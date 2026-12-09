@@ -70,9 +70,10 @@ wildcard_enum_match_arm = "deny"
 [profile.release]
 debug = "line-tables-only"
 
+# why: the shipped app is built for speed, with every crate optimised as one. Measured on this app: optimising for size made the interface's own code 34 % (`s`) to 3.4 times (`z`) slower for 4 to 9 MB, and `panic = "abort"` would turn the lost GPU device Rune recovers from into a crash, so neither is used (docs/agents/PERFORMANCE.md, Binary size).
 [profile.dist]
 inherits = "release"
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 strip = "symbols"
 debug = false

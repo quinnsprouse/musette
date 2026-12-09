@@ -4,6 +4,7 @@ pub mod journal;
 mod observe;
 pub mod on_main;
 pub mod panel;
+pub mod pointer;
 pub mod screen;
 pub mod sensors;
 pub mod status_item;

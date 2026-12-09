@@ -60,13 +60,17 @@ export const targetDir = (project = root, target = process.env.CARGO_TARGET_DIR 
 export const binaryPath = (name, profile, project = root, target = undefined) =>
   join(targetDir(project, target), profile === "dev" ? "debug" : profile, name);
 
-export function build(profile, features = []) {
+// why: `shipped` leaves out the app's default `dev` feature, which holds what only a developer starts (crates/spur-app/Cargo.toml); only the bundle asks for it, since every tool here starts the app through a flag or a switch that `dev` reads.
+export function build(profile, features = [], shipped = false) {
   const name = readFileSync(join(root, "crates/spur-app/Cargo.toml"), "utf8").match(/^name = "([^"]+)"/m)[1];
-  run(
-    "cargo",
-    ["build", "--locked", "-p", name, "--profile", profile, ...features.flatMap((feature) => ["--features", feature])],
-    { stdio: "inherit", timeout: undefined },
-  );
+  const chosen = [
+    ...(shipped ? ["--no-default-features"] : []),
+    ...features.flatMap((feature) => ["--features", feature]),
+  ];
+  run("cargo", ["build", "--locked", "-p", name, "--profile", profile, ...chosen], {
+    stdio: "inherit",
+    timeout: undefined,
+  });
   return binaryPath(name, profile);
 }
 

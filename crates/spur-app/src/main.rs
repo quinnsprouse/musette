@@ -3,29 +3,111 @@
 use spur::app::Storage;
 use spur::app::ride::{self, Launch};
 
-// why: `look` reads these lists; true when one was printed and the app should not start.
-fn listed() -> bool {
-    if std::env::args().any(|arg| arg == "--list-stories") {
-        for name in spur::story_names() {
-            println!("{name}");
+// why: what a launch was asked for. A development build (`dev`, crates/spur-app/Cargo.toml) reads its arguments and the measurement switches, for the tools and checks that start it; the shipped app reads neither, so nothing passed to it puts it in a developer's mode, and it always starts live.
+#[cfg(feature = "dev")]
+mod asked {
+    use spur::app::ride::{self, Launch};
+
+    // why: `look` reads these lists; true when one was printed and the app should not start.
+    pub fn listed() -> bool {
+        if std::env::args().any(|arg| arg == "--list-stories") {
+            for name in spur::story_names() {
+                println!("{name}");
+            }
+            return true;
         }
-        return true;
-    }
-    // why: `cargo xtask motion` reads when each motion story's steps happen, to know which frames to record.
-    if std::env::args().any(|arg| arg == "--list-motion") {
-        for story in ride::MOVING {
-            let times: Vec<String> = ride::times(story).iter().map(f32::to_string).collect();
-            println!("{}\t{}", story.name, times.join(","));
+        // why: `cargo xtask motion` reads when each motion story's steps happen, to know which frames to record.
+        if std::env::args().any(|arg| arg == "--list-motion") {
+            for story in ride::MOVING {
+                let times: Vec<String> = ride::times(story).iter().map(f32::to_string).collect();
+                println!("{}\t{}", story.name, times.join(","));
+            }
+            return true;
         }
-        return true;
-    }
-    if std::env::args().any(|arg| arg == "--list-sizes") {
-        for (width, height) in [spur::tokens::WINDOW, spur::tokens::MIN_WINDOW] {
-            println!("{}x{}", width.round(), height.round());
+        if std::env::args().any(|arg| arg == "--list-sizes") {
+            for (width, height) in [spur::tokens::WINDOW, spur::tokens::MIN_WINDOW] {
+                println!("{}x{}", width.round(), height.round());
+            }
+            return true;
         }
-        return true;
+        false
     }
-    false
+
+    pub fn args() -> Vec<String> {
+        std::env::args().skip(1).collect()
+    }
+
+    pub fn measuring() -> bool {
+        std::env::var_os("SPUR_MEASURE").is_some()
+    }
+
+    pub fn measuring_ride() -> bool {
+        std::env::var_os(ride::MEASURE_RIDE).is_some()
+    }
+
+    pub fn launch(args: &[String]) -> Launch<'_> {
+        ride::launch(args, measuring())
+    }
+
+    // why: a launch that cannot start says why in one line: a replay with no such script, or the bench in a release build.
+    fn refused(launch: Launch<'_>) -> bool {
+        match launch {
+            Launch::UnknownReplay(name) => {
+                let known: Vec<&str> = ride::SCRIPTS.iter().map(|script| script.name).collect();
+                eprintln!(
+                    "no replay named {name}; choose one of: {}",
+                    known.join(", ")
+                );
+                true
+            }
+            Launch::Bench if !ride::bench::AVAILABLE => {
+                eprintln!("{}", ride::bench::NEEDS_DEBUG);
+                true
+            }
+            Launch::Spur | Launch::Live | Launch::Replay(_) | Launch::Bench => false,
+        }
+    }
+
+    // why: true when this launch is over before the app starts: it was refused, or it was the bench, which is its own window and nothing else: no panel, no menu-bar item, no shortcuts, no storage; what follows `--bench` is Rune's.
+    pub fn handled(launch: Launch<'_>, args: &[String]) -> bool {
+        if refused(launch) {
+            return true;
+        }
+        if matches!(launch, Launch::Bench) {
+            spur::bench_app().args(args.iter().skip(1).cloned()).run();
+            return true;
+        }
+        false
+    }
+}
+
+#[cfg(not(feature = "dev"))]
+mod asked {
+    use spur::app::ride::Launch;
+
+    pub fn listed() -> bool {
+        false
+    }
+
+    pub fn args() -> Vec<String> {
+        Vec::new()
+    }
+
+    pub fn measuring() -> bool {
+        false
+    }
+
+    pub fn measuring_ride() -> bool {
+        false
+    }
+
+    pub fn launch(_args: &[String]) -> Launch<'_> {
+        Launch::Live
+    }
+
+    pub fn handled(_launch: Launch<'_>, _args: &[String]) -> bool {
+        false
+    }
 }
 
 // why: the panel and its sources come up only on a plain launch or a replay, with the saved settings already in place; the caller keeps the `Sources`, whose watches and Bluetooth stop when it drops. A live ride's journal goes in a folder of its own under the app's data folder.
@@ -45,41 +127,21 @@ fn overlay(
     };
     ride::attach(app, &link);
     ride::put_up(&link, &sources);
+    if asked::measuring_ride() {
+        link.overlay
+            .update_if(|s: &mut ride::Overlay, _| s.measured());
+    }
     (Some(link), Some(sources))
 }
 
-// why: a launch that cannot start says why in one line: a replay with no such script, or the bench in a release build.
-fn refused(launch: Launch<'_>) -> bool {
-    match launch {
-        Launch::UnknownReplay(name) => {
-            let known: Vec<&str> = ride::SCRIPTS.iter().map(|script| script.name).collect();
-            eprintln!(
-                "no replay named {name}; choose one of: {}",
-                known.join(", ")
-            );
-            true
-        }
-        Launch::Bench if !ride::bench::AVAILABLE => {
-            eprintln!("{}", ride::bench::NEEDS_DEBUG);
-            true
-        }
-        Launch::Spur | Launch::Live | Launch::Replay(_) | Launch::Bench => false,
-    }
-}
-
 fn main() {
-    if listed() {
+    if asked::listed() {
         return;
     }
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let measuring = std::env::var_os("SPUR_MEASURE").is_some();
-    let launch = ride::launch(&args, measuring);
-    if refused(launch) {
-        return;
-    }
-    // why: the bench is its own window and nothing else: no panel, no menu-bar item, no shortcuts, no storage; what follows `--bench` is Rune's.
-    if matches!(launch, Launch::Bench) {
-        spur::bench_app().args(args.into_iter().skip(1)).run();
+    let args = asked::args();
+    let measuring = asked::measuring();
+    let launch = asked::launch(&args);
+    if asked::handled(launch, &args) {
         return;
     }
     rune::prewarm_gpu();
@@ -108,7 +170,9 @@ fn main() {
     };
     // why: Musette lives on the menu bar and over the film: no Dock icon, no window until it is launched again, and the standard menus keep copy, paste and close working in Settings.
     let app = if shell {
+        // why: Settings is open for seconds in a ride of hours, so closing it gives back the device and surface it drew with.
         app.windowless()
+            .release_gpu_when_closed()
             .accessory()
             .standard_menus()
             .on_reopen(spur::app::reopen)

@@ -5,6 +5,14 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+# why: `dev` holds what a developer starts and a rider never does: the playground and its stories, the scenes, the test bench, replays, the listing flags and the measurement switches. It is on by default, so tests and every tool have it; `cargo xtask bundle` builds the shipped app without it, and what that app can no longer reach is left out by the linker.
+[features]
+default = ["dev"]
+dev = []
+[[test]]
+name = "app"
+path = "tests/app/main.rs"
+required-features = ["dev"]
 [dependencies]
 rune.workspace = true
 roxmltree.workspace = true

@@ -5,7 +5,7 @@ mod commands;
 use std::{error::Error, path::Path, process::ExitCode};
 
 const HELP: &str =
-    "cargo xtask <look|motion|check|check:push|check:ci|smoke|perf|native|bundle|doctor|setup>
+    "cargo xtask <look|motion|check|check:push|check:ci|smoke|perf|ride|native|bundle|doctor|setup>
 cargo xtask policy <file>...
 cargo xtask rules [--write]
 cargo xtask new screen <name>
@@ -37,7 +37,7 @@ fn dispatch(root: &Path, command: &str, rest: &[String]) -> Result<(), Box<dyn E
         "policy" => commands::policy(root, rest),
         "rules" => commands::rules(root, rest),
         "smoke" => commands::smoke(),
-        "look" | "motion" | "native" | "perf" | "bundle" | "doctor" | "rune" | "setup" => {
+        "look" | "motion" | "native" | "perf" | "ride" | "bundle" | "doctor" | "rune" | "setup" => {
             commands::script(command, rest)
         }
         "new" => {

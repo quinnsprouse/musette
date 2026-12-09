@@ -42,6 +42,42 @@ The comparison fails when a metric worsens by more than its tolerance in `regres
 
 A busy Mac can double launch time without a code change. Before you investigate a regression, compare against a baseline from the commit before the change, taken on the same Mac. For a real regression, profile the release build with Instruments, change one cause, and measure again.
 
+## The overlay during a ride
+
+The pill is on screen for the hours of a ride, over a film and beside Zwift, so what it costs at rest matters more than how fast it launches. `cargo xtask ride --check` measures it against the `ride` ceilings in `performance.json`.
+
+Each scenario plays one replay with the real panel on screen. It takes no focus, starts no Bluetooth, and reads nothing of Zwift's. After `settle_seconds` it measures for `measure_seconds`.
+
+| Scenario | Replay | The state it holds |
+| --- | --- | --- |
+| `steady` | `efforts` | The pill in a workout, its countdown falling a second at a time |
+| `waiting` | `waiting` | The pill before Zwift has started, which a rider may leave up all day |
+
+| Ceiling | Measures |
+| --- | --- |
+| `cpu_percent` | CPU time as a share of the measured interval |
+| `frames_per_second` | Frames presented, from Rune's own count |
+| `loop_turns_per_second` | Turns of the event loop: every wake, whether it drew or not |
+| `footprint_mib` | What Activity Monitor calls Memory, graphics memory included, from `footprint` |
+
+The app prints the counts once a second under `SPUR_MEASURE_RIDE`, from `crates/spur-app/src/app/ride/overlay/measure.rs`. The report itself costs one loop turn a second, which the ceilings include. Frames and loop turns do not depend on how busy the Mac is, so they are the ceilings to trust and to tighten first. `--scenario=NAME` runs one scenario, and the latest report is `.scratch/ride.json`.
+
+Keep the pointer away from the pill while it measures. With the pointer by the pill the panel listens for it, and the report says so in `pointer_near`; a run over a ceiling with the pointer near is measured again. Measure with the screen unlocked and the display awake: nothing is drawn otherwise, and the command stops with an error when a span has no frame.
+
+### Where the cost comes from
+
+1. **Frames.** A frame costs the same however little changed, because the glass makes Rune draw in step with the system compositor. Count the frames a change draws before anything else. A transition draws at the display's rate until its spring settles, which is two to three times the spring's duration.
+2. **Wakes.** `poll` runs on every frame and on every wake. It rests between the wakes it asked for, and `ask_wake` in `crates/spur-app/src/app/ride/overlay/clock.rs` is the one place the ride's wake is asked for. A repeating timer anywhere in the overlay is a regression.
+3. **The pointer.** Rune asks where the pointer is 120 times a second for as long as an overlay's input is `OverlayInput::Regions`. `Overlay::listen` sets that only while the pointer is in the pill's `zone` or the pill is held.
+4. **Memory.** Almost all of it is graphics memory that Rune holds for the panel. Each transition that blurs keeps a layer afterwards, so a new blur is a memory cost as well as a frame cost.
+
+### Rules for a change to the overlay
+
+- A motion that repeats for as long as a state lasts, such as the waiting breath, needs a frame-rate cap and a reason. One that repeats every second, such as the countdown's roll, is the largest cost the pill has: measure it before and after.
+- A new source of time goes through `Overlay::wake_in`, so `poll` asks for one wake and rests until it.
+- A value that changes without a transition updates its text in place. Replacing a keyed element draws several frames even with no transition.
+- After any change to the pill's motion, its sources, or its panel, run `cargo xtask ride --check` and compare with the last `.scratch/ride.json`.
+
 ## Change the measured scene
 
 When another screen becomes the heaviest, set `scene` in `performance.json` to its heaviest scene. Give `scenario` a new name to prevent comparisons with the old scene. Then set each ceiling from measurements on an idle Mac.
@@ -49,6 +85,18 @@ When another screen becomes the heaviest, set `scene` in `performance.json` to i
 ## Binary size
 
 `cargo xtask perf --check` and `cargo xtask smoke` fail when the release binary exceeds `release_binary_mib`. Both `check:push` and `check:ci` run `smoke`. CI runs `cargo xtask bundle`, which fails when the `dist` binary exceeds `dist_binary_mib`.
+
+The shipped binary is the `dist` profile built without the app's `dev` feature. Its settings were chosen by measurement on this app, and a change to them needs the same measurement:
+
+| Setting | Size of the `dist` binary | Cost | Used |
+| --- | --- | --- | --- |
+| Thin link-time optimisation | 24.8 MB | None | No |
+| Full link-time optimisation | 22.6 MB | A slower build | Yes |
+| Full, optimised for size with `s` | 18.8 MB | The interface's own code ran 34 % slower | No |
+| Full, optimised for size with `z` | 13.9 MB | It ran 3.4 times slower | No |
+| Full, with `panic = "abort"` | 19.5 MB | A lost GPU device, which Rune recovers from by catching a panic, would end the app | No |
+
+Those sizes are with the `dev` feature. Leaving it out, as the bundle does, takes the chosen build from 22.6 MB to 22.1 MB. The speed figures are the CPU time of the headless contrast test, which lays out, animates and paints every scene and story without a GPU. The app draws every second of a ride of hours, so it is built for speed and never for size.
 
 A required dependency, such as an HTTP client and its TLS stack, can grow the binary past both ceilings. Raising the ceilings for that dependency is an allowed recalibration. Raising them for unintended growth hides a regression. A recalibration must meet all these conditions:
 

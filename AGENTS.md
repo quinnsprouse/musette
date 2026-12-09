@@ -7,7 +7,7 @@ Spur is a starter kit for macOS 26+ desktop apps in Rust and the Rune UI framewo
 1. Edit.
 2. Run `cargo xtask look` and review the PNGs and findings in `.scratch/look/`.
 3. Run `cargo xtask check` and fix what it reports.
-4. After a change that can affect performance, run `cargo xtask perf --check`.
+4. After a change that can affect performance, run `cargo xtask perf --check`. After a change to the overlay, also run `cargo xtask ride --check`, which puts the pill on screen for a minute.
 
 ## Where to start
 

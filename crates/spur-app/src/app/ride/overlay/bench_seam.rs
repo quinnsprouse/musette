@@ -20,6 +20,7 @@ impl Overlay {
     // why: the bench rebuilds the ride from its script when it jumps.
     pub(in crate::app::ride) fn set_ride(&mut self, ride: Ride) {
         self.ride = ride;
+        self.rest_until = None;
     }
 
     // why: the time the overlay rides at: the wall clock, or the bench's clock on the bench.

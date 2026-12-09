@@ -28,5 +28,27 @@
       "relative": 0.02,
       "absolute": 0.25
     }
+  },
+  "ride": {
+    "settle_seconds": 8,
+    "measure_seconds": 20,
+    "scenarios": [
+      {
+        "name": "steady",
+        "replay": "efforts",
+        "cpu_percent": 8.0,
+        "frames_per_second": 72,
+        "loop_turns_per_second": 320,
+        "footprint_mib": 185
+      },
+      {
+        "name": "waiting",
+        "replay": "waiting",
+        "cpu_percent": 3.2,
+        "frames_per_second": 14,
+        "loop_turns_per_second": 280,
+        "footprint_mib": 140
+      }
+    ]
   }
 }

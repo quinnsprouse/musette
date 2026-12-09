@@ -11,6 +11,8 @@ pub const SETTLE: Spring = Spring::new(0.45, 0.2);
 // why: the strip's own window moves for a change of row, stepped from the overlay's poll at about a frame of a 120 Hz screen, until the spring is within half a point.
 pub const SETTLE_STEP_MS: u64 = 8;
 pub const SETTLE_REST: f32 = 0.5;
+// why: how far outside the pill's strip a pointer is already listened for, so the pill answers the moment the pointer arrives.
+pub const POINTER_REACH: f32 = 48.0;
 
 // why: a flick carries: the pill lands where it would be this long after the release at the speed it had, unless the pointer had already stopped for the second time.
 pub const THROW_S: f32 = 0.2;

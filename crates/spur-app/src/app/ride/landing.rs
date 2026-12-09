@@ -7,6 +7,9 @@ use crate::tokens;
 use rune::{
     App, AppHandle, Cx, El, OverlayHandle, OverlayInput, OverlayOptions, OverlaySpec, col, el,
 };
+use spur_platform::on_main::OnMain;
+use spur_platform::pointer::{PointerWatch, Zone};
+use std::sync::Arc;
 use std::time::Duration;
 
 pub const LANDING_NAME: &str = "Musette landing";
@@ -92,6 +95,8 @@ pub struct Mover {
     pub panel: Handle,
     pub window: AppHandle<State>,
     landings: [(Row, OverlayHandle<Landing>); 2],
+    // why: None when AppKit gave no pointer monitor; the pill then listens the whole time, as it is made to.
+    pointer: Option<Arc<OnMain<PointerWatch>>>,
 }
 
 impl Mover {
@@ -108,13 +113,22 @@ impl Mover {
                 input: OverlayInput::None,
                 ..OverlayOptions::default()
             };
-            (row, app.overlay(spec().options(options), Landing::new(row)))
+            // why: a strip is hidden for all of a ride but the seconds the pill is held, so it gives its surface back each time it hides.
+            let strip = spec().options(options).release_gpu_when_hidden();
+            (row, app.overlay(strip, Landing::new(row)))
         };
         Mover {
             landings: [strip(Row::Top), strip(Row::Bottom)],
+            pointer: watch(&panel),
             panel,
             window,
         }
+    }
+
+    // why: whether the pointer is in the new zone, or None when nothing watches it.
+    pub fn reach(&self, zone: Zone) -> Option<bool> {
+        let watch = self.pointer.as_ref().and_then(|watch| watch.get().ok())?;
+        watch.set_zone(Some(zone))
     }
 
     pub fn on_screen(&self, screen: Screen) {
@@ -140,6 +154,14 @@ impl Mover {
             }
         }
     }
+}
+
+fn watch(panel: &Handle) -> Option<Arc<OnMain<PointerWatch>>> {
+    let panel = panel.clone();
+    let watch = PointerWatch::new(move |near| {
+        panel.update_if(move |s: &mut Overlay, _| s.set_near(near));
+    })?;
+    OnMain::new(watch).ok().map(Arc::new)
 }
 
 // why: a launch that put the panel up makes the pill movable: the overlay gets the handles a drag needs.

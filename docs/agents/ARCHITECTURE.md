@@ -30,6 +30,7 @@ Everything here runs on the main thread and reports through callbacks.
 | `screen` | `menu_bar_height`, `size`, and `ScreenWatch`, which reports a Space or screen change |
 | `apps` | `is_running` and `AppWatch`, which report Zwift starting and quitting |
 | `panel` | `pin_dark`, which keeps the overlay's glass dark in light mode |
+| `pointer` | `PointerWatch`, which reports the pointer entering or leaving a `Zone` of the screen and wakes nothing while the pointer is still |
 | `sensors` | `Sensors`, read-only Bluetooth that joins devices Zwift has connected. It starts only inside the signed app |
 | `status_item` | `StatusItem`, the menu-bar item and its menu |
 | `journal` | `Journal`, one ride's journal file, written a line at a time |
@@ -42,8 +43,9 @@ Paths are under `crates/spur-app/`.
 
 | Path | Holds |
 | --- | --- |
-| `src/lib.rs` | `spec()`, which starts without disk access, `app(storage)`, the running app, and `bench_app()`, the test bench's window |
-| `src/main.rs` | The app on real storage. A plain launch or `--replay` also puts up the overlay; `--bench` opens the test bench's own window instead |
+| `src/lib.rs` | `spec()`, which starts without disk access, and `app(storage)`, the running app |
+| `src/dev.rs` | What only a development build has: the scenes, the Playground and its stories, and `bench_app()`, the test bench's window. The `dev` feature in `crates/spur-app/Cargo.toml` compiles it; the feature is on by default, and `cargo xtask bundle` builds the shipped app without it |
+| `src/main.rs` | The app on real storage. A plain launch puts up the overlay. In a development build `--replay` does too, and `--bench` opens the test bench's own window instead; the shipped app reads no argument and no measurement switch, and always starts live |
 | `src/log.rs` | All diagnostic logging |
 | `src/jobs.rs` | `Jobs`, for all background work |
 | `src/app/mod.rs` | The frame's root `State`, init, setup, poll, key, and view |
@@ -168,7 +170,10 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | --- | --- |
 | `mod.rs` | The doors everything else uses: `send`, `reading`, `apply_settings`, and `choose_plan` |
 | `launch.rs` | `launch`, which tells a plain launch, `--replay`, `--bench`, and everything else apart, and `workouts_folder` |
-| `overlay.rs` | `Overlay`, which owns the `Ride`, and `poll`, which wakes when the ride says the next thing changes |
+| `overlay.rs` | `Overlay`, which owns the `Ride` |
+| `clock.rs` in `overlay/` | `poll`, which wakes when the ride says the next thing changes and rests until then, and `ask_wake`, the one place the ride's wake is asked for |
+| `reach.rs`, and `reach.rs` in `overlay/` | `zone`, the part of the screen a pointer must be in to touch the pill, and `listen`, which has the panel listen for the pointer only there or while the pill is held |
+| `measure.rs` in `overlay/` | `report`, the counts `cargo xtask ride` reads |
 | `face.rs` | `Face`, what the pill shows for a `Snapshot` |
 | `pill.rs` | The pill and the bar it opens into |
 | `motion.rs` | `Morph`, the kind of change the last change of face was, and `Tuning`, the motion values the bench can change while it runs |
@@ -198,4 +203,5 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 - The panel never follows the pointer. Sideways travel is an offset inside the strip, and only a change of row moves the window, stepped from `poll` on the same spring the offset uses.
 - The saved settings reach the overlay when it is made, before its first frame. The saved workout reaches it once the Workouts list has loaded, through `service::publish`.
 - Headless runs don't draw overlays, so each state of the pill is a story.
+- The overlay is on screen for hours, so what it costs at rest is checked: see [The overlay during a ride](PERFORMANCE.md#the-overlay-during-a-ride).
 - Motion never holds information back: the face changes at the same moment it always did, and only how it gets there animates. `Overlay::settle` records the `Morph` with the new face.
