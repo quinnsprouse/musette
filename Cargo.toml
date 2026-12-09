@@ -78,6 +78,94 @@ codegen-units = 1
 strip = "symbols"
 debug = false
 
+# why: these crates never run while the overlay draws: the shader compiler and wgpu, which Rune links but its own Metal backend does not call, the image and media decoders, text editing and spelling, the clipboard, and the workout file parser. Built for size they make the shipped binary 1.4 MB smaller, with no change in the CPU time of the headless contrast test (docs/agents/PERFORMANCE.md, Binary size). They are set on `dist` alone: on `release`, which has no link-time optimisation across crates, the same tables made the binary 3 MB larger. A crate that runs on a frame, on a wake, or once a second of a ride stays out of this list.
+[profile.dist.package.naga]
+opt-level = "z"
+
+[profile.dist.package.naga-types]
+opt-level = "z"
+
+[profile.dist.package.wgpu-core]
+opt-level = "z"
+
+[profile.dist.package.wgpu-hal]
+opt-level = "z"
+
+[profile.dist.package.wgpu-naga-bridge]
+opt-level = "z"
+
+[profile.dist.package.codespan-reporting]
+opt-level = "z"
+
+[profile.dist.package.image]
+opt-level = "z"
+
+[profile.dist.package.image-webp]
+opt-level = "z"
+
+[profile.dist.package.png]
+opt-level = "z"
+
+[profile.dist.package.gif]
+opt-level = "z"
+
+[profile.dist.package.jpeg-decoder]
+opt-level = "z"
+
+[profile.dist.package.zune-jpeg]
+opt-level = "z"
+
+[profile.dist.package.zune-core]
+opt-level = "z"
+
+[profile.dist.package.moxcms]
+opt-level = "z"
+
+[profile.dist.package.pxfm]
+opt-level = "z"
+
+[profile.dist.package.fdeflate]
+opt-level = "z"
+
+[profile.dist.package.flate2]
+opt-level = "z"
+
+[profile.dist.package.miniz_oxide]
+opt-level = "z"
+
+[profile.dist.package.crc32fast]
+opt-level = "z"
+
+[profile.dist.package.simd-adler32]
+opt-level = "z"
+
+[profile.dist.package.adler2]
+opt-level = "z"
+
+[profile.dist.package.weezl]
+opt-level = "z"
+
+[profile.dist.package.color_quant]
+opt-level = "z"
+
+[profile.dist.package.rune-image]
+opt-level = "z"
+
+[profile.dist.package.rune-media]
+opt-level = "z"
+
+[profile.dist.package.rune-edit]
+opt-level = "z"
+
+[profile.dist.package.rune-spell]
+opt-level = "z"
+
+[profile.dist.package.roxmltree]
+opt-level = "z"
+
+[profile.dist.package.arboard]
+opt-level = "z"
+
 [profile.dev.package."*"]
 opt-level = 2
 

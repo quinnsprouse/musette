@@ -96,7 +96,16 @@ The shipped binary is the `dist` profile built without the app's `dev` feature. 
 | Full, optimised for size with `z` | 13.9 MB | It ran 3.4 times slower | No |
 | Full, with `panic = "abort"` | 19.5 MB | A lost GPU device, which Rune recovers from by catching a panic, would end the app | No |
 
-Those sizes are with the `dev` feature. Leaving it out, as the bundle does, takes the chosen build from 22.6 MB to 22.1 MB. The speed figures are the CPU time of the headless contrast test, which lays out, animates and paints every scene and story without a GPU. The app draws every second of a ride of hours, so it is built for speed and never for size.
+Those sizes are with the `dev` feature. Leaving it out, as the bundle does, takes the chosen build from 22.6 MB to 22.1 MB. The speed figures are the CPU time of the headless contrast test, which lays out, animates and paints every scene and story without a GPU. The app draws every second of a ride of hours, so the code that draws is built for speed and never for size.
+
+Code that never runs while the overlay draws is built for size. The `[profile.dist.package.<crate>]` tables in `Cargo.toml` set `opt-level = "z"` for the shader compiler and wgpu, which Rune links but its own Metal backend does not call, the image and media decoders, text editing and spelling, the clipboard, and the workout file parser. These sizes are of the shipped binary, without `dev`:
+
+| Setting | Size of the shipped binary | Cost | Used |
+| --- | --- | --- | --- |
+| Every crate built for speed | 22.1 MB | None | No |
+| The crates in that list built for size | 20.7 MB | None: the contrast test, built with the `dist` profile, took 3.58 s before and 3.52 s after, the median of six runs each | Yes |
+
+A crate joins that list only when nothing calls it on a frame, on a wake, or once a second of a ride. Measure the contrast test before and after, built with the `dist` profile, because `cargo xtask perf` and `cargo xtask ride` build `release` and do not see these tables. The tables stay off `release`: without link-time optimisation across crates they made that binary 3 MB larger.
 
 A required dependency, such as an HTTP client and its TLS stack, can grow the binary past both ceilings. Raising the ceilings for that dependency is an allowed recalibration. Raising them for unintended growth hides a regression. A recalibration must meet all these conditions:
 
