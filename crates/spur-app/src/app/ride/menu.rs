@@ -186,6 +186,7 @@ pub fn status(input: &MenuInput<'_>) -> (String, String) {
             let why = match reason {
                 NumbersOnlyReason::DistanceBlock => "Numbers only: it has distance blocks",
                 NumbersOnlyReason::RouteBased => "Numbers only: it follows a route",
+                NumbersOnlyReason::NotFound => "Numbers only: Musette can't find it",
             };
             (name.to_string(), text(why))
         }

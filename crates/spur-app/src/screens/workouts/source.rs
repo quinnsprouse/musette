@@ -1,3 +1,4 @@
+use crate::app::ride;
 use spur_core::workout::{NumbersOnlyReason, Plan, Workout};
 use std::sync::Arc;
 
@@ -67,10 +68,19 @@ impl Entry {
     }
 }
 
+// why: the listed workouts as the overlay finds them by the name Zwift logs. A file that could not be read has no workout to find.
+pub fn names(entries: &[Entry]) -> ride::Names {
+    ride::Names::new(entries.iter().filter_map(|entry| match entry.kind {
+        Kind::Timed(_) | Kind::NumbersOnly(_) => Some((&*entry.name, entry.plan())),
+        Kind::Unreadable(_) => None,
+    }))
+}
+
 pub fn reason(reason: NumbersOnlyReason) -> &'static str {
     match reason {
         NumbersOnlyReason::DistanceBlock => "It has a block measured in distance",
         NumbersOnlyReason::RouteBased => "It follows a route",
+        NumbersOnlyReason::NotFound => "Musette can't find it",
     }
 }
 

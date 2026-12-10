@@ -19,10 +19,13 @@ impl Overlay {
             Some((_, LogPace::Polled)) => Some(LOG_POLL),
             Some((_, LogPace::Watched)) | None => None,
         };
+        // why: a log left unread while the workouts load is read when the wait ends, whether or not they came.
+        let held = self.follow.waits();
+        let held = held.map(|until| Duration::from_millis(until.saturating_sub(now_ms)));
         let settle = self
             .settle
             .map(|_| Duration::from_millis(tokens::SETTLE_STEP_MS));
-        for sooner in log.into_iter().chain(settle) {
+        for sooner in log.into_iter().chain(held).chain(settle) {
             wait = Some(wait.map_or(sooner, |wait| wait.min(sooner)));
         }
         wait

@@ -41,6 +41,16 @@ fn each_line_is_one_json_object_with_its_time_and_kind_first() {
         ),
         r#"{"at_ms":3000,"kind":"workout-hash","hash":"12345","stamp_s":2}"#
     );
+    assert_eq!(
+        line(
+            4_000,
+            &Entry::WorkoutName {
+                name: "Made up".to_owned(),
+                stamp_s: 3
+            }
+        ),
+        r#"{"at_ms":4000,"kind":"workout-name","name":"Made up","stamp_s":3}"#
+    );
 }
 
 #[test]

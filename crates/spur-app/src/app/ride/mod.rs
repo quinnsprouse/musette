@@ -7,6 +7,7 @@ mod journal;
 mod keycaps;
 mod landing;
 mod launch;
+mod library;
 mod live;
 mod log;
 mod menu;
@@ -39,9 +40,10 @@ pub use journal::{
 };
 pub use landing::{LANDING_NAME, Landing, Mover, attach};
 pub use launch::{BENCH_FLAG, Launch, REPLAY_FLAG, launch, workouts_folder};
+pub use library::{Finder, Library, MAX_SOURCES, Names, name_key};
 pub use live::{SensorsLink, scan, start_sensors, zwift_changed};
 pub use log::{
-    LOG_FOLDER, LogSource, MAX_NOTE_CHARS, Note, Read, event_for, local_offset, log_folder,
+    LOG_FOLDER, LogSource, MAX_NOTE_CHARS, Note, Read, Told, event_for, local_offset, log_folder,
     note_for,
 };
 pub use menu::{
@@ -51,7 +53,7 @@ pub use motion::{Knob, Morph, Shape, Slow, Tuning, Turn};
 pub use motion_stories::{MOVING, Moving, Step, times};
 pub use overlay::{
     CLICK_TO_CLOSE, CLICK_TO_OPEN, HintLine, LOG_POLL, Logged, MEASURE_RIDE, MenuItemLink, Overlay,
-    poll,
+    Picked, WORKOUTS_WAIT_MS, poll,
 };
 pub use panel::{
     Column, DEFAULT_SPOT, Free, PANEL_NAME, Row, SPOTS, STAGE, Screen, Spot, configured, placement,
@@ -134,7 +136,12 @@ pub fn apply_settings(handle: &Handle, settings: Settings) {
     });
 }
 
-pub fn choose_plan(handle: &Handle, plan: spur_core::workout::Plan) {
-    let at_ms = now_ms();
-    send(handle, Event::PlanChosen { plan, at_ms });
+// why: the rider's own choice from the Workouts screen, or none. The overlay follows it unless Zwift has since named the workout it started.
+pub fn choose_plan(handle: &Handle, plan: spur_core::workout::Plan, picked: Picked) {
+    handle.update_if(move |s, tx| s.choose(plan, picked, tx));
+}
+
+// why: the seam for a source of workouts: it offers what it can find by name, under a name of its own, each time its list changes. The overlay looks there for the workout Zwift's log names.
+pub fn offer_workouts(handle: &Handle, origin: &'static str, finder: std::sync::Arc<dyn Finder>) {
+    handle.update_if(move |s, tx| s.offer_workouts(origin, finder, tx));
 }

@@ -15,7 +15,7 @@ pub fn local_offset(now_ms: u64) -> i32 {
     i64::try_from(now_ms).map_or(0, |ms| rune::LocalTime::at(ms).offset)
 }
 
-// why: a log line Musette acts on, as a ride event stamped by the line's own second; lines that move nothing are None. A workout's hash or file never moves the clock; `note_for` keeps them.
+// why: a log line Musette acts on, as a ride event stamped by the line's own second; lines that move nothing are None. A workout's name, hash or file never moves the clock; `note_for` keeps them.
 pub fn event_for(event: &LogEvent, stamp_s: i64, arrived_ms: u64) -> Option<Event> {
     let line = match *event {
         LogEvent::SplitStarted { split } => LogLine::Split { number: split },
@@ -27,7 +27,10 @@ pub fn event_for(event: &LogEvent, stamp_s: i64, arrived_ms: u64) -> Option<Even
         LogEvent::ErgTarget { watts, .. } => LogLine::TargetSet {
             watts: u32::try_from(watts).ok()?,
         },
-        LogEvent::WorkoutFile { .. } | LogEvent::Fps | LogEvent::Other => return None,
+        LogEvent::WorkoutNamed { .. }
+        | LogEvent::WorkoutFile { .. }
+        | LogEvent::Fps
+        | LogEvent::Other => return None,
     };
     Some(Event::Log {
         line,
@@ -36,12 +39,13 @@ pub fn event_for(event: &LogEvent, stamp_s: i64, arrived_ms: u64) -> Option<Even
     })
 }
 
-// why: the longest workout hash or file name kept; Zwift's are far shorter, and a longer one is not a name.
+// why: the longest workout name, hash or file name kept; Zwift's are far shorter, and a longer one is not a name.
 pub const MAX_NOTE_CHARS: usize = 128;
 
-// why: what Zwift logged about which workout it started. It never moves the clock; it is journalled and kept so a logged workout can later be matched to a chosen file.
+// why: what Zwift logged about which workout it started. It never moves the clock; it is journalled, and the name is what the overlay finds the workout by.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Note {
+    WorkoutName { name: String, stamp_s: u64 },
     WorkoutHash { hash: String, stamp_s: u64 },
     WorkoutFile { name: String, stamp_s: u64 },
 }
@@ -51,6 +55,10 @@ pub fn note_for(event: &LogEvent, stamp_s: i64) -> Option<Note> {
     let stamp_s = u64::try_from(stamp_s).ok()?;
     let short = |text: &str| text.chars().take(MAX_NOTE_CHARS).collect::<String>();
     match event {
+        LogEvent::WorkoutNamed { name } => Some(Note::WorkoutName {
+            name: short(name),
+            stamp_s,
+        }),
         LogEvent::WorkoutStarted { hash } => Some(Note::WorkoutHash {
             hash: short(hash),
             stamp_s,
@@ -73,10 +81,16 @@ pub fn note_for(event: &LogEvent, stamp_s: i64) -> Option<Note> {
     }
 }
 
+// why: what one line told, kept in the log's own order, so the workout Zwift names is chosen before its start line is applied.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Told {
+    Note(Note),
+    Event(Event),
+}
+
 #[derive(Debug, Default)]
 pub struct Read {
-    pub events: Vec<Event>,
-    pub notes: Vec<Note>,
+    pub told: Vec<Told>,
     pub more: bool,
 }
 
@@ -134,8 +148,9 @@ impl LogSource {
             } = self.clock.read(&line.text)
             {
                 let event = zwift_log::classify(rest);
-                read.events.extend(event_for(&event, at, line.read_at_ms));
-                read.notes.extend(note_for(&event, at));
+                read.told.extend(note_for(&event, at).map(Told::Note));
+                let event = event_for(&event, at, line.read_at_ms);
+                read.told.extend(event.map(Told::Event));
             }
         }
         read

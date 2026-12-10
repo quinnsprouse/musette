@@ -2,6 +2,7 @@ mod bar;
 mod bar_fit;
 mod bench;
 mod carry;
+mod follow;
 mod hint;
 mod live;
 mod log;

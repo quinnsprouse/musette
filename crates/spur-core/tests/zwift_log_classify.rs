@@ -28,6 +28,39 @@ fn split(split: u32) -> LogEvent {
     LogEvent::SplitStarted { split }
 }
 
+fn named(value: &str) -> LogEvent {
+    LogEvent::WorkoutNamed {
+        name: value.to_owned(),
+    }
+}
+
+// why: the first line is from a live ride with Zwift 1.126; the name runs to the last bracket, whatever it holds.
+#[test]
+fn the_line_that_names_the_active_workout_gives_its_whole_name() {
+    for (line, event) in [
+        (
+            "INFO LEVEL: [Workouts] WorkoutDatabase::SetActiveWorkout(Short Endurance with Beginner Cadence Intervals)",
+            named("Short Endurance with Beginner Cadence Intervals"),
+        ),
+        (
+            "WorkoutDatabase::SetActiveWorkout(Made Up (3 x 8) )\r",
+            named("Made Up (3 x 8)"),
+        ),
+        (
+            "WorkoutDatabase::SetActiveWorkout(ERG 120w --> 200w FPS)",
+            named("ERG 120w --> 200w FPS"),
+        ),
+        ("WorkoutDatabase::SetActiveWorkout()", LogEvent::Other),
+        ("WorkoutDatabase::SetActiveWorkout(Made Up", LogEvent::Other),
+        (
+            "WorkoutDatabase::GetActiveWorkout(Made Up)",
+            LogEvent::Other,
+        ),
+    ] {
+        assert_eq!(classify(line), event, "{line:?}");
+    }
+}
+
 #[test]
 fn each_workout_line_is_recognised_with_its_values() {
     for (line, event) in [
@@ -108,6 +141,10 @@ fn kept_text_is_bounded() {
     assert!(
         matches!(event, LogEvent::WorkoutFinished { name } if name.chars().count() == MAX_TEXT_CHARS)
     );
+    let event = classify(&format!("WorkoutDatabase::SetActiveWorkout({long})"));
+    assert!(
+        matches!(event, LogEvent::WorkoutNamed { name } if name.chars().count() == MAX_TEXT_CHARS)
+    );
 }
 
 #[test]
@@ -116,6 +153,7 @@ fn a_made_up_workout_log_reads_as_a_sequence_of_events() {
         "Log Time: 7:58:02 2027-03-14",
         "[7:58:03] [GameState] ZSF_PAIRING_SCREEN -> ZSF_RIDING",
         "    a stray continuation line",
+        "[8:01:01] [Workouts] WorkoutDatabase::SetActiveWorkout(Made Up Ride)",
         "[8:01:10] GAME_StartWorkout hash: 1234567890",
         "[8:01:10] [ZML] Opening workout file: Workouts/Made Up/a.zwo",
         "[8:01:11] FPS 59.8",
@@ -141,6 +179,7 @@ fn a_made_up_workout_log_reads_as_a_sequence_of_events() {
     assert_eq!(
         events,
         [
+            (at(8, 1, 1), named("Made Up Ride")),
             (at(8, 1, 10), hash("1234567890")),
             (at(8, 1, 10), file("Workouts/Made Up/a.zwo")),
             (at(8, 6, 11), split(1)),

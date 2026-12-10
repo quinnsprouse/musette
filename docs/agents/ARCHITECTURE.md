@@ -94,7 +94,7 @@ A screen is a folder under `src/screens/`. `cargo xtask new screen <name>` write
 Workouts is the model for a screen that reads files. `screens/workouts/service.rs` starts the read and lands its answer, `screens/workouts/service/folder.rs` does the blocking reads inside the job, and `screens/workouts/words.rs` words each failure for a person. Follow these rules.
 
 - Data is available only after a load succeeds. The `Source` is `Loading`, `Ready(Arc<[Entry]>)`, or `Failed(FolderError)`.
-- `service::publish` alone changes the source state, and hands the overlay the chosen workout's plan when it changed.
+- `service::publish` alone changes the source state. It hands the overlay the chosen workout's plan when it changed, then the list as `names`, where the overlay finds the workout Zwift's log names.
 - Each kind of work has its own `Jobs`. Starting a job supersedes the one in progress on the same instance. `is_busy` covers every `Jobs` because tests wait for it to turn false.
 - Long jobs check their `Cancel` as they run, as `folder::read` does between files, so superseded work frees its worker.
 - Every read is bounded by a named constant: `MAX_FOLDERS`, `MAX_FILES` and `MAX_FILE_BYTES`.
@@ -169,9 +169,11 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 
 | File | Holds |
 | --- | --- |
-| `mod.rs` | The doors everything else uses: `send`, `reading`, `apply_settings`, and `choose_plan` |
+| `mod.rs` | The doors everything else uses: `send`, `reading`, `apply_settings`, `choose_plan`, and `offer_workouts` |
 | `launch.rs` | `launch`, which tells a plain launch, `--replay`, `--bench`, and everything else apart, and `workouts_folder` |
 | `overlay.rs` | `Overlay`, which owns the `Ride` |
+| `follow.rs` in `overlay/` | Which workout the ride follows: the one Zwift's log names when a source has it, or the rider's own choice. It also reads the log, and on a live launch holds the first read for up to `WORKOUTS_WAIT_MS` until the workouts have loaded |
+| `library.rs` | `Finder`, the seam for finding a workout by name, `Names`, a source that holds its workouts, and `Library`, every source offered so far |
 | `clock.rs` in `overlay/` | `poll`, which wakes when the ride says the next thing changes and rests until then, and `ask_wake`, the one place the ride's wake is asked for |
 | `reach.rs`, and `reach.rs` in `overlay/` | `zone`, the part of the screen a pointer must be in to touch the pill, and `listen`, which has the panel listen for the pointer only there or while the pill is held |
 | `measure.rs` in `overlay/` | `report`, the counts `cargo xtask ride` reads |
@@ -206,6 +208,7 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 - Settings, the menu, and a drag change the pill's position through one function, `app::set_position`, which saves the preference and moves the pill.
 - The panel never follows the pointer. Sideways travel is an offset inside the strip, and only a change of row moves the window, stepped from `poll` on the same spring the offset uses.
 - The saved settings reach the overlay when it is made, before its first frame. The saved workout reaches it once the Workouts list has loaded, through `service::publish`.
+- The rider never has to choose a workout. Zwift's log names the workout it starts, and the overlay follows the workout with that name from any source offered through `offer_workouts`. Names match whatever their case and spacing, as `name_key` decides. A choice made by hand after the name leads until Zwift names another workout. A name no source has leaves an earlier choice in place, or shows numbers only with `NumbersOnlyReason::NotFound`. Add a source of workouts by implementing `Finder` and offering it under its own name; the ride code stays as it is.
 - Headless runs don't draw overlays, so each state of the pill is a story.
 - The overlay is on screen for hours, so what it costs at rest is checked: see [The overlay during a ride](PERFORMANCE.md#the-overlay-during-a-ride).
 - Motion never holds information back: the face changes at the same moment it always did, and only how it gets there animates. `Overlay::settle` records the `Morph` with the new face.

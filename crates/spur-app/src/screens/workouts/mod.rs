@@ -12,9 +12,9 @@ mod words;
 pub use detail::BLOCKS;
 pub use list::TABLE;
 pub use service::{
-    DOWNLOADED, EXTENSION, MAX_FILE_BYTES, MAX_FILES, MAX_FOLDERS, choose, clear, reload,
+    DOWNLOADED, EXTENSION, FOLDER, MAX_FILE_BYTES, MAX_FILES, MAX_FOLDERS, choose, clear, reload,
 };
-pub use source::{Entry, FolderError, Kind, Place, Source};
+pub use source::{Entry, FolderError, Kind, Place, Source, names};
 
 use crate::{
     app::{self, Action, Menu, Pref, Preferences, Route, Scene, Scope, Screen, Storage, ride},
@@ -35,7 +35,7 @@ pub fn row_key(index: usize) -> String {
 
 type Loaded = Result<Vec<Entry>, FolderError>;
 
-// why: `source` changes only in service::publish. `chosen` is the remembered choice, which may name a file the folder no longer holds; `sent` is the last plan the overlay was given, so a reload that finds the same file sends nothing.
+// why: `source` changes only in service::publish. `chosen` is the remembered choice, which may name a file the folder no longer holds; `sent` is the last chosen plan the overlay was given, so a reload that finds the same file sends nothing.
 pub struct State {
     source: Source,
     chosen: Option<Arc<str>>,

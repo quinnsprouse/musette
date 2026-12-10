@@ -145,7 +145,7 @@ fn live_state(
     match log_folder() {
         Some(folder) => {
             let source = LogSource::open(&folder, running, now, local_offset(now));
-            overlay.with_log(source, false)
+            overlay.with_log(source, false).awaiting_workouts(now)
         }
         None => overlay,
     }

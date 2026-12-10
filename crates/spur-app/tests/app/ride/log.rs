@@ -1,5 +1,5 @@
 use crate::support::Folder;
-use spur::app::ride::{LogSource, MAX_NOTE_CHARS, Note, event_for, note_for};
+use spur::app::ride::{LogSource, MAX_NOTE_CHARS, Note, Told, event_for, note_for};
 use spur_core::ride::{Event, LogLine};
 use spur_core::zwift_log::{CivilDate, ErgSource, LogEvent};
 use std::fs::OpenOptions;
@@ -66,6 +66,12 @@ fn each_log_event_becomes_the_ride_event_it_names() {
             },
             None,
         ),
+        (
+            LogEvent::WorkoutNamed {
+                name: text("Made up"),
+            },
+            None,
+        ),
         (LogEvent::Fps, None),
         (LogEvent::Other, None),
     ];
@@ -84,10 +90,10 @@ fn day_start_s() -> i64 {
 fn stamps(source: &mut LogSource) -> Vec<(LogLine, u64)> {
     let read = source.read();
     assert!(!read.more);
-    read.events
+    read.told
         .into_iter()
-        .filter_map(|event| {
-            if let Event::Log { line, stamp_s, .. } = event {
+        .filter_map(|told| {
+            if let Told::Event(Event::Log { line, stamp_s, .. }) = told {
                 Some((line, stamp_s))
             } else {
                 None
@@ -160,7 +166,18 @@ fn the_offset_turns_local_stamps_into_utc() {
 }
 
 #[test]
-fn a_workout_hash_and_file_are_noted_but_never_move_the_clock() {
+fn a_workout_name_hash_and_file_are_noted_but_never_move_the_clock() {
+    let named = LogEvent::WorkoutNamed {
+        name: "Made up".to_owned(),
+    };
+    assert_eq!(
+        note_for(&named, 1_000),
+        Some(Note::WorkoutName {
+            name: "Made up".to_owned(),
+            stamp_s: 1_000
+        })
+    );
+    assert_eq!(event_for(&named, 1_000, ARRIVED), None);
     let hash = LogEvent::WorkoutStarted {
         hash: "12345".to_owned(),
     };
@@ -193,27 +210,51 @@ fn a_workout_hash_and_file_are_noted_but_never_move_the_clock() {
     );
 }
 
+// why: the name comes before the start line it belongs to, and a later name after it, so the overlay can choose each workout before its own start.
 #[test]
-fn a_read_hands_on_the_notes_beside_the_events() {
+fn a_read_hands_on_the_notes_and_the_events_in_the_log_s_order() {
     let folder = Folder::new("ride-log-notes");
     folder.write(
         "Log.txt",
-        "[6:00:00] Log Time: 6:00:00 2026-12-07\n[6:05:09] Opening workout file: Workouts/1/made-up.zwo\n[6:05:10] GAME_StartWorkout hash: 12345\n",
+        "[6:00:00] Log Time: 6:00:00 2026-12-07\n[6:05:01] [Workouts] WorkoutDatabase::SetActiveWorkout(Made Up (2 x 20))\n[6:05:09] Opening workout file: Workouts/1/made-up.zwo\n[6:05:10] GAME_StartWorkout hash: 12345\n[7:00:00] WorkoutDatabase::SetActiveWorkout(Another)\n",
     );
     let mut source = LogSource::open(folder.path(), true, 0, 0);
     let read = source.read();
+    let named = |name: &str, stamp_s: u64| {
+        Told::Note(Note::WorkoutName {
+            name: name.to_owned(),
+            stamp_s,
+        })
+    };
+    assert_eq!(read.told.len(), 5);
     assert_eq!(
-        read.notes,
-        vec![
-            Note::WorkoutFile {
-                name: "made-up.zwo".to_owned(),
-                stamp_s: seconds(6, 5, 9)
-            },
-            Note::WorkoutHash {
-                hash: "12345".to_owned(),
-                stamp_s: seconds(6, 5, 10)
-            },
-        ]
+        read.told.first(),
+        Some(&named("Made Up (2 x 20)", seconds(6, 5, 1)))
     );
-    assert_eq!(read.events.len(), 1);
+    assert_eq!(
+        read.told.get(1),
+        Some(&Told::Note(Note::WorkoutFile {
+            name: "made-up.zwo".to_owned(),
+            stamp_s: seconds(6, 5, 9)
+        }))
+    );
+    assert_eq!(
+        read.told.get(2),
+        Some(&Told::Note(Note::WorkoutHash {
+            hash: "12345".to_owned(),
+            stamp_s: seconds(6, 5, 10)
+        }))
+    );
+    let started = read.told.get(3);
+    assert!(
+        matches!(
+            started,
+            Some(Told::Event(Event::Log {
+                line: LogLine::WorkoutStarted,
+                ..
+            }))
+        ),
+        "{started:?}"
+    );
+    assert_eq!(read.told.get(4), Some(&named("Another", seconds(7, 0, 0))));
 }

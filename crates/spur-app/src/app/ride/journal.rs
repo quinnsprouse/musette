@@ -17,7 +17,7 @@ pub const JOURNAL_VERSION: u32 = 1;
 // why: a stream of bad packets could arrive many times a second; the count is written at most this often.
 pub const MALFORMED_EVERY_MS: u64 = 1_000;
 
-// why: the line format, one JSON object per line. Every line has `at_ms` (wall clock, milliseconds since 1970, the same clock as the log stamps and the readings) and `kind`. A reading's `at_ms` is when it arrived and `settled_ms` when the overlay took the snapshot that shows it, which the next frame draws; `changed` says whether the pill changed. `showing` is written whenever the phase, block, whole seconds left or certainty changes. `rider` is every press, `log` every Zwift log line acted on with its own `stamp_s`, and `workout-hash` and `workout-file` what Zwift logged about the workout, kept out of the clock. `malformed` is the ride's running count of sensor packets that did not decode.
+// why: the line format, one JSON object per line. Every line has `at_ms` (wall clock, milliseconds since 1970, the same clock as the log stamps and the readings) and `kind`. A reading's `at_ms` is when it arrived and `settled_ms` when the overlay took the snapshot that shows it, which the next frame draws; `changed` says whether the pill changed. `showing` is written whenever the phase, block, whole seconds left or certainty changes. `rider` is every press, `log` every Zwift log line acted on with its own `stamp_s`, and `workout-name`, `workout-hash` and `workout-file` what Zwift logged about the workout, kept out of the clock. `malformed` is the ride's running count of sensor packets that did not decode.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Entry {
@@ -48,6 +48,10 @@ pub enum Entry {
     },
     Log {
         line: &'static str,
+        stamp_s: u64,
+    },
+    WorkoutName {
+        name: String,
         stamp_s: u64,
     },
     WorkoutHash {

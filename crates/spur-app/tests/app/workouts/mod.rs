@@ -1,5 +1,6 @@
 mod choosing;
 mod folder;
+mod following;
 
 use crate::screens::Rows;
 use crate::support::{Folder, State, launch, settle};

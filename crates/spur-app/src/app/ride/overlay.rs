@@ -4,7 +4,7 @@ use super::face::Face;
 use super::feeds::Feeds;
 use super::journal::{self, Entry, Journal, MalformedNote};
 use super::landing::Mover;
-use super::log::{LogSource, Note};
+use super::log::LogSource;
 use super::menu::SensorsState;
 use super::motion::{Morph, Tuning};
 use super::panel::{DEFAULT_SPOT, STAGE, Screen, Spot};
@@ -20,6 +20,7 @@ use std::time::Duration;
 mod bench_seam;
 mod carry;
 mod clock;
+mod follow;
 mod hint;
 mod live;
 mod measure;
@@ -28,19 +29,14 @@ mod reach;
 mod roll;
 
 pub use clock::poll;
+use follow::Follow;
+pub use follow::{Logged, Picked, WORKOUTS_WAIT_MS};
 use hint::Hint;
 pub use hint::{CLICK_TO_CLOSE, CLICK_TO_OPEN, HintLine};
 pub use measure::MEASURE_RIDE;
 use reach::Pointer;
 
 pub type MenuItemLink = Arc<OnMain<StatusItem>>;
-
-// why: what Zwift's log said about the workout it started, kept for matching it to a chosen file once the test ride shows which line to trust.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Logged {
-    pub hash: Option<String>,
-    pub file: Option<String>,
-}
 
 // why: the fallback when macOS will not watch the Logs folder: ask the follower four times a second.
 pub const LOG_POLL: Duration = Duration::from_millis(250);
@@ -62,7 +58,7 @@ pub struct Overlay {
     spot: Spot,
     feeds: Feeds,
     sensors: SensorsState,
-    logged: Logged,
+    follow: Follow,
     journal: Option<Journal>,
     showing: Option<Entry>,
     malformed: MalformedNote,
@@ -102,7 +98,7 @@ impl Overlay {
             spot: DEFAULT_SPOT,
             feeds: Feeds::default(),
             sensors: SensorsState::Unavailable,
-            logged: Logged::default(),
+            follow: Follow::default(),
             journal: None,
             showing: None,
             malformed: MalformedNote::default(),
@@ -186,10 +182,6 @@ impl Overlay {
         self.sensors
     }
 
-    pub fn logged(&self) -> &Logged {
-        &self.logged
-    }
-
     pub fn apply(&mut self, event: Event) {
         self.rest_until = None;
         if let Some((at_ms, entry)) = journal::entry_for(&event) {
@@ -204,20 +196,6 @@ impl Overlay {
         }
     }
 
-    fn noted(&mut self, note: Note) {
-        let (entry, at_ms) = match note {
-            Note::WorkoutHash { hash, stamp_s } => {
-                self.logged.hash = Some(hash.clone());
-                (Entry::WorkoutHash { hash, stamp_s }, stamp_s)
-            }
-            Note::WorkoutFile { name, stamp_s } => {
-                self.logged.file = Some(name.clone());
-                (Entry::WorkoutFile { name, stamp_s }, stamp_s)
-            }
-        };
-        self.note(at_ms.saturating_mul(1_000), &entry);
-    }
-
     // why: the seam for Settings: a changed FTP, rounding or stop rule reaches the ride here.
     pub fn set_config(&mut self, config: Config, tx: &mut Tx) -> bool {
         self.ride.set_config(config);
@@ -227,27 +205,6 @@ impl Overlay {
     pub fn take(&mut self, event: Event, tx: &mut Tx) -> bool {
         self.apply(event);
         self.refresh(self.now(), tx)
-    }
-
-    // why: called by the file watch on the main thread; one bounded batch, and a quick wake for the rest so a backlog never holds the thread.
-    pub fn read_log(&mut self, tx: &mut Tx) -> bool {
-        self.read_batch();
-        self.refresh(self.now(), tx)
-    }
-
-    fn read_batch(&mut self) {
-        self.rest_until = None;
-        let Some((log, _)) = &mut self.log else {
-            return;
-        };
-        let read = log.read();
-        self.log_more = read.more;
-        for note in read.notes {
-            self.noted(note);
-        }
-        for event in read.events {
-            self.apply(event);
-        }
     }
 
     // why: everything that time alone moves on, then a fresh snapshot; true when what the pill shows changed.
@@ -263,8 +220,8 @@ impl Overlay {
             }
         }
         let polled = matches!(self.log, Some((_, LogPace::Polled)));
-        if polled || self.log_more {
-            self.read_batch();
+        if polled || self.log_more || self.follow.waits().is_some() {
+            self.read_batch(now_ms);
         }
         self.settle(now_ms)
     }

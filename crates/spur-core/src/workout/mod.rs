@@ -144,9 +144,11 @@ impl Workout {
 pub enum NumbersOnlyReason {
     DistanceBlock,
     RouteBased,
+    // why: Zwift named a workout that none of the workouts Musette can read is called.
+    NotFound,
 }
 
-// why: the decoder refuses distance and route workouts by name; core only carries why, so the ride can show numbers with a reason.
+// why: the decoder refuses distance and route workouts by name, and a workout Zwift names may not be found; core only carries why, so the ride can show numbers with a reason.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Plan {
     #[default]

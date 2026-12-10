@@ -16,6 +16,7 @@ pub enum ErgSource {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LogEvent {
     SplitStarted { split: u32 },
+    WorkoutNamed { name: String },
     WorkoutStarted { hash: String },
     WorkoutFile { path: String },
     SkipSection,
@@ -29,6 +30,7 @@ pub enum LogEvent {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Shape {
+    WorkoutName,
     Split,
     WorkoutHash,
     WorkoutId,
@@ -58,10 +60,15 @@ const fn pattern(before: &'static str, after: &'static str, shape: Shape) -> Pat
     }
 }
 
-// why: three lines are from a live ride with Zwift 1.126: the split, `Starting Workout. {workoutID: `, and `Set ERG (`. The rest come from the text inside Zwift's program and are UNVERIFIED; they stay beside the seen ones because another trainer or another Zwift may still write them.
+// why: four lines are from a live ride with Zwift 1.126: `WorkoutDatabase::SetActiveWorkout(`, the split, `Starting Workout. {workoutID: `, and `Set ERG (`. The rest come from the text inside Zwift's program and are UNVERIFIED; they stay beside the seen ones because another trainer or another Zwift may still write them.
 // why: a line matches by the text around its one value, anywhere in the line, so a leading tag such as `[Splits] ` does not matter.
-// why: the first pattern whose value parses wins, so the ERG change (it also contains "ERG ") follows the other ERG lines, and FPS goes last.
-const PATTERNS: [Pattern; 13] = [
+// why: the first pattern whose value parses wins, so the workout's name, which may hold any of the texts below, goes first, the ERG change (it also contains "ERG ") follows the other ERG lines, and FPS goes last.
+const PATTERNS: [Pattern; 14] = [
+    pattern(
+        "WorkoutDatabase::SetActiveWorkout(",
+        ")",
+        Shape::WorkoutName,
+    ),
     pattern("Cycling Split ", " started", Shape::Split),
     pattern("GAME_StartWorkout hash: ", "", Shape::WorkoutHash),
     pattern("Starting Workout. {workoutID: ", "}", Shape::WorkoutId),
@@ -90,6 +97,10 @@ fn matched(pattern: &Pattern, text: &str) -> Option<LogEvent> {
     let value = tail.strip_suffix(pattern.after)?.trim();
     let event = match pattern.shape {
         Shape::Fps => LogEvent::Fps,
+        // why: the name runs to the line's last `)`, so a name with brackets of its own is kept whole.
+        Shape::WorkoutName => LogEvent::WorkoutNamed {
+            name: bounded(nonempty(value)?),
+        },
         Shape::Split => LogEvent::SplitStarted {
             split: number(value)?,
         },

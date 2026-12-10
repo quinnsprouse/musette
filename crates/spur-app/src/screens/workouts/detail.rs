@@ -160,14 +160,17 @@ pub(super) fn view(s: &app::State, p: Palette) -> El {
         Some(entry) => chosen(entry, app::ftp(&s.preferences), p),
         None => vec![
             label(
-                "No workout chosen",
+                "Following Zwift",
                 tokens::TEXT_L,
                 tokens::WEIGHT_SEMIBOLD,
                 p.text,
             )
             .role("heading")
             .px(tokens::SPACE_3XL),
-            text("Choose one to follow it on the overlay.", p),
+            text(
+                "The overlay follows the workout you start in Zwift. Choose one here only to follow a different one.",
+                p,
+            ),
         ],
     };
     col()
