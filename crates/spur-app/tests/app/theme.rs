@@ -4,7 +4,7 @@ use rune::color::{srgb_decode, srgb_encode};
 use rune::{Color, Env, Runtime};
 use rune_kit::Kit;
 use spur::app::{APPEARANCE, Appearance, Storage};
-use spur::tokens::{Contrast, Palette, Scheme, WINDOW, kit};
+use spur::tokens::{Contrast, PLAYGROUND_WINDOW, Palette, Scheme, WINDOW, kit};
 
 // why: Rune hardcodes this white sheen on its Contrast button.
 const CONTRAST_SHEEN: f32 = 0.2;
@@ -170,7 +170,8 @@ fn dialog_story(scheme: Scheme) -> Runtime<State> {
     } else {
         Appearance::Light
     };
-    let mut rt = spur::app(Storage::memory()).headless_runtime(WINDOW, Env::new(dark, 1.0));
+    let mut rt =
+        spur::app(Storage::memory()).headless_runtime(PLAYGROUND_WINDOW, Env::new(dark, 1.0));
     rt.update(move |s, _| s.preferences.set(APPEARANCE, appearance));
     rt.frame(0.0);
     settle(&mut rt);

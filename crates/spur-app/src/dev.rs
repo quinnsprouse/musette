@@ -31,6 +31,11 @@ pub fn bench_app() -> App<app::ride::Overlay> {
     App::new(bench_spec())
 }
 
+// why: the Playground is drawn for a wide window, so a development build's window is left free to be dragged out to one.
+pub fn sized(app: App<State>) -> App<State> {
+    app
+}
+
 pub fn playground(app: App<State>) -> App<State> {
     // why: a story has no setup, so the remote story's Jobs takes its waker from the app's handle to run the story's poll.
     let handle = app.handle();

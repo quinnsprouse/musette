@@ -5,12 +5,13 @@ use spur::app::ride::words::UNIT_SPACE;
 use spur::app::ride::{
     Face, Fixture, Lead, Number, STORIES, Time, Tone, board_config, fixture_with,
 };
-use spur::tokens::{OVERLAY_PANEL, WINDOW};
+use spur::tokens::{OVERLAY_PANEL, PLAYGROUND_WINDOW};
 use spur_core::clock_text::MISSING;
 use spur_core::ride::Shown;
 
 pub fn open(story: &str) -> Runtime<State> {
-    let mut rt = spur::app(Storage::memory()).headless_runtime(WINDOW, Env::new(false, 1.0));
+    let mut rt =
+        spur::app(Storage::memory()).headless_runtime(PLAYGROUND_WINDOW, Env::new(false, 1.0));
     rt.frame(0.0);
     settle(&mut rt);
     rt.open_playground(story, None);

@@ -12,8 +12,11 @@
 | `tokens/surfaces.rs` | Shadow stacks and hairlines, as `Palette` methods |
 | `tokens/kit.rs` | The theme mapped onto `rune_kit` controls |
 | `tokens/components.rs` | Window, shell, and `ui/` control measurements, and each part's radius |
+| `tokens/settings.rs` | The Settings window's own inks, from its design board. `settings_ink` returns them, and Increase Contrast strengthens them there |
 
 Keep a measurement used by one screen in its `metrics.rs`, as the zone table's column widths are in `screens/settings/metrics.rs`. Deleting the screen then deletes its measurements. Shared control measurements go in `tokens/components.rs`.
+
+The Settings window is always dark and takes its colors from `settings_ink`, never from `Palette`. `Palette` and the `ui/` controls still draw the Playground, the gallery and the recipes.
 
 ## How names read
 

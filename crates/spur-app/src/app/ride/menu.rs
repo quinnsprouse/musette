@@ -6,7 +6,7 @@ use spur_core::workout::Plan;
 use spur_platform::status_item::{MenuEntry, MenuItem, Modifier, SubEntry};
 
 mod status;
-pub use status::status;
+pub use status::{Status, card, status};
 
 // why: what the rider can do mid-ride without opening a window, which would pull macOS off the film's Space. Each has a menu row and a global shortcut.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

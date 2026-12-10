@@ -11,6 +11,8 @@ const STAMP = join(OUT, "stamp.json");
 const LIST_TIMEOUT = 30_000;
 // why: stories drawn in one appearance whatever the Mac's; the test bench is always dark, so its two renders match by design.
 const ONE_APPEARANCE = new Set(["Overlay/Test bench"]);
+// why: the window is dark in both appearances, as its board draws it, so a scene is drawn once; only the Playground's stories follow the appearance.
+const SCENE_THEMES = ["dark"];
 export const VISUAL_PATHS = [
   "app.json",
   "crates/spur-app/build.rs",
@@ -53,7 +55,7 @@ function list(binary, flag) {
   const listed = attempt(binary, [flag], { timeout: LIST_TIMEOUT });
   if (listed.error?.code === "ETIMEDOUT") {
     throw Error(
-      `${flag} printed no list in ${LIST_TIMEOUT / 1000} s, so the app ignored it; crates/spur-app/src/main.rs answers --list-stories and --list-sizes, and Rune --list-scenes.`,
+      `${flag} printed no list in ${LIST_TIMEOUT / 1000} s, so the app ignored it; crates/spur-app/src/main.rs answers --list-stories, --list-sizes and --list-story-sizes, and Rune --list-scenes.`,
     );
   }
   if (listed.status !== 0) throw Error(`${flag} failed: ${listed.stderr}`);
@@ -85,10 +87,10 @@ function snap(binary, env, name, size, theme, args) {
 
 async function render(binary, jobs) {
   const findings = [];
-  for (const { name: target, args } of jobs) {
-    for (const size of list(binary, "--list-sizes")) {
+  for (const { name: target, args, sizes, themes } of jobs) {
+    for (const size of list(binary, sizes)) {
       const shots = [];
-      for (const theme of THEMES) {
+      for (const theme of themes) {
         const name = `${slug(target)}-${theme}-${size}`;
         const shot = await withPreferences((folder, env) => {
           prefer(folder, theme);
@@ -97,7 +99,7 @@ async function render(binary, jobs) {
         if (shot.finding) findings.push(`${name}: ${shot.finding}`);
         shots.push(readFileSync(shot.png));
       }
-      if (!ONE_APPEARANCE.has(target) && shots[0].equals(shots[1])) {
+      if (shots.length > 1 && !ONE_APPEARANCE.has(target) && shots[0].equals(shots[1])) {
         throw Error(
           `${target} at ${size} renders the same in light and dark, so the app ignored the appearance look gave it. Make look's prefs.json match what crates/spur-app/src/app/preferences.rs reads.`,
         );
@@ -114,8 +116,18 @@ async function main() {
   });
   const binary = build("dev");
   const jobs = [
-    ...list(binary, "--list-scenes").map((name) => ({ name, args: ["--chrome", "--scene", name] })),
-    ...list(binary, "--list-stories").map((name) => ({ name, args: ["--playground", name] })),
+    ...list(binary, "--list-scenes").map((name) => ({
+      name,
+      args: ["--chrome", "--scene", name],
+      sizes: "--list-sizes",
+      themes: SCENE_THEMES,
+    })),
+    ...list(binary, "--list-stories").map((name) => ({
+      name,
+      args: ["--playground", name],
+      sizes: "--list-story-sizes",
+      themes: THEMES,
+    })),
   ];
   const chosen = requested ? jobs.filter((job) => job.name === requested) : jobs;
   if (!chosen.length) {

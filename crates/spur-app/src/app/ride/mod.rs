@@ -40,6 +40,7 @@ pub use journal::{
     Entry, JOURNAL_FOLDER, JOURNAL_ON, JOURNAL_VERSION, Journal, MALFORMED_EVERY_MS, MalformedNote,
     entry_for, file_name, line, showing,
 };
+pub use keycaps::keycaps;
 pub use landing::{LANDING_NAME, Landing, Mover, attach};
 pub use launch::{BENCH_FLAG, Launch, REPLAY_FLAG, builtin_places, launch, workouts_folder};
 pub use library::{Finder, Library, MAX_SOURCES, Names, name_key};
@@ -49,8 +50,8 @@ pub use log::{
     note_for,
 };
 pub use menu::{
-    CHORDS, Choice, Control, MenuInput, SensorsState, UPDATE_ROW, available, choice, describe,
-    status,
+    CHORDS, Choice, Control, MenuInput, SensorsState, Status, UPDATE_ROW, available, card, choice,
+    describe, status,
 };
 pub use motion::{Knob, Morph, Shape, Slow, Tuning, Turn};
 pub use motion_stories::{MOVING, Moving, Step, times};

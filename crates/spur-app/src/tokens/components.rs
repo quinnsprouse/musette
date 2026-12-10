@@ -5,8 +5,13 @@ pub const fn centred(outer: f32, inner: f32) -> f32 {
     (outer - inner) / 2.0
 }
 
-pub const WINDOW: (f32, f32) = (1440.0, 900.0);
-pub const MIN_WINDOW: (f32, f32) = (1280.0, 640.0);
+// why: the window is Settings, as wide as its board draws it and tall enough for the longer tab; it grows only downward, and a shorter one scrolls.
+pub const WINDOW: (f32, f32) = (640.0, 780.0);
+pub const MIN_WINDOW: (f32, f32) = (640.0, 440.0);
+pub const MAX_WINDOW: (f32, f32) = (640.0, 1200.0);
+// why: the Playground's pages and stories are drawn for a wide window, which a development build's window is dragged out to.
+pub const PLAYGROUND_WINDOW: (f32, f32) = (1440.0, 900.0);
+pub const PLAYGROUND_MIN_WINDOW: (f32, f32) = (1280.0, 640.0);
 
 pub const SIDEBAR: f32 = 240.0;
 pub const HEADER: f32 = 52.0;

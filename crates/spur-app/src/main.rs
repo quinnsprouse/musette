@@ -24,11 +24,26 @@ mod asked {
             }
             return true;
         }
-        if std::env::args().any(|arg| arg == "--list-sizes") {
-            for (width, height) in [spur::tokens::WINDOW, spur::tokens::MIN_WINDOW] {
-                println!("{}x{}", width.round(), height.round());
+        // why: `look` draws each scene at the window's sizes and each Playground story at the wide ones a story is drawn for.
+        for (flag, sizes) in [
+            (
+                "--list-sizes",
+                [spur::tokens::WINDOW, spur::tokens::MIN_WINDOW],
+            ),
+            (
+                "--list-story-sizes",
+                [
+                    spur::tokens::PLAYGROUND_WINDOW,
+                    spur::tokens::PLAYGROUND_MIN_WINDOW,
+                ],
+            ),
+        ] {
+            if std::env::args().any(|arg| arg == flag) {
+                for (width, height) in sizes {
+                    println!("{}x{}", width.round(), height.round());
+                }
+                return true;
             }
-            return true;
         }
         false
     }

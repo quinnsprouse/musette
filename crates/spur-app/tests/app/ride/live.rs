@@ -18,7 +18,7 @@ fn args(list: &[&str]) -> Vec<String> {
 #[test]
 fn every_check_launch_still_starts_exactly_as_spur_does() {
     for spur in [
-        &["--scene", "settings/general"][..],
+        &["--scene", "settings/zones"][..],
         &["--playground"],
         &["--playground", "Overlay/Workout"],
         &["--list-stories"],
@@ -52,7 +52,7 @@ fn only_a_live_launch_reads_the_zwift_workouts_folder() {
     assert!(replay.is_some());
     for other in replay.into_iter().chain([
         launch(&args(&[]), true),
-        launch(&args(&["--scene", "settings/general"]), false),
+        launch(&args(&["--scene", "settings/zones"]), false),
         launch(&args(&["--replay", "nowhere"]), false),
     ]) {
         assert_eq!(workouts_folder(other, Some(home)), None);

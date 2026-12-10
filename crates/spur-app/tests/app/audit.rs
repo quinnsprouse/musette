@@ -2,7 +2,7 @@ use crate::screens::SCREENS;
 use crate::support::{State, rect, runtime, settle};
 use rune::{Env, Runtime};
 use spur::app::Storage;
-use spur::tokens::WINDOW;
+use spur::tokens::{PLAYGROUND_WINDOW, WINDOW};
 use std::collections::{HashMap, HashSet};
 
 fn quiet(scene: &str, key: &str) -> bool {
@@ -79,7 +79,8 @@ fn selected_rows(
 }
 
 fn story(name: &str) -> Runtime<State> {
-    let mut rt = spur::app(Storage::memory()).headless_runtime(WINDOW, Env::new(false, 1.0));
+    let mut rt =
+        spur::app(Storage::memory()).headless_runtime(PLAYGROUND_WINDOW, Env::new(false, 1.0));
     rt.frame(0.0);
     settle(&mut rt);
     rt.open_playground(name, None);

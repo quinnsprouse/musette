@@ -5,7 +5,8 @@ use crate::audit::assert_controls_are_named_and_wired;
 use crate::support::{State, choose, focused, is_disabled, settle, type_into};
 use rune::{Env, Key, KeyEvent, Runtime};
 use spur::app::{APPEARANCE, Appearance, Storage};
-use spur::tokens::{Contrast, Palette, RADIUS_SCALE, SPACE_SCALE, Scheme, TYPE_SCALE, WINDOW};
+use spur::tokens::PLAYGROUND_WINDOW as WINDOW;
+use spur::tokens::{Contrast, Palette, RADIUS_SCALE, SPACE_SCALE, Scheme, TYPE_SCALE};
 use std::collections::BTreeMap;
 
 fn open(story: &str) -> Runtime<State> {

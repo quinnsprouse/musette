@@ -37,17 +37,17 @@ The test treats a fill as a background unless it has the `ui::GRAPHIC` role, as 
 Settings, in `screens/settings/` and `tests/app/settings.rs`, is the home screen and the only one. A screen that replaces it follows these steps.
 
 1. Run `cargo xtask new screen <name>`. Move its line to the top of `screens!` in `screens/mod.rs` to make it `Route::HOME`.
-2. The scaffold puts a back button in the new screen's title band. On the home screen, the button leads to the same screen and does nothing, so `audit.rs` fails. Remove it, as `screens/settings/view.rs` hands `ui::title_band` no control, or put `ui::sidebar_toggle` there. Remove the button from the screen's test.
-3. Call `app::update::sidebar` from the home screen's sidebar, as `screens/settings/view.rs` does at its foot. It is the only sidebar that shows an available update.
+2. The scaffold puts a back button in the new screen's title band. On the home screen, the button leads to the same screen and does nothing, so `audit.rs` fails. Remove it, as `screens/settings/view.rs` builds a band with tabs and no back control, or put `ui::sidebar_toggle` there. Remove the button from the screen's test.
+3. Show the update state on the home screen, as `screens/settings/update.rs` does with a card and `screens/settings/view.rs` with a chip in the band. Nothing else in the window shows an available update.
 4. Give the screen a `Rows` in `SCREENS` in `tests/app/screens.rs` once it has actions, a modal, or quiet controls. Without that entry, a screen with actions fails `actions.rs`.
 5. `audit.rs` checks a table's selected row wherever a scene or a story shows one. No scene does today, so the kit's table story keeps that check alive; a screen with a table needs a scene that selects a row.
-6. In `scripts/native-probe.swift`, set `ProbeKeys` to the scene, keys, and menu titles of the screen to measure ([Native probe](#native-probe)). The probe moves focus with Tab and clicks a section of the sidebar. Add a table's or a text field's steps when the measured screen has one.
+6. In `scripts/native-probe.swift`, set `ProbeKeys` to the scene, keys, and menu titles of the screen to measure ([Native probe](#native-probe)). The probe moves focus with Tab and clicks a tab in the title band. Add a table's or a text field's steps when the measured screen has one.
 7. In `performance.json`, set `scene` to your screen's heaviest scene and `scenario` to a new name, then measure the new ceilings ([Performance](PERFORMANCE.md)). `probe.rs` fails until steps 6 and 7 name scenes and keys that the app has.
 8. Run `cargo xtask check`. It names each place that still cites the old screen:
    - A rule whose `example` or `shows` was the old screen's file fails `xtask/tests/rules/table.rs`. In the rule's definition under `xtask/src/`, name a file of yours instead, then run `cargo xtask rules --write`.
    - `scripts/docs.mjs` fails on each guide that cites a file or name that is gone.
 
-   The check can't see scene and render names, such as `settings/general` and `settings-general`. Search `AGENTS.md`, `README.md`, `docs` and `.agents` for the old screen's name, then update each mention.
+   The check can't see scene and render names, such as `settings/zones` and `settings-zones`. Search `AGENTS.md`, `README.md`, `docs` and `.agents` for the old screen's name, then update each mention.
 9. Remove the old screen's domain from `spur-core` and its tests from `crates/spur-core/tests/` once nothing uses them. Keep `listed.rs`, which `screens!` uses.
 
 ## Writing tests
@@ -87,7 +87,7 @@ There are no pixel goldens, because they would break whenever the demo is replac
 
 ## Native probe
 
-Give your terminal Accessibility permission before running `cargo xtask native`. The command builds the app, launches the scene named by `ProbeKeys`, and runs `scripts/native-probe.swift` against the real window. The probe finds everything by element key. It checks the menu bar, traffic lights, drag regions, and accessibility notifications. It moves focus with Tab and clicks a section of the sidebar. It types into no text field, so text editing, dead keys, and copy and paste are checked by hand. It takes over the pointer and keyboard while it runs, posting input only while the app is frontmost. Its log is `.scratch/native/probe.log`.
+Give your terminal Accessibility permission before running `cargo xtask native`. The command builds the app, launches the scene named by `ProbeKeys`, and runs `scripts/native-probe.swift` against the real window. The probe finds everything by element key. It checks the menu bar, traffic lights, drag regions, and accessibility notifications. It moves focus with Tab and clicks a tab in the title band. It types into no text field, so text editing, dead keys, and copy and paste are checked by hand. It takes over the pointer and keyboard while it runs, posting input only while the app is frontmost. Its log is `.scratch/native/probe.log`.
 
 `ProbeKeys`, at the top of the probe, holds the scene, keys, and menu titles it depends on. Update them in the same change that renames any of them or replaces the measured screen. `tests/app/probe.rs` fails `check` until they match the app.
 

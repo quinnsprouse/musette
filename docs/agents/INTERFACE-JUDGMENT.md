@@ -6,14 +6,14 @@ Build the smallest complete screen for the task: its content, a title, and the a
 
 ## Start from what the shell gives
 
-Before adding a control, check what the sidebar, header, and menu bar already do. A screen from `cargo xtask new screen` has a back button in its title band and goes back on Escape. Don't add a second back control in its content.
+Before adding a control, check what the title band and menu bar already do. A screen from `cargo xtask new screen` has a back button in its title band and goes back on Escape. Don't add a second back control in its content.
 
-A specific title can stand alone. Each section of Settings has its name in the header and nothing beside it. Add metadata only when it helps a person understand or act on the content. Use only facts the app knows. Don't add a subtitle, category label, status badge, or introduction by default. If the task asks for a summary, put it in the content once.
+A specific title can stand alone. Each tab of Settings has its name in the title band and nothing beside it. Add metadata only when it helps a person understand or act on the content. Use only facts the app knows. Don't add a subtitle, category label, status badge, or introduction by default. If the task asks for a summary, put it in the content once.
 
 ## Write copy that changes what a person does
 
 - Leave out eyebrows, the small labels above a heading, along with taglines, slogans, motivational lines, and decorative badges. Let the theme and content supply personality.
-- Don't narrate how the app works with copy like "Saved locally · No account needed". Show a technical limit only at the decision it affects. When a check for updates fails offline, its dialog says so and offers Try again.
+- Don't narrate how the app works with copy like "Saved locally · No account needed". Show a technical limit only at the decision it affects. When a check for updates fails offline, its card says so and offers Try again.
 - Reserve icons, pills, and dots for real state, categories, and actions. A friendly phrase doesn't need one.
 - If the missing content isn't clear, name it in the empty state. Offer the next action: the empty state in the `ui` gallery says "No workouts yet", how to get one, and offers the folder. Don't restate the title or explain the button's label.
 - Offer an action once, where it's needed. Repeat it only when the second place helps.

@@ -40,6 +40,8 @@ pub struct State {
     pub increase_contrast: bool,
     // why: the overlay and the window's handle on a launch that put the panel up; None in tests, scenes and measurement runs.
     pub ride: Option<ride::Link>,
+    // why: whether Zwift is there and what Musette follows, as the overlay last told it; Settings shows it. It waits for Zwift until an overlay says otherwise.
+    pub zwift: ride::Status,
     wake: Wake,
 }
 
@@ -61,12 +63,14 @@ impl State {
             storage,
             increase_contrast: spur_platform::increase_contrast(),
             ride: None,
+            zwift: ride::Status::default(),
             wake,
         }
     }
 
+    // why: news of an update is a card in Settings, not a dialog over it, so only a screen's own dialog holds the window.
     pub fn is_modal(&self) -> bool {
-        self.update.open || self.screens.is_modal()
+        self.screens.is_modal()
     }
 
     pub fn is_busy(&self) -> bool {
@@ -186,7 +190,5 @@ pub fn playground_dark(s: &State) -> bool {
 
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
     let p = palette(s, cx.system_dark());
-    let mut layers = vec![s.route.view(s, cx, p)];
-    update::dialog(&s.update, p, &mut layers);
-    rune::el().w_full().h_full().children(layers)
+    s.route.view(s, cx, p)
 }

@@ -67,6 +67,12 @@ pub const TEXT_BAR_TAIL: Type = Type::new(13.0, 16.0);
 pub const TEXT_HINT: Type = Type::new(13.0, 16.0);
 pub const TEXT_KEYCAP: Type = Type::new(11.0, 16.0);
 
+// why: Settings follows its own board, set a step larger than the kit's window scale, so these steps are used only there; its rows are `TEXT_XL` and its keycaps `TEXT_M`.
+pub const TEXT_SETTINGS_TITLE: Type = Type::new(17.0, 24.0);
+pub const TEXT_SETTINGS_VALUE: Type = Type::new(18.0, 24.0);
+pub const TEXT_SETTINGS_FIELD: Type = Type::new(16.0, 22.0);
+pub const TEXT_SETTINGS_NOTE: Type = Type::new(14.0, 20.0);
+
 scale!(TYPE_SCALE: Type {
     TEXT_XXS = Type::new(9.0, 10.0),
     TEXT_XS = Type::new(11.0, 14.0),

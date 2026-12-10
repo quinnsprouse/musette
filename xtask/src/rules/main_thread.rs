@@ -109,10 +109,13 @@ pub(crate) const RENDER: Rule = Rule {
         except: &[],
     },
     message: || {
-        "Work started while building a view runs again on every frame. Start work and change state in a handler, such as a closure passed to ui::press. Copy the functions that build Sidebar in crates/spur-app/src/screens/settings/view.rs.".into()
+        "Work started while building a view runs again on every frame. A view is a function that returns an element or a Sidebar, as those in crates/spur-app/src/ui/shell.rs do. Start work and change state in a handler, such as a closure passed to on_press. Copy the function that builds the band in crates/spur-app/src/screens/settings/view.rs.".into()
     },
-    example: &["crates/spur-app/src/screens/settings/view.rs"],
-    shows: &["view", "press", "Sidebar"],
+    example: &[
+        "crates/spur-app/src/screens/settings/view.rs",
+        "crates/spur-app/src/ui/shell.rs",
+    ],
+    shows: &["view", "on_press", "band", "Sidebar"],
     reason: None,
 };
 

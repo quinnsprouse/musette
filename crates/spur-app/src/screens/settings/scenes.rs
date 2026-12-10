@@ -1,92 +1,98 @@
-use super::{Section, State};
+use super::{State, Tab, follow_zwift};
 use crate::app::{
     self, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, MAX_HR, Route, Scene, Switch,
+    THRESHOLD_HR, ride::Status,
 };
+use crate::tokens::{BOARD_FTP_WATTS, BOARD_MAX_HEART_RATE};
 
 pub(super) const SCENES: &[Scene] = &[
-    ("settings/general", general),
-    ("settings/power", power),
-    ("settings/power-wrong", power_wrong),
-    ("settings/power-automatic", power_automatic),
-    ("settings/power-waiting", power_waiting),
+    ("settings/zones", zones),
+    ("settings/zones-waiting", zones_waiting),
+    ("settings/zones-own", zones_own),
+    ("settings/zones-own-wrong", zones_own_wrong),
+    ("settings/zones-threshold", zones_threshold),
+    ("settings/zones-custom", zones_custom),
     ("settings/contrast", contrast),
-    ("settings/heart-rate", heart_rate),
-    ("settings/heart-rate-empty", heart_rate_empty),
-    ("settings/heart-rate-custom", heart_rate_custom),
     ("settings/overlay", overlay),
+    ("settings/overlay-waiting", overlay_waiting),
 ];
 
-// why: made-up numbers in the shape a rider types them.
-const SCENE_FTP: u32 = 245;
-const SCENE_LEARNED_FTP: u32 = 208;
-const SCENE_MAX_HR: u32 = 188;
+// why: made-up numbers in the shape a rider types them; the FTP and the maximum are the board's.
+const SCENE_THRESHOLD_HR: u32 = 168;
 const SCENE_FLOORS: [u32; 4] = [115, 134, 152, 168];
 
-fn showing(s: &mut app::State, section: Section) {
+// why: the fields are filled from the preferences when the screen opens, as at launch.
+fn open(s: &mut app::State, tab: Tab) {
+    s.screens.settings = State::new(&s.preferences);
+    s.screens.settings.tab = tab;
+}
+
+// why: the usual window: Zwift's targets have shown the FTP, and the rider typed a maximum heart rate.
+fn showing(s: &mut app::State, tab: Tab) {
     *s = app::State::scene();
     s.route = Route::Settings;
-    s.preferences.set(app::FTP, Some(SCENE_FTP));
-    s.preferences.set(MAX_HR, Some(SCENE_MAX_HR));
-    open(s, section);
+    s.preferences
+        .set(app::LEARNED_FTP, Some(BOARD_FTP_WATTS));
+    s.preferences.set(MAX_HR, Some(BOARD_MAX_HEART_RATE));
+    open(s, tab);
 }
 
-// why: the fields are filled from the preferences when the screen opens, as at launch.
-fn open(s: &mut app::State, section: Section) {
-    s.screens.settings = State::new(&s.preferences);
-    s.screens.settings.section = section;
+fn zones(s: &mut app::State) {
+    showing(s, Tab::Zones);
 }
 
-fn general(s: &mut app::State) {
-    showing(s, Section::General);
+// why: a first launch, before Zwift has set a target or the rider has typed a heart rate.
+fn zones_waiting(s: &mut app::State) {
+    *s = app::State::scene();
+    s.route = Route::Settings;
+    open(s, Tab::Zones);
 }
 
-fn power(s: &mut app::State) {
-    showing(s, Section::Power);
+// why: the switch turned off, so the FTP is the rider's own in a field.
+fn zones_own(s: &mut app::State) {
+    zones(s);
+    follow_zwift(s, false);
 }
 
-fn power_wrong(s: &mut app::State) {
-    power(s);
+fn zones_own_wrong(s: &mut app::State) {
+    zones_own(s);
     *s.screens.settings.ftp_field() = rune::TextEdit::new("2450");
 }
 
-// why: the usual case: nothing typed, and Zwift's targets have shown the FTP.
-fn power_automatic(s: &mut app::State) {
-    power_waiting(s);
+fn zones_threshold(s: &mut app::State) {
+    showing(s, Tab::Zones);
     s.preferences
-        .set(app::LEARNED_FTP, Some(SCENE_LEARNED_FTP));
+        .set(HEART_ZONES_FROM, HeartFrom::Threshold);
+    s.preferences
+        .set(THRESHOLD_HR, Some(SCENE_THRESHOLD_HR));
+    open(s, Tab::Zones);
 }
 
-// why: a first launch, before Zwift has set a target.
-fn power_waiting(s: &mut app::State) {
-    *s = app::State::scene();
-    s.route = Route::Settings;
-    open(s, Section::Power);
+fn zones_custom(s: &mut app::State) {
+    showing(s, Tab::Zones);
+    s.preferences.set(HEART_ZONES_FROM, HeartFrom::Custom);
+    s.preferences.set(HEART_FLOORS, Some(SCENE_FLOORS));
+    open(s, Tab::Zones);
 }
 
-// why: Increase Contrast is a system setting, so the one scene that turns it on is where its palette is judged.
+// why: Increase Contrast is a system setting, so the one scene that turns it on is where its colours are judged.
 fn contrast(s: &mut app::State) {
-    power(s);
+    zones(s);
     s.increase_contrast = true;
 }
 
-fn heart_rate(s: &mut app::State) {
-    showing(s, Section::HeartRate);
-}
-
-fn heart_rate_empty(s: &mut app::State) {
-    *s = app::State::scene();
-    s.route = Route::Settings;
-    open(s, Section::HeartRate);
-}
-
-fn heart_rate_custom(s: &mut app::State) {
-    showing(s, Section::HeartRate);
-    s.preferences.set(HEART_ZONES_FROM, HeartFrom::Custom);
-    s.preferences.set(HEART_FLOORS, Some(SCENE_FLOORS));
-    open(s, Section::HeartRate);
-}
-
 fn overlay(s: &mut app::State) {
-    showing(s, Section::Overlay);
+    showing(s, Tab::Overlay);
     HEART_TAG.set(&mut s.preferences, Switch::On);
+    s.zwift = Status {
+        connected: true,
+        title: "Zwift is connected".to_owned(),
+        detail: "Threshold 5 \u{d7} 4, block 4 of 5".to_owned(),
+    };
+}
+
+// why: a launch before Zwift is open.
+fn overlay_waiting(s: &mut app::State) {
+    zones_waiting(s);
+    s.screens.settings.tab = Tab::Overlay;
 }

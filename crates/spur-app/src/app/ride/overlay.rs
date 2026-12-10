@@ -81,6 +81,8 @@ pub struct Overlay {
     mover: Option<Mover>,
     // why: the FTP from Zwift's targets that the window was last told to save.
     told_ftp: Option<Ftp>,
+    // why: what the window was last told of Zwift and the workout, for Settings' status card.
+    told_status: Option<super::menu::Status>,
     carry: Option<Carry>,
     settle: Option<Settle>,
     // why: the moment on Rune's clock the last poll asked to be woken at; until then nothing here changes by time alone. None once anything outside a poll touched the ride or asked for a wake.
@@ -119,6 +121,7 @@ impl Overlay {
             screen: STAGE,
             mover: None,
             told_ftp: None,
+            told_status: None,
             carry: None,
             settle: None,
             rest_until: None,
@@ -248,6 +251,7 @@ impl Overlay {
         self.taken_ms = now_ms;
         self.after_settle(now_ms);
         self.tell_ftp();
+        self.tell_status(now_ms);
         changed
     }
 }

@@ -31,10 +31,10 @@ pub(crate) const FILE_LENGTH: Rule = Rule {
     rejects: || format!("Files over {MAX_LINES} lines"),
     scope: EVERY_FILE,
     message: || {
-        "This file is too long to read in full. Split it by responsibility into sibling modules, as crates/spur-app/src/screens/settings/view.rs builds the sidebar and header and takes each section from zones.rs and overlay.rs.".into()
+        "This file is too long to read in full. Split it by responsibility into sibling modules, as crates/spur-app/src/screens/settings/view.rs builds the band and the page and takes each tab's sections from zones.rs and overlay.rs.".into()
     },
     example: &["crates/spur-app/src/screens/settings/view.rs"],
-    shows: &["sidebar", "header", "zones", "overlay"],
+    shows: &["band", "page", "zones", "overlay"],
     reason: None,
 };
 

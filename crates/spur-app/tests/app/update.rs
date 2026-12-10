@@ -92,9 +92,15 @@ fn available_row_dialog_later_and_download() {
     assert!(!rt.state.update.open);
     assert!(support::rect(&rt, "update-available").is_some());
     act(&mut rt, "update-available");
-    assert!(rt.state.is_modal());
+    assert!(rt.state.update.open);
+    assert!(support::rect(&rt, "update-card").is_some());
+    assert!(
+        !rt.state.is_modal(),
+        "the card is part of Settings, so nothing is held behind it"
+    );
     act(&mut rt, "update-later");
-    assert!(!rt.state.is_modal());
+    assert!(!rt.state.update.open);
+    assert!(support::rect(&rt, "update-card").is_none());
     assert!(support::rect(&rt, "update-available").is_some());
     act(&mut rt, "update-available");
     act(&mut rt, "update-install");

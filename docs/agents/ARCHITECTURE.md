@@ -52,7 +52,7 @@ Paths are under `crates/spur-app/`.
 | `src/log.rs` | All diagnostic logging |
 | `src/jobs.rs` | `Jobs`, for all background work |
 | `src/app/mod.rs` | The frame's root `State`, init, setup, poll, key, and view |
-| `src/app/update/` | App-wide update state, transport, dialog, sidebar row, and scenes |
+| `src/app/update/` | App-wide update state, transport, and scenes. The home screen draws what it has to say |
 | `src/app/workouts/` | The workouts the overlay can follow, read on a worker with no screen of their own. See [Reads and writes](#reads-and-writes) |
 | `src/app/screen.rs` | The `Screen` trait |
 | `src/app/actions.rs` | Actions, the menu bar, and `gated!` |
@@ -83,12 +83,12 @@ A screen is a folder under `src/screens/`. `cargo xtask new screen <name>` write
 
 1. **One list of screens.** `screens!` in `screens/mod.rs` has one line per screen, and its first line is `Route::HOME`. `app/` names no screen. A screen builds its `crate::jobs::Jobs` from the waker that `open` and `scene` receive, so each job result wakes the window. `screen-shape` enforces the folder structure and list entry.
 2. **One root state.** `app::State` holds the route, each screen's `State` under `screens`, as in `s.screens.settings`, and the frame's state, such as preferences.
-3. **Handlers narrow the root state.** Rune has [no lenses](RUNE.md#state-and-handlers), so handlers are closures over `app::State`. Pass the narrowest state a screen function needs, as in `|s: &mut app::State| s.screens.settings.section = section`. Pass the root state only when the function needs the route or preferences. `handler-size` limits handlers to two statements.
+3. **Handlers narrow the root state.** Rune has [no lenses](RUNE.md#state-and-handlers), so handlers are closures over `app::State`. Pass the narrowest state a screen function needs, as in `|s: &mut app::State| s.screens.settings.tab = tab`. Pass the root state only when the function needs the route or preferences. `handler-size` limits handlers to two statements.
 4. **Screens never import each other.** `screen-imports` rejects imports from another screen. Values shared by two screens, such as `Appearance`, live in `app/preferences.rs`. Copy recipes instead of importing `crate::recipes`, so the recipes remain free to change. `duplicates` accepts a recipe's function copied as it is.
 5. **Shared code has no screen dependencies.** `shared-imports` forbids `ui/` and `recipes/` from importing `screens`, `app`, or `spur_core`, except `spur_core::listed!`. You can replace each screen without changing shared code.
 6. **Blocking I/O runs in a job.** `blocking-io` allows it only in a screen's service or store, and a feature with no screen keeps its blocking calls in `spur-platform`. The policy can't tell whether a call runs in a job, so a function that blocks takes something only a job has, as `folder::read` in `app/workouts/` takes the job's `Cancel` ([Reads and writes](#reads-and-writes)). The exception is `Preferences`, which writes `rune::prefs::Prefs` from handlers as Rune intends, under `prefs-in-frame`.
 7. **Routing stays in the window.** `app::show` switches the route at once. On any other screen, Escape and a back button go to `Route::HOME`; Settings is home and has neither. Every screen's `poll` runs regardless of the route, so a hidden screen can receive a job result.
-8. **Scenes reach their state the way the app does.** Name a scene `<screen>/<state>` in lowercase, as in `settings/power-wrong`, and list it in `SCENES`. Each scene starts from `app::State::scene()` and calls the running app's functions, so it can't show an unreachable state. Scenes leave no work pending. The update row's scenes therefore publish a made-up release through `update::State::publish` and start no check.
+8. **Scenes reach their state the way the app does.** Name a scene `<screen>/<state>` in lowercase, as in `settings/zones-own-wrong`, and list it in `SCENES`. Each scene starts from `app::State::scene()` and calls the running app's functions, so it can't show an unreachable state. Scenes leave no work pending. The update scenes therefore publish a made-up release through `update::State::publish` and start no check.
 9. **A listed enum includes its list.** When a picker, tabs, or a sidebar show an enum's variants, declare it with `spur_core::listed!`. The macro adds `ALL`, so nobody writes the list by hand.
 
 ## Reads and writes
@@ -154,25 +154,24 @@ A screen lists its own `ACTIONS` through `app::gated!`. Settings lists none, bec
 A feature that belongs to no screen lives in its own folder under `app/`, with its state on `app::State`. `app/update/` is the model. Copy its shape:
 
 - **State and work.** `update::State` owns a `Jobs` for each kind of work, and `app::poll` polls it beside the screens. A call that blocks or starts a process lives in `spur-platform`, because `blocking-io` covers all of `app/`.
-- **Dialog.** `app::view` draws the route, then the feature adds its dialog on top with `ui::dialog`. `State::is_modal` is true while it is open, so no screen takes keys or actions behind it.
-- **Sidebar.** The feature offers its row as a function, as `update::sidebar` does, and the home screen's sidebar places it: Settings puts it at the foot of its sidebar.
+- **On screen.** The feature draws nothing itself. The home screen reads its state and shows it in the screen's own style: Settings puts a chip in its title band when a newer version is waiting, and a card at the top of the page while `update.open` is true (`screens/settings/update.rs`). The card is part of the page, so nothing is modal and the tabs stay in reach.
 - **Actions and scenes.** `actions()` in `app/actions.rs` and `scenes()` in `app/scenes.rs` each add the feature's list after the screens'.
 
 ### Updates
 
 The app reads the feed that `updates` in `app.json` names ([Shipping](SHIPPING.md#updates)). Only a launch with no arguments and without `SPUR_MEASURE` checks, which `main.rs` decides: once at launch, then every 24 hours through `Tx::wake_after`. Tests, scenes, `look` and `perf` build `State::new`, which never asks.
 
-A check the person asked for shows its result in the dialog, and a failure there has Try again. A check nobody asked for shows the sidebar row when it finds a newer version. Its failure goes to `crate::log` and changes nothing on screen.
+A check the person asked for shows its result in the card, and a failure there has Try again. A check nobody asked for shows the chip in the title band when it finds a newer version. Its failure goes to `crate::log` and changes nothing on screen.
 
 The pill offers the newer version too. `update::State` stays the owner of what is available. Each check that answers is handed on once through `report`, and `app::poll` passes it to the overlay through `ride::offer_update`: the newer version, or none. The overlay keeps only which version is on offer and what the rider did about it, so Later lasts until the next check reports the version again, and nothing is saved.
 
-Update installs the version in place. The pill, the menu row and the dialog's button all reach `app::install_update`, which calls `update::State::install` and hands the overlay each `Step` once:
+Update installs the version in place. The pill, the menu row and the card's button all reach `app::install_update`, which calls `update::State::install` and hands the overlay each `Step` once:
 
 | Step | When | What follows |
 |---|---|---|
 | `Began` | The feed names an archive and the install job started | The pill's notice reads "Updating to …" with nothing to press |
 | `Installed` | The new version is where the app was | The app quits, and a helper opens the new version once it has |
-| `Retry` | The archive could not be fetched for want of a connection | The pill offers the version again; an open dialog says the Mac is offline |
+| `Retry` | The archive could not be fetched for want of a connection | The pill offers the version again; an open card says the Mac is offline |
 | `HandedOver` | The feed has no archive, or the install failed any other way | The download address opens in the browser, as it did before 0.6.0, and the notice is put away |
 
 The work is `install` in the `update` module of `spur-platform`, reached through `Transport::install` so tests replace it. It downloads the archive to a new folder in the temporary folder, reads the list of entries and stops at a link or a path that leaves the folder, unpacks it, and then checks the app inside. That app must have the running app's identifier, a Developer ID signature from the running app's team, a notarization macOS accepts, and the version the feed named. Only then is the running bundle renamed aside and the new one renamed into its place. Nothing from the feed or the archive is ever part of a shell command. A copy that is unsigned, signed ad hoc, or run by macOS from a translocated folder can't replace itself, so there Update opens the download address.

@@ -76,3 +76,63 @@ pub fn status(input: &MenuInput<'_>) -> (String, String) {
         ),
     }
 }
+
+// why: what Settings shows above the overlay's switches: whether Zwift is there, then what Musette follows. It says less than the menu's lines, and nothing a clock moves, because the window is told each time it changes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Status {
+    pub connected: bool,
+    pub title: String,
+    pub detail: String,
+}
+
+impl Default for Status {
+    fn default() -> Status {
+        Status {
+            connected: false,
+            title: "Waiting for Zwift".to_owned(),
+            detail: "The overlay starts when Zwift does.".to_owned(),
+        }
+    }
+}
+
+fn following(input: &MenuInput<'_>) -> String {
+    let name = || plan_name(input.plan).unwrap_or_else(|| "No workout running".to_owned());
+    match &input.snapshot.phase {
+        Phase::WaitingForZwift | Phase::Reconnecting => String::new(),
+        Phase::Connected | Phase::NumbersOnly(NumbersOnly::NoPlan) => name(),
+        Phase::NumbersOnly(NumbersOnly::NotStarted) => format!("{}, not started", name()),
+        Phase::NumbersOnly(NumbersOnly::CannotFollow { name, .. }) => {
+            format!("{name}, live numbers only")
+        }
+        Phase::Workout(view) => format!(
+            "{}, block {} of {}",
+            view.workout.name(),
+            view.block.saturating_add(1),
+            view.blocks()
+        ),
+        Phase::Paused(view) => format!("{}, paused", view.workout.name()),
+        Phase::Finished(_) => format!("{}, finished", name()),
+        Phase::FreeRide(_) => "Free ride".to_owned(),
+    }
+}
+
+pub fn card(input: &MenuInput<'_>) -> Status {
+    match &input.snapshot.phase {
+        Phase::WaitingForZwift => Status::default(),
+        Phase::Reconnecting => Status {
+            connected: false,
+            title: "Zwift has closed".to_owned(),
+            detail: "Waiting for it to open again.".to_owned(),
+        },
+        Phase::Connected
+        | Phase::NumbersOnly(_)
+        | Phase::Workout(_)
+        | Phase::Paused(_)
+        | Phase::Finished(_)
+        | Phase::FreeRide(_) => Status {
+            connected: true,
+            title: "Zwift is connected".to_owned(),
+            detail: following(input),
+        },
+    }
+}

@@ -1,110 +1,90 @@
-use super::{Section, State, overlay, zones};
-use crate::{
-    app::{self, APPEARANCE, Appearance, Screen},
-    tokens::{self, Palette},
-    ui::{self, NavKind, Sidebar, icons},
+use super::{
+    Tab, metrics, overlay,
+    parts::{self, Choices},
+    update, zones,
 };
-use rune::{El, Icon, ScrollSpec, col, el, icon};
+use crate::{
+    app,
+    tokens::{self, Contrast, SettingsInk},
+};
+use rune::{Chrome, El, ScrollSpec, col, el, row};
 
-fn section_icon(section: Section) -> &'static Icon {
-    match section {
-        Section::General => &icons::SETTINGS,
-        Section::Overlay => &icons::LAYERS,
-        Section::Power => &icons::BOLT,
-        Section::HeartRate => &icons::HEART,
-    }
+// why: the native lights keep AppKit's size, so they are centred in the band's height at the inset the board gives them.
+pub const TRAFFIC_LIGHTS: (f32, f32) = (
+    metrics::LIGHTS_LEFT,
+    tokens::centred(metrics::BAND, Chrome::TRAFFIC_LIGHT),
+);
+
+fn tabs(current: Tab, ink: SettingsInk) -> El {
+    let cells = Tab::ALL.into_iter().enumerate().map(|(index, tab)| {
+        let key = format!("tab-{index}");
+        parts::choice(Choices::Tabs, key, tab.label(), tab == current, ink)
+            .on_press(move |s: &mut app::State| s.screens.settings.tab = tab)
+    });
+    parts::choices(Choices::Tabs, "Settings", cells, ink)
 }
 
-// why: Settings is the whole window, so its title band holds only the traffic lights: there is nowhere to go back to and no reason to hide the sections. An available update sits alone at the foot of the sidebar, apart from the sections, so it reads as news about the app and not as a place to go.
-fn sidebar(s: &State, update: &app::update::State, p: Palette) -> Sidebar {
-    let update = app::update::sidebar(update, p).map(|row| row.h(tokens::FOOTER_ROW));
-    let sections = ui::tablist(
-        col(),
-        Section::ALL
-            .into_iter()
-            .enumerate()
-            .map(|(index, section)| {
-                let selected = s.section == section;
-                let glyph = icon(section_icon(section), tokens::ICON_M).color(if selected {
-                    p.text
-                } else {
-                    p.icon
-                });
-                let press =
-                    ui::press(move |s: &mut app::State| s.screens.settings.section = section);
-                ui::nav_row(
-                    format!("section-{index}"),
-                    section.label(),
-                    glyph,
-                    None,
-                    NavKind::Tab { selected, press },
-                    p,
-                )
-            }),
-    );
-    let top = [
-        ui::title_band([]),
-        ui::sidebar_title(State::TITLE, None, p),
-        sections,
-        el().grow(1.0),
-    ];
-    ui::sidebar(top.into_iter().chain(update))
-}
-
-fn header(s: &State, p: Palette) -> El {
-    ui::header([ui::header_title(s.section.label(), p)], [], p)
-}
-
-fn general(s: &app::State, p: Palette) -> El {
-    let appearance = ui::picker(
-        "appearance",
-        "Appearance",
-        ui::Options {
-            all: &Appearance::ALL,
-            title: Appearance::label,
-        },
-        s.preferences.get(APPEARANCE),
-        |s: &mut app::State, appearance| s.preferences.set(APPEARANCE, appearance),
-        p,
-    );
-    // why: an accessory app has no app menu and the standard menus add no Quit, so this is the way out.
-    let quit = ui::secondary_button(
-        "quit",
-        format!("Quit {}", crate::TITLE),
-        ui::press_tx(|_: &mut app::State, tx| tx.quit()),
-        p,
-    );
-    ui::form_group(
-        [
-            ui::form_row("Appearance", None, appearance, p),
-            ui::form_row("Quit", Some("Closes the overlay and the app."), quit, p),
-        ],
-        p,
+// why: news about the app, not a place to go, so it stands apart from the tabs at the band's end: a white chip, as the pill's own offer is. It opens the card that names the version, and gives way to it.
+fn update_chip(s: &app::State, ink: SettingsInk) -> Option<El> {
+    s.update.newer().filter(|_| !s.update.open)?;
+    Some(
+        parts::button("update-available", "Update available", true, ink)
+            .on_press(|s: &mut app::State| s.update.reveal()),
     )
 }
 
-pub(super) fn view(s: &app::State, p: Palette) -> El {
-    let settings = &s.screens.settings;
-    let content = match settings.section {
-        Section::General => general(s, p),
-        Section::Power => zones::power(s, p),
-        Section::HeartRate => zones::heart_rate(s, p),
-        Section::Overlay => overlay::overlay(s, p),
+// why: the band holds the traffic lights, the two tabs in the middle of the window, and the update chip. Its two sides grow alike, so the tabs stay centred whatever stands beside them, and the whole band drags the window.
+fn band(s: &app::State, ink: SettingsInk) -> El {
+    let side = || el().w(0.0).grow(1.0);
+    let end = row()
+        .w(0.0)
+        .grow(1.0)
+        .justify_end()
+        .children(update_chip(s, ink));
+    row()
+        .key("title-band")
+        .w_full()
+        .h(metrics::BAND)
+        .px(metrics::BAND_SIDE)
+        .items_center()
+        .box_shadow(ink.underline())
+        .window_drag()
+        .child(side())
+        .child(tabs(s.screens.settings.tab, ink))
+        .child(end)
+}
+
+pub(super) fn view(s: &app::State) -> El {
+    let ink = tokens::settings_ink(Contrast::from_increased(s.increase_contrast));
+    let (key, sections) = match s.screens.settings.tab {
+        Tab::Zones => ("zones", zones::zones(s, ink)),
+        Tab::Overlay => ("overlay", overlay::overlay(s, ink)),
     };
+    let column = col()
+        .key("page")
+        .w_full()
+        .max_w(tokens::WINDOW.0)
+        .pt(metrics::BODY_TOP)
+        .px(metrics::BODY_SIDE)
+        .pb(metrics::BODY_SIDE)
+        .gap(metrics::BODY_GAP)
+        .children(update::news(&s.update, ink))
+        .children(sections);
+    // why: each tab keeps its own place, so a tab opened after a long scroll starts at its top.
     let page = col()
-        .key("settings")
+        .key(key)
         .w_full()
         .grow(1.0)
         .min_h(0.0)
-        .px(tokens::SPACE_3XL)
+        .items_center()
         .scroll(ScrollSpec {
             stick_bottom: false,
         })
-        .child(col().w_full().py(tokens::SPACE_3XL).child(content));
-    ui::shell(
-        sidebar(settings, &s.update, p),
-        header(settings, p),
-        page,
-        p,
-    )
+        .child(column);
+    col()
+        .key("settings")
+        .w_full()
+        .h_full()
+        .fill(ink.window)
+        .children([band(s, ink), page])
 }

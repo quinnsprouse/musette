@@ -32,7 +32,7 @@ fn a_plain_launch_puts_the_panel_up_and_a_measurement_run_does_not() {
 #[test]
 fn every_other_argument_starts_as_spur_does() {
     for spur in [
-        &["--scene", "settings/general"][..],
+        &["--scene", "settings/zones"][..],
         &["--playground", "Overlay/Workout"],
         &["--list-scenes"],
         &["--replay"],

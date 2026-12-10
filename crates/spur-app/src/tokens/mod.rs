@@ -12,6 +12,7 @@ mod kit;
 mod overlay;
 mod palette;
 mod scale;
+mod settings;
 mod surfaces;
 mod typography;
 
@@ -21,4 +22,5 @@ pub use kit::kit;
 pub use overlay::*;
 pub use palette::{Contrast, Palette, Scheme};
 pub use scale::*;
+pub use settings::*;
 pub use typography::*;

@@ -1,10 +1,11 @@
-use crate::support::{Folder, choose, launch, settle};
-use spur::app::ride::SPOTS;
+use super::show;
+use crate::support::{Folder, click, launch, settle};
+use spur::app::ride::{SPOTS, Status};
 use spur::app::{
     FTP, HEART_TAG, MAX_HR, NUDGE, OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Switch,
     ride_settings, set_position,
 };
-use spur::screens::settings::Section;
+use spur::screens::settings::Tab;
 use spur::tokens::WINDOW;
 use spur_core::ride::{Config, PowerShown};
 use spur_core::zone::Ftp;
@@ -55,18 +56,37 @@ fn the_ride_settings_come_from_the_preferences_and_keep_the_unmeasured_defaults(
 fn overlay_choices_apply_at_once_and_survive_a_relaunch() {
     let folder = Folder::new("overlay-choices");
     let mut rt = launch(folder.storage(), WINDOW);
-    rt.update(|s, _| s.screens.settings.section = Section::Overlay);
-    settle(&mut rt);
-    choose(&mut rt, "position", &Position::ALL, Position::TopLeft);
-    choose(&mut rt, "nudge", &Switch::ALL, Switch::Off);
-    choose(&mut rt, "power-shown", &Power::ALL, Power::ThreeSecond);
+    show(&mut rt, Tab::Overlay);
+    click(&mut rt, "position-0");
+    click(&mut rt, "nudge");
+    click(&mut rt, "smooth-power");
     assert_eq!(rt.state.preferences.get(POSITION), Position::TopLeft);
+    assert_eq!(rt.state.preferences.get(POWER_SHOWN), Power::ThreeSecond);
     drop(rt);
     let rt = launch(folder.storage(), WINDOW);
     let settings = ride_settings(&rt.state.preferences);
     assert_eq!(settings.spot, Position::TopLeft.spot());
     assert!(!settings.config.nudge);
     assert_eq!(settings.config.power_shown, PowerShown::ThreeSecond);
+}
+
+// why: Settings shows whether Zwift is there from what the overlay last told the window, and waits for Zwift until it has been told.
+#[test]
+fn the_overlay_tab_says_what_the_overlay_told_the_window() {
+    let mut rt = launch(Folder::new("zwift-status").storage(), WINDOW);
+    show(&mut rt, Tab::Overlay);
+    let shown =
+        |rt: &rune::Runtime<crate::support::State>| format!("{:?}", rt.accessibility_json());
+    assert!(shown(&rt).contains("Waiting for Zwift. The overlay starts when Zwift does."));
+    rt.update(|s, _| {
+        s.zwift = Status {
+            connected: true,
+            title: "Zwift is connected".to_owned(),
+            detail: "Sweet Spot Builder, block 2 of 9".to_owned(),
+        };
+    });
+    settle(&mut rt);
+    assert!(shown(&rt).contains("Zwift is connected. Sweet Spot Builder, block 2 of 9"));
 }
 
 // why: the menu's Position rows and Settings' picker share `set_position`, so a spot chosen from the menu is saved too and the two always agree.

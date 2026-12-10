@@ -4,7 +4,7 @@ use rune::motion_gate::Run;
 use rune::motion_gate::check::paint::{C_BORDER, C_FILL, C_OUTLINE, C_TEXT, Paint};
 use rune::{Color, Env, Runtime};
 use spur::app::{APPEARANCE, Appearance, Storage};
-use spur::tokens::{Contrast, Palette, Scheme, WINDOW};
+use spur::tokens::{Contrast, PLAYGROUND_WINDOW, Palette, Scheme, WINDOW};
 use spur::ui::GRAPHIC as GRAPHIC_ROLE;
 use std::collections::BTreeSet;
 
@@ -199,8 +199,8 @@ fn walk(rt: Runtime<State>, scope: &str, p: Palette) -> BTreeSet<String> {
         run.rt.pointer_down(x, y);
         run.step_n(2);
         found.extend(check(&run, scope, p).1);
-        run.rt.pointer_move(x, -WINDOW.1);
-        run.rt.pointer_up(x, -WINDOW.1);
+        run.rt.pointer_move(x, -PLAYGROUND_WINDOW.1);
+        run.rt.pointer_up(x, -PLAYGROUND_WINDOW.1);
         run.rt.pointer_leave();
         run.step_n(2);
     }
@@ -223,7 +223,7 @@ fn story(name: &str, look: &Look) -> Runtime<State> {
     };
     let increased = look.contrast == Contrast::Increased;
     let storage = Storage::memory();
-    let mut rt = spur::app(storage).headless_runtime(WINDOW, Env::new(look.dark, 1.0));
+    let mut rt = spur::app(storage).headless_runtime(PLAYGROUND_WINDOW, Env::new(look.dark, 1.0));
     rt.update(move |s, _| {
         s.preferences.set(APPEARANCE, appearance);
         s.increase_contrast = increased;

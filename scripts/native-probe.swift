@@ -6,13 +6,12 @@ import ApplicationServices
 
 // The keys (Rune `.key()`, read as AXIdentifier) and menu titles the probe depends on. A new screen edits them here.
 enum ProbeKeys {
-    static let scene = "settings/general"
-    static let section = "section-1" // a row of the sidebar's sections: clicking it must show that section
-    static let leaves = "appearance" // a control only the first section holds: it must go when another is shown
+    static let scene = "settings/zones"
+    static let section = "tab-1" // the second tab: clicking it must show that tab
+    static let leaves = "follow-zwift" // a control only the first tab holds: it must go when the other is shown
     static let titleBand = "title-band" // a `.window_drag()` band: a press on its blank drags the window
-    static let header = "header" // its widest blank must be its `.window_drag()` spacer
-    static let still = "sidebar" // holds no drag region: a press on its widest blank must not drag
-    static let all = [section, leaves, titleBand, header, still]
+    static let still = "page" // holds no drag region: a press on its widest blank must not drag
+    static let all = [section, leaves, titleBand, still]
     // The menu bar built from the app's actions: each menu's title ("" for the app menu) and the items it must hold. Settings lists no action, so none is asked for.
     static let menus: [(String, [String])] = []
 }
@@ -178,7 +177,7 @@ if let observer {
     CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(observer), .defaultMode)
 }
 
-print("\n== keyboard focus and the sidebar's sections ==")
+print("\n== keyboard focus and the tabs ==")
 func focused() -> String? {
     attr(app, kAXFocusedUIElementAttribute).flatMap { identifier($0 as! AXUIElement) }
 }
@@ -200,10 +199,10 @@ if appIsFrontmost() {
     // why: a press soon after this click would count as a double-click, and AppKit zooms the window on a double-click in a drag region.
     pump(NSEvent.doubleClickInterval + 0.2)
 } else {
-    skip("clicking a section")
+    skip("clicking a tab")
 }
 
-print("\n== window drag from the sidebar and header blanks ==")
+print("\n== window drag from the title band, and none from the page ==")
 func drag(from start: CGPoint, by delta: CGPoint) -> CGPoint {
     let before = point(window) ?? .zero
     mouse(.mouseMoved, start); pump(0.1)
@@ -217,9 +216,8 @@ func drag(from start: CGPoint, by delta: CGPoint) -> CGPoint {
     return CGPoint(x: after.x - before.x, y: after.y - before.y)
 }
 for (name, id, delta, drags) in [
-    ("sidebar title band", ProbeKeys.titleBand, CGPoint(x: 40, y: 20), true),
-    ("header blank", ProbeKeys.header, CGPoint(x: -40, y: -20), true),
-    ("unmarked sidebar blank", ProbeKeys.still, CGPoint(x: 30, y: 10), false),
+    ("title band", ProbeKeys.titleBand, CGPoint(x: 40, y: 20), true),
+    ("page blank", ProbeKeys.still, CGPoint(x: 30, y: 10), false),
 ] {
     guard appIsFrontmost() else { skip(name); continue }
     let start = blankPoint(id), at = relative(start)

@@ -1,8 +1,6 @@
 mod install;
-mod metrics;
 mod scenes;
 pub mod service;
-mod view;
 use crate::{jobs::Jobs, log};
 pub use install::Step;
 use rune::{Tx, Waker};
@@ -13,7 +11,6 @@ use std::{
     sync::Arc,
     time::{Duration, SystemTime},
 };
-pub use view::{dialog, sidebar};
 
 const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -92,7 +89,7 @@ pub struct State {
     pub available: Option<Release>,
     pub open: bool,
     source: Option<Arc<dyn Transport>>,
-    // why: each check carries whether the person asked for it, so only an answer they are waiting for changes what the dialog says.
+    // why: each check carries whether the person asked for it, so only an answer they are waiting for changes what the card in Settings says.
     reads: Jobs<Result<Release, Failure>, bool>,
     opens: Jobs<Result<(), Failure>>,
     installs: Jobs<Result<(), Failure>>,
@@ -131,7 +128,7 @@ impl State {
         let Some(source) = self.source.clone() else {
             return;
         };
-        // why: an install in flight owns what the dialog says until it ends.
+        // why: an install in flight owns what the card says until it ends.
         if self.installs.is_busy() {
             return;
         }
@@ -234,7 +231,7 @@ impl State {
             }
             Err(error) => {
                 log::event("update", format_args!("check failed: {error:?}"));
-                // why: a check nobody asked for needs nothing from the person when it fails, and must not replace what an open dialog shows.
+                // why: a check nobody asked for needs nothing from the person when it fails, and must not replace what an open card shows.
                 if requested {
                     self.load = Load::Failed(error);
                 }

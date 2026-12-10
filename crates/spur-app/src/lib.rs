@@ -15,7 +15,7 @@ pub mod ui;
 use app::{State, Storage};
 #[cfg(feature = "dev")]
 pub use dev::{bench_app, bench_spec, story_names};
-use rune::{App, AppSpec, Chrome};
+use rune::{App, AppSpec, Chrome, ColorScheme};
 
 // why: the shipped app has no scenes, stories or bench: a rider starts it one way, and `dev` (crates/spur-app/Cargo.toml) holds the rest.
 #[cfg(not(feature = "dev"))]
@@ -29,6 +29,14 @@ mod dev {
 
     pub fn playground(app: App<State>) -> App<State> {
         app
+    }
+
+    // why: the window is as wide as its board and grows only downward. A development build's window is left free, because its Playground is drawn for a wide one.
+    pub fn sized(app: App<State>) -> App<State> {
+        app.window_options(rune::WindowOptions {
+            max_size: Some(crate::tokens::MAX_WINDOW),
+            ..rune::WindowOptions::default()
+        })
     }
 }
 
@@ -46,12 +54,14 @@ pub fn spec() -> AppSpec<State> {
 }
 
 pub fn app(storage: Storage) -> App<State> {
+    // why: the window is dark whatever the Mac's appearance, so AppKit draws its lights, menus and caret for a dark window too.
     let app = App::new(spec())
         .init(move || State::new(storage))
+        .color_scheme(ColorScheme::Dark)
         .chrome(Chrome {
             full_size_content: true,
-            traffic_lights: Some(ui::TRAFFIC_LIGHTS),
+            traffic_lights: Some(screens::settings::TRAFFIC_LIGHTS),
             drag_regions: true,
         });
-    app::menu_items().fold(dev::playground(app), App::menu_item)
+    app::menu_items().fold(dev::playground(dev::sized(app)), App::menu_item)
 }
