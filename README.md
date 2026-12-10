@@ -10,7 +10,7 @@ It needs:
 
 ## Status
 
-Musette is unfinished. It has run only on scripted rides and in tests. Nothing live has been tried: no Bluetooth run, no ride with Zwift. The rules for reading Zwift's log are unverified until the first real ride.
+Musette is an early release. On its first ride, with Zwift 1.126, it read heart rate, power and cadence over Bluetooth and saw the workout start in Zwift's log. Following a whole workout block by block has not been checked on a real ride yet, and neither have the log lines for a skipped block or a finished workout.
 
 ## Install
 
@@ -31,7 +31,7 @@ cargo run -- --replay demo
 
 `cargo run -- --replay demo` plays a scripted ride through the overlay, on the real clock. `cargo run` alone starts a live launch, which waits for Zwift. Bluetooth starts only inside the signed app that `cargo xtask bundle` makes. That app is built without the developer's modes: it reads no flag, so `--replay` and `--bench` work only from `cargo run`.
 
-The window has two screens. Workouts, the home screen, lists the workout files. The overlay follows the workout you start in Zwift when one of those files has its name, and you can choose a different one there. Settings holds FTP, heart-rate zones, and the overlay's options. Launch Musette again to open the window.
+The window has two screens. Workouts, the home screen, lists your own workout files. The overlay follows the workout you start in Zwift, whether it is one of those files or one of the workouts Zwift ships, and you can choose a different one there. A few of Zwift's workouts have blocks Musette does not read yet; for those it shows your numbers without the plan. Settings holds FTP, heart-rate zones, and the overlay's options. Launch Musette again to open the window.
 
 ## Shortcuts
 

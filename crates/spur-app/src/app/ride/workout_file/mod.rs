@@ -19,7 +19,8 @@ pub const MAX_ELEMENT_NAME_CHARS: usize = 40;
 
 const ROOT: &str = "workout_file";
 const BLOCK_LIST: &str = "workout";
-const CYCLING: &str = "bike";
+// why: custom workouts say "bike"; the workouts packed with Zwift 1.126 say either, 54 of its 1,866 cycling ones "ride".
+const CYCLING: [&str; 2] = ["bike", "ride"];
 const BY_TIME: &str = "time";
 const BY_DISTANCE: &str = "distance";
 
@@ -118,7 +119,7 @@ pub struct WorkoutFile {
     pub ftp_override: Option<Arc<str>>,
 }
 
-pub fn decode(text: &str) -> Result<WorkoutFile, ReadError> {
+fn parse(text: &str) -> Result<Document<'_>, ReadError> {
     if text.len() > MAX_TEXT_BYTES {
         return Err(ReadError::TooBig);
     }
@@ -129,22 +130,42 @@ pub fn decode(text: &str) -> Result<WorkoutFile, ReadError> {
         nodes_limit: MAX_XML_NODES,
         ..ParsingOptions::default()
     };
-    let document = match Document::parse_with_options(text, options) {
-        Ok(document) => document,
-        Err(roxmltree::Error::NodesLimitReached) => return Err(ReadError::TooBig),
-        Err(_) => return Err(ReadError::NotXml),
-    };
-    let root = document.root_element();
+    match Document::parse_with_options(text, options) {
+        Ok(document) => Ok(document),
+        Err(roxmltree::Error::NodesLimitReached) => Err(ReadError::TooBig),
+        Err(_) => Err(ReadError::NotXml),
+    }
+}
+
+// why: the name of a cycling workout file, before any of its blocks is read.
+fn named(root: Node<'_, '_>) -> Result<Arc<str>, ReadError> {
     if !root.tag_name().name().eq_ignore_ascii_case(ROOT) {
         return Err(ReadError::NotAWorkout);
     }
-    if field(root, "sportType").is_some_and(|sport| !sport.eq_ignore_ascii_case(CYCLING)) {
+    let cycling = |sport: &str| CYCLING.iter().any(|name| sport.eq_ignore_ascii_case(name));
+    if field(root, "sportType").is_some_and(|sport| !cycling(sport)) {
         return Err(ReadError::NotCycling);
     }
     let name: Arc<str> = Arc::from(field(root, "name").unwrap_or_default());
     if name.chars().count() > MAX_WORKOUT_NAME_CHARS {
         return Err(ReadError::FieldTooLong(Field::Name));
     }
+    Ok(name)
+}
+
+// why: what a cycling workout file calls itself and the number Zwift's log gives it, for a file whose blocks `decode` refuses. One of Zwift's own workouts can then still be told from the rest and shown by name.
+pub fn label(text: &str) -> Option<(Arc<str>, Option<Arc<str>>)> {
+    let document = parse(text).ok()?;
+    let root = document.root_element();
+    let name = named(root).ok()?;
+    let id = bounded(root, "legacyIdHash", MAX_ID_CHARS, Field::Id).ok()?;
+    Some((name, id))
+}
+
+pub fn decode(text: &str) -> Result<WorkoutFile, ReadError> {
+    let document = parse(text)?;
+    let root = document.root_element();
+    let name = named(root)?;
     Ok(WorkoutFile {
         author: bounded(root, "author", MAX_AUTHOR_CHARS, Field::Author)?,
         description: bounded(

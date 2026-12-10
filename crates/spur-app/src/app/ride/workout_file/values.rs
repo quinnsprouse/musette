@@ -8,8 +8,8 @@ pub const MAX_CADENCE_RPM: u32 = 200;
 pub const MIN_BLOCK_MS: u64 = 1_000;
 pub(super) const MS_PER_SECOND: u64 = 1_000;
 
-// why: names in Zwift's program, seen in no real file. Each may change the block's timing or target, so a block carrying one is refused rather than guessed.
-const UNSUPPORTED: [&str; 10] = [
+// why: each may change the block's timing or target, so a block carrying one is refused rather than guessed. All but `units` appear in the workouts packed with Zwift 1.126. `pace` is not here: it names a running pace, sits on thousands of cycling blocks in those files, and changes nothing about them.
+const UNSUPPORTED: [&str; 9] = [
     "OverUnder",
     "Zone",
     "PowerOnZone",
@@ -18,7 +18,6 @@ const UNSUPPORTED: [&str; 10] = [
     "PowerOnHigh",
     "PowerOffLow",
     "PowerOffHigh",
-    "pace",
     "units",
 ];
 

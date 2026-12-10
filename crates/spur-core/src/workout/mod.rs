@@ -146,6 +146,8 @@ pub enum NumbersOnlyReason {
     RouteBased,
     // why: Zwift named a workout that none of the workouts Musette can read is called.
     NotFound,
+    // why: one of Zwift's own workouts with a block Musette does not read yet.
+    Unsupported,
 }
 
 // why: the decoder refuses distance and route workouts by name, and a workout Zwift names may not be found; core only carries why, so the ride can show numbers with a reason.

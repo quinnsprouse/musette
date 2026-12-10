@@ -1,7 +1,8 @@
 use super::{ACCOUNT, ROOT, open, put, steady, workout};
-use crate::support::{Folder, runtime, settle};
+use crate::ride::builtin::{archive, home, workout as shipped};
+use crate::support::{Folder, launch, runtime, settle};
 use spur::app::ride::Finder;
-use spur::screens::workouts::names;
+use spur::screens::workouts::{Source, names};
 use spur::tokens::WINDOW;
 use spur_core::workout::{NumbersOnlyReason, Plan};
 use std::sync::Arc;
@@ -52,4 +53,24 @@ fn with_nothing_chosen_the_pane_says_the_overlay_follows_zwift() {
     ] {
         assert!(tree.contains(words), "no {words:?} in {tree}");
     }
+}
+
+// why: most riders have no workout files of their own, so the workouts Zwift ships must be read whether or not the folder is there.
+#[test]
+fn a_live_launch_reads_the_workouts_zwift_ships_even_with_no_folder_of_the_riders() {
+    let packed = archive(&[("Workouts/Made Up/one.xml", &shipped("Shipped", "77"))]);
+    let (folder, places) = home("workouts-shipped", &packed);
+    let storage = folder
+        .storage()
+        .with_workouts(folder.file("no such folder"))
+        .with_builtin(places);
+    let rt = launch(storage, WINDOW);
+    let workouts = &rt.state.screens.workouts;
+    assert!(matches!(workouts.source(), Source::Failed(_)));
+    let found = workouts.own().find_id("77");
+    assert!(
+        matches!(&found, Some(Plan::Timed(workout)) if &**workout.name() == "Shipped"),
+        "{found:?}"
+    );
+    assert_eq!(workouts.own().find("shipped"), found);
 }

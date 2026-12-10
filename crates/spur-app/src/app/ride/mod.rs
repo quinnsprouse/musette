@@ -1,4 +1,5 @@
 pub mod bench;
+pub mod builtin;
 mod carry;
 mod controls;
 mod face;
@@ -39,7 +40,7 @@ pub use journal::{
     entry_for, file_name, line, showing,
 };
 pub use landing::{LANDING_NAME, Landing, Mover, attach};
-pub use launch::{BENCH_FLAG, Launch, REPLAY_FLAG, launch, workouts_folder};
+pub use launch::{BENCH_FLAG, Launch, REPLAY_FLAG, builtin_places, launch, workouts_folder};
 pub use library::{Finder, Library, MAX_SOURCES, Names, name_key};
 pub use live::{SensorsLink, scan, start_sensors, zwift_changed};
 pub use log::{

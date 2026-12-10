@@ -1,3 +1,5 @@
+mod numbered;
+
 use crate::support::Folder;
 use rune::Tx;
 use spur::app::ride::{
@@ -236,7 +238,7 @@ fn a_choice_made_by_hand_after_the_name_wins_until_zwift_names_another() {
 }
 
 #[test]
-fn an_earlier_choice_gives_way_to_a_name_that_is_found_and_stays_when_it_is_not() {
+fn an_earlier_choice_gives_way_to_the_workout_zwift_names_found_or_not() {
     let folder = Folder::new("ride-follow-earlier");
     let from_s = ago(40);
     folder.write("Log.txt", &log(from_s, &[]));
@@ -256,7 +258,17 @@ fn an_earlier_choice_gives_way_to_a_name_that_is_found_and_stays_when_it_is_not(
     let unknown = "WorkoutDatabase::SetActiveWorkout(Nothing has this name)";
     append(&folder, from_s.saturating_add(20), unknown);
     overlay.read_log(&mut tx);
-    assert_eq!(overlay.ride().plan(), &saved);
+    let unfound = Plan::NumbersOnly {
+        name: Arc::from("Nothing has this name"),
+        reason: NumbersOnlyReason::NotFound,
+    };
+    assert_eq!(
+        overlay.ride().plan(),
+        &unfound,
+        "a choice made for an earlier ride is not followed for another workout"
+    );
+    overlay.choose(saved.clone(), Picked::Now, &mut tx);
+    assert_eq!(overlay.ride().plan(), &saved, "one made now is");
 }
 
 #[test]

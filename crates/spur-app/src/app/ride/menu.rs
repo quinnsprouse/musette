@@ -187,6 +187,9 @@ pub fn status(input: &MenuInput<'_>) -> (String, String) {
                 NumbersOnlyReason::DistanceBlock => "Numbers only: it has distance blocks",
                 NumbersOnlyReason::RouteBased => "Numbers only: it follows a route",
                 NumbersOnlyReason::NotFound => "Numbers only: Musette can't find it",
+                NumbersOnlyReason::Unsupported => {
+                    "Numbers only: Musette can't read this workout yet"
+                }
             };
             (name.to_string(), text(why))
         }

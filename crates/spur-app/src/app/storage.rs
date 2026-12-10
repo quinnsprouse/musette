@@ -1,3 +1,4 @@
+use super::ride::builtin::Places;
 use rune::prefs::Prefs;
 use std::path::{Path, PathBuf};
 
@@ -5,11 +6,12 @@ const PREFERENCES: &str = "prefs.json";
 // why: where Zwift keeps custom workouts, one folder per account number, with downloaded ones beside them; under the home folder.
 pub const ZWIFT_WORKOUTS: &str = "Documents/Zwift/Workouts";
 
-// why: `workouts` is Zwift's folder, set only on a live launch (`ride::workouts_folder`), so tests, scenes and checks never read the person's Documents.
+// why: `workouts` is Zwift's folder and `builtin` where Zwift keeps the workouts it ships, each set only on a live launch (`ride::workouts_folder`, `ride::builtin_places`), so tests, scenes and checks never read the person's own files.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Storage {
     directory: Option<PathBuf>,
     workouts: Option<PathBuf>,
+    builtin: Option<Places>,
 }
 
 impl Storage {
@@ -22,6 +24,7 @@ impl Storage {
         Storage {
             directory,
             workouts: None,
+            builtin: None,
         }
     }
 
@@ -29,6 +32,7 @@ impl Storage {
         Storage {
             directory: None,
             workouts: None,
+            builtin: None,
         }
     }
 
@@ -36,6 +40,7 @@ impl Storage {
         Storage {
             directory: Some(directory.into()),
             workouts: None,
+            builtin: None,
         }
     }
 
@@ -61,6 +66,17 @@ impl Storage {
 
     pub fn workouts(&self) -> Option<&Path> {
         self.workouts.as_deref()
+    }
+
+    pub fn with_builtin(self, places: Places) -> Storage {
+        Storage {
+            builtin: Some(places),
+            ..self
+        }
+    }
+
+    pub fn builtin(&self) -> Option<&Places> {
+        self.builtin.as_ref()
     }
 }
 

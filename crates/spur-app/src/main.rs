@@ -134,6 +134,19 @@ fn overlay(
     (Some(link), Some(sources))
 }
 
+// why: a live launch lists the rider's Zwift workouts folder and reads the workouts Zwift ships, both found from the home folder at run time.
+fn with_zwift(storage: Storage, launch: Launch<'_>) -> Storage {
+    let home = std::env::home_dir();
+    let storage = match ride::workouts_folder(launch, home.as_deref()) {
+        Some(folder) => storage.with_workouts(folder),
+        None => storage,
+    };
+    match ride::builtin_places(launch, home.as_deref()) {
+        Some(places) => storage.with_builtin(places),
+        None => storage,
+    }
+}
+
 fn main() {
     if asked::listed() {
         return;
@@ -145,12 +158,7 @@ fn main() {
         return;
     }
     rune::prewarm_gpu();
-    let storage = Storage::open(spur::IDENTIFIER);
-    // why: a live launch lists Zwift's own workouts folder, found from the home folder at run time.
-    let storage = match ride::workouts_folder(launch, std::env::home_dir().as_deref()) {
-        Some(folder) => storage.with_workouts(folder),
-        None => storage,
-    };
+    let storage = with_zwift(Storage::open(spur::IDENTIFIER), launch);
     let mut app = spur::app(storage.clone());
     let (link, _sources) = overlay(&mut app, launch, &storage);
     let shell = link.is_some();

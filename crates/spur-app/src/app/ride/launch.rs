@@ -1,3 +1,4 @@
+use super::builtin::{Places, places};
 use super::replay::{Script, script};
 use crate::app::zwift_workouts;
 use std::path::{Path, PathBuf};
@@ -46,6 +47,14 @@ pub fn launch(args: &[String], measuring: bool) -> Launch<'_> {
 pub fn workouts_folder(launch: Launch<'_>, home: Option<&Path>) -> Option<PathBuf> {
     match launch {
         Launch::Live => home.map(zwift_workouts),
+        Launch::Spur | Launch::Replay(_) | Launch::UnknownReplay(_) | Launch::Bench => None,
+    }
+}
+
+// why: the same rule for the workouts Zwift ships: only a live launch reads the person's Zwift install.
+pub fn builtin_places(launch: Launch<'_>, home: Option<&Path>) -> Option<Places> {
+    match launch {
+        Launch::Live => home.map(places),
         Launch::Spur | Launch::Replay(_) | Launch::UnknownReplay(_) | Launch::Bench => None,
     }
 }

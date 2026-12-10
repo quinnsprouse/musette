@@ -1,14 +1,20 @@
 mod folder;
+mod shipped;
 
 pub use folder::{DOWNLOADED, EXTENSION, MAX_FILE_BYTES, MAX_FILES, MAX_FOLDERS};
+pub use shipped::{MAX_ARCHIVE_BYTES, MAX_PATCHED_BYTES, MAX_PATCHED_FILES, load_shipped};
 
 use super::{CHOSEN, Entry, FolderError, Source, State, list, row_key, source};
 use crate::{
-    app::{self, ride},
+    app::{
+        self,
+        ride::{self, Finder, builtin},
+    },
     jobs::Lost,
     log, ui,
 };
 use rune::Tx;
+use spur_core::workout::Plan;
 use std::sync::Arc;
 
 pub(super) struct Background(());
@@ -18,8 +24,13 @@ pub fn poll(s: &mut State, tx: &mut Tx) -> bool {
         return false;
     };
     let source = match loaded {
-        Ok(Ok(entries)) => Source::Ready(Arc::from(entries)),
-        Ok(Err(error)) => Source::Failed(error),
+        Ok((listed, own)) => {
+            s.own = Arc::new(own);
+            match listed {
+                Ok(entries) => Source::Ready(Arc::from(entries)),
+                Err(error) => Source::Failed(error),
+            }
+        }
         Err(Lost) => {
             log::event("workouts", "the folder read ended without an answer");
             Source::Failed(FolderError::Unreadable)
@@ -34,19 +45,42 @@ pub fn poll(s: &mut State, tx: &mut Tx) -> bool {
 // why: the name this screen offers its workouts to the overlay under.
 pub const FOLDER: &str = "zwift-folder";
 
-// why: the one place the list changes. The overlay is told when the remembered workout's plan differs from what it has, which is how a launch hands it the saved choice, and then given the list to find the workout Zwift names in. The choice goes first, so a name nothing matches finds it already there.
+// why: everything the overlay can find a workout in. By name the rider's own files are asked first, then the workouts Zwift ships; only Zwift's answer to the number its log prints.
+struct Shelves {
+    folder: ride::Names,
+    own: Arc<builtin::Builtin>,
+}
+
+impl Finder for Shelves {
+    fn find(&self, name: &str) -> Option<Plan> {
+        self.folder.find(name).or_else(|| self.own.find(name))
+    }
+
+    fn find_id(&self, id: &str) -> Option<Plan> {
+        self.own.find_id(id)
+    }
+}
+
+// why: the one place the list changes. The overlay is told when the remembered workout's plan differs from what it has, which is how a launch hands it the saved choice, and then given the workouts to find the one Zwift starts in. The choice goes first, so a workout nothing matches finds it already there. A folder that could not be read still leaves Zwift's own workouts to offer.
 pub(super) fn publish(s: &mut State, source: Source) {
     s.source = source;
-    if matches!(s.source, Source::Ready(_)) {
-        send(s, ride::Picked::Earlier);
-        offer(s);
+    match s.source {
+        Source::Ready(_) => {
+            send(s, ride::Picked::Earlier);
+            offer(s);
+        }
+        Source::Failed(_) => offer(s),
+        Source::Loading => {}
     }
 }
 
 fn offer(s: &State) {
     if let Some(overlay) = &s.overlay {
-        let names = source::names(s.entries());
-        ride::offer_workouts(overlay, FOLDER, Arc::new(names));
+        let shelves = Shelves {
+            folder: source::names(s.entries()),
+            own: Arc::clone(&s.own),
+        };
+        ride::offer_workouts(overlay, FOLDER, Arc::new(shelves));
     }
 }
 
@@ -77,8 +111,11 @@ pub fn reload(s: &mut State) {
         return;
     };
     publish(s, Source::Loading);
+    let own_places = s.own_places.clone();
     s.loads.start((), move |cancel| {
-        folder::read(&root, cancel, &Background(()))
+        let own = own_places.as_ref().map(load_shipped).unwrap_or_default();
+        let listed = folder::read(&root, cancel, &Background(()))?;
+        Some((listed, own))
     });
 }
 

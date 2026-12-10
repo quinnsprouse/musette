@@ -137,3 +137,18 @@ fn a_missing_name_is_empty_and_a_missing_sport_is_cycling() {
     assert_eq!(file.as_ref().map(|file| file.name.as_ref()), Some(""));
     assert!(matches!(file.map(|file| file.plan), Some(Plan::Timed(_))));
 }
+
+// why: the workouts packed with Zwift 1.126 call some cycling workouts "ride" and put a running pace on cycling blocks; neither changes the block.
+#[test]
+fn zwifts_own_spelling_of_a_cycling_workout_is_read() {
+    let text = "<workout_file><name>Own</name><sportType>ride</sportType><workout>\
+        <SteadyState Duration=\"60\" Power=\"0.5\" pace=\"0\"/>\
+        <Warmup Duration=\"90\" PowerLow=\"0.4\" PowerHigh=\"0.7\" pace=\"2\"/>\
+        </workout></workout_file>";
+    let plain = text
+        .replace("ride", "bike")
+        .replace(" pace=\"0\"", "")
+        .replace(" pace=\"2\"", "");
+    assert_eq!(blocks_of(text).len(), 2);
+    assert_eq!(blocks_of(text), blocks_of(&plain));
+}

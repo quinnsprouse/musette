@@ -11,3 +11,4 @@ pub mod sensor;
 pub mod workout;
 pub mod zone;
 pub mod zwift_log;
+pub mod zwift_wad;

@@ -1,6 +1,7 @@
 mod bar;
 mod bar_fit;
 mod bench;
+pub mod builtin;
 mod carry;
 mod follow;
 mod hint;

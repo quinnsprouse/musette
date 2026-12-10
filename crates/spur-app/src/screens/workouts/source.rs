@@ -81,6 +81,7 @@ pub fn reason(reason: NumbersOnlyReason) -> &'static str {
         NumbersOnlyReason::DistanceBlock => "It has a block measured in distance",
         NumbersOnlyReason::RouteBased => "It follows a route",
         NumbersOnlyReason::NotFound => "Musette can't find it",
+        NumbersOnlyReason::Unsupported => "It has a block Musette can't read yet",
     }
 }
 

@@ -12,12 +12,19 @@ mod words;
 pub use detail::BLOCKS;
 pub use list::TABLE;
 pub use service::{
-    DOWNLOADED, EXTENSION, FOLDER, MAX_FILE_BYTES, MAX_FILES, MAX_FOLDERS, choose, clear, reload,
+    DOWNLOADED, EXTENSION, FOLDER, MAX_ARCHIVE_BYTES, MAX_FILE_BYTES, MAX_FILES, MAX_FOLDERS,
+    MAX_PATCHED_BYTES, MAX_PATCHED_FILES, choose, clear, load_shipped, reload,
 };
 pub use source::{Entry, FolderError, Kind, Place, Source, names};
 
 use crate::{
-    app::{self, Action, Menu, Pref, Preferences, Route, Scene, Scope, Screen, Storage, ride},
+    app::{
+        self, Action, Menu, Pref, Preferences, Route, Scene, Scope, Screen, Storage,
+        ride::{
+            self,
+            builtin::{Builtin, Places},
+        },
+    },
     jobs::Jobs,
     tokens::Palette,
 };
@@ -33,7 +40,8 @@ pub fn row_key(index: usize) -> String {
     format!("{ROW_PREFIX}{index}")
 }
 
-type Loaded = Result<Vec<Entry>, FolderError>;
+// why: what one read brings back: the rider's folder, and the workouts Zwift ships.
+type Loaded = (Result<Vec<Entry>, FolderError>, Builtin);
 
 // why: `source` changes only in service::publish. `chosen` is the remembered choice, which may name a file the folder no longer holds; `sent` is the last chosen plan the overlay was given, so a reload that finds the same file sends nothing.
 pub struct State {
@@ -41,6 +49,8 @@ pub struct State {
     chosen: Option<Arc<str>>,
     collapsed: bool,
     folder: Option<PathBuf>,
+    own_places: Option<Places>,
+    own: Arc<Builtin>,
     overlay: Option<ride::Handle>,
     sent: Plan,
     loads: Jobs<Loaded>,
@@ -53,6 +63,8 @@ impl State {
             chosen: chosen.map(Arc::from),
             collapsed: false,
             folder: storage.workouts().map(PathBuf::from),
+            own_places: storage.builtin().cloned(),
+            own: Arc::default(),
             overlay: None,
             sent: Plan::None,
             loads: Jobs::new(waker.clone()),
@@ -61,6 +73,11 @@ impl State {
 
     pub fn source(&self) -> &Source {
         &self.source
+    }
+
+    // why: the workouts Zwift ships, as the last read found them; none until a live launch has read them.
+    pub fn own(&self) -> &Builtin {
+        &self.own
     }
 
     pub fn entries(&self) -> &[Entry] {
@@ -141,6 +158,7 @@ impl Screen for State {
 
     fn live(&mut self, storage: &Storage, overlay: &ride::Handle) {
         self.folder = storage.workouts().map(PathBuf::from);
+        self.own_places = storage.builtin().cloned();
         self.overlay = Some(overlay.clone());
         reload(self);
     }

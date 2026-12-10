@@ -3,9 +3,14 @@ use spur_core::workout::Plan;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-// why: the seam between the ride and wherever workouts come from: find one by the name Zwift logged. A source offers itself through `ride::offer_workouts` under a name of its own, and the ride asks each one without knowing what is behind it.
+// why: the seam between the ride and wherever workouts come from: find one by the name Zwift logged, or by the number it logs when the workout starts. A source offers itself through `ride::offer_workouts` under a name of its own, and the ride asks each one without knowing what is behind it.
 pub trait Finder: Send + Sync {
     fn find(&self, name: &str) -> Option<Plan>;
+
+    // why: only Zwift's own workouts carry the number its log prints, so a source without numbers finds nothing by one.
+    fn find_id(&self, _id: &str) -> Option<Plan> {
+        None
+    }
 }
 
 // why: how many sources the overlay keeps. There is one today, Zwift's workouts folder; one offered past the limit is not kept.
@@ -70,5 +75,11 @@ impl Library {
         self.sources
             .iter()
             .find_map(|(_, finder)| finder.find(name))
+    }
+
+    pub fn find_id(&self, id: &str) -> Option<Plan> {
+        self.sources
+            .iter()
+            .find_map(|(_, finder)| finder.find_id(id))
     }
 }

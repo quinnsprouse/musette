@@ -1,13 +1,13 @@
 use super::Overlay;
 use crate::app::ride::journal::Entry;
-use crate::app::ride::library::{Finder, Library};
+use crate::app::ride::library::{Finder, Library, name_key};
 use crate::app::ride::log::{Note, Told};
 use rune::Tx;
 use spur_core::ride::Event;
 use spur_core::workout::{NumbersOnlyReason, Plan};
 use std::sync::Arc;
 
-// why: what Zwift's log said about the workout it started. The name is what the overlay finds the workout by; the hash and the file are kept beside it for the journal.
+// why: what Zwift's log said about the workout it started. The overlay finds the workout by the hash, the number on the start line, or by the name; the file is kept beside them for the journal.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Logged {
     pub name: Option<String>,
@@ -29,6 +29,8 @@ pub const WORKOUTS_WAIT_MS: u64 = 2_000;
 #[derive(Default)]
 pub(super) struct Follow {
     logged: Logged,
+    // why: the number on the last start line, dropped when Zwift names a different workout, so the number of the workout before is never asked for the one after.
+    started: Option<String>,
     library: Library,
     hand: Plan,
     // why: true while a choice the rider made by hand is newer than the name Zwift logged.
@@ -37,22 +39,29 @@ pub(super) struct Follow {
 }
 
 impl Follow {
-    // why: the workout Zwift names is the one running, so it leads when a readable workout has that name, until the rider chooses another by hand. A name nothing has leaves an earlier choice alone; with no choice either, the overlay shows numbers and says which workout it could not find.
+    // why: the workout Zwift starts is the one running, so it leads until the rider chooses another by hand. The number on the start line is asked first, because several of Zwift's own workouts share a name; then the name. A workout nothing has shows numbers and says which one could not be found, rather than following a choice made for some earlier ride.
     fn plan(&self) -> Plan {
         // why: a choice that led and is gone, as when its file was deleted and the list read again, leads no longer.
         let by_hand = self.overridden && self.hand != Plan::None;
-        let named = self.logged.name.as_deref().filter(|_| !by_hand);
-        let Some(name) = named else {
+        if by_hand {
+            return self.hand.clone();
+        }
+        let started = self.started.as_deref();
+        if let Some(found) = started.and_then(|id| self.library.find_id(id)) {
+            return found;
+        }
+        let Some(name) = self.logged.name.as_deref() else {
             return self.hand.clone();
         };
-        match self.library.find(name) {
-            Some(found) => found,
-            None if self.hand != Plan::None => self.hand.clone(),
-            None => Plan::NumbersOnly {
-                name: Arc::from(name),
-                reason: NumbersOnlyReason::NotFound,
-            },
-        }
+        let cannot_find = || Plan::NumbersOnly {
+            name: Arc::from(name),
+            reason: NumbersOnlyReason::NotFound,
+        };
+        self.library.find(name).unwrap_or_else(cannot_find)
+    }
+
+    fn knows_a_workout(&self) -> bool {
+        self.logged.name.is_some() || self.started.is_some()
     }
 
     pub(super) fn waits(&self) -> Option<u64> {
@@ -82,7 +91,7 @@ impl Overlay {
         self.follow.wait_until = None;
         let now = self.now();
         self.read_batch(now);
-        if self.follow.logged.name.is_some() {
+        if self.follow.knows_a_workout() {
             self.follow_plan(now);
         }
         self.refresh(now, tx)
@@ -111,12 +120,17 @@ impl Overlay {
     fn noted(&mut self, note: Note, now_ms: u64) {
         let (entry, stamp_s) = match note {
             Note::WorkoutName { name, stamp_s } => {
+                let held = self.follow.logged.name.as_deref();
+                if held.is_none_or(|held| name_key(held) != name_key(&name)) {
+                    self.follow.started = None;
+                }
                 self.follow.logged.name = Some(name.clone());
                 self.follow.overridden = false;
                 (Entry::WorkoutName { name, stamp_s }, stamp_s)
             }
             Note::WorkoutHash { hash, stamp_s } => {
                 self.follow.logged.hash = Some(hash.clone());
+                self.follow.started = Some(hash.clone());
                 (Entry::WorkoutHash { hash, stamp_s }, stamp_s)
             }
             Note::WorkoutFile { name, stamp_s } => {
@@ -124,9 +138,9 @@ impl Overlay {
                 (Entry::WorkoutFile { name, stamp_s }, stamp_s)
             }
         };
-        let named = matches!(entry, Entry::WorkoutName { .. });
+        let follows = matches!(entry, Entry::WorkoutName { .. } | Entry::WorkoutHash { .. });
         self.note(stamp_s.saturating_mul(1_000), &entry);
-        if named {
+        if follows {
             self.follow_plan(now_ms);
         }
     }
