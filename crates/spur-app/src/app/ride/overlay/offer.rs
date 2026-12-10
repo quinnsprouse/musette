@@ -6,20 +6,30 @@ use rune::Tx;
 use spur_core::Version;
 use spur_core::ride::{NumbersOnly, Phase};
 
-// why: the newer version the update checker found, and whether the rider has put its notice away. Later and Update both put it away, in memory only; the checker's next report of a version brings the notice back.
+// why: the newer version the update checker found, and what the rider has done about it. Later puts its notice away, in memory only, and the checker's next report of a version brings it back. Update turns the notice into a line that says the app is updating, until the app quits to open the new version.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Offer {
     #[default]
     Nothing,
     Showing(Version),
     PutAway(Version),
+    Installing(Version),
+}
+
+// why: what the pill says about a newer version: that it is ready, with Update and Later, or that the app is installing it, with nothing to press.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Notice {
+    Ready(Version),
+    Updating(Version),
 }
 
 impl Offer {
     fn version(self) -> Option<Version> {
         match self {
             Offer::Nothing => None,
-            Offer::Showing(version) | Offer::PutAway(version) => Some(version),
+            Offer::Showing(version) | Offer::PutAway(version) | Offer::Installing(version) => {
+                Some(version)
+            }
         }
     }
 }
@@ -45,10 +55,11 @@ impl Overlay {
         self.offer.version()
     }
 
-    // why: the version the pill itself offers now, with Update and Later; None during a workout, on a hidden pill, and once the rider has put the notice away.
-    pub fn notice(&self) -> Option<Version> {
+    // why: what the pill itself says of a newer version now; None during a workout, on a hidden pill, and once the rider has put the notice away.
+    pub fn notice(&self) -> Option<Notice> {
         let showing = match self.offer {
-            Offer::Showing(version) => Some(version),
+            Offer::Showing(version) => Some(Notice::Ready(version)),
+            Offer::Installing(version) => Some(Notice::Updating(version)),
             Offer::Nothing | Offer::PutAway(_) => None,
         };
         showing.filter(|_| !self.snapshot.hidden && idle(&self.snapshot.phase))
@@ -96,15 +107,28 @@ impl Overlay {
         }
     }
 
-    // why: Update, on the pill or in the menu: the app opens the download in the browser, as its dialog's Download does, and the notice has done its work. A story, a test and the bench have no window to ask, and there it only puts the notice away.
+    // why: Update, on the pill or in the menu: the app installs the version, as its dialog's Update does, and tells the overlay what became of it. A story, a test and the bench have no window to ask, and there it only puts the notice away.
     pub fn update_now(&mut self, tx: &mut Tx) -> bool {
         if self.offered().is_none() {
             return false;
         }
         if let Some(mover) = &self.mover {
-            controls::download_update(&mover.window);
+            controls::install_update(&mover.window);
+            return false;
         }
         let turned = self.put_away();
+        if turned {
+            tx.animated();
+        }
+        turned
+    }
+
+    // why: the app began installing the version: the notice, put away or not, says so until the app quits. A story's updating pill is made the same way.
+    pub fn update_began(&mut self, tx: &mut Tx) -> bool {
+        let Some(version) = self.offered() else {
+            return false;
+        };
+        let turned = self.set_offer(Offer::Installing(version));
         if turned {
             tx.animated();
         }

@@ -1,3 +1,6 @@
+pub mod install;
+pub mod tools;
+
 use std::{
     io::Read,
     process::{Command, Stdio},

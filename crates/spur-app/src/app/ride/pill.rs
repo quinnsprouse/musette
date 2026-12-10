@@ -21,12 +21,11 @@ pub use cells::{Cell, CellInk};
 pub use sheet::{Caption, Reading, Sheet, Tail, Trend, Words};
 
 use super::face::Face;
-use super::overlay::Overlay;
+use super::overlay::{Notice, Overlay};
 use super::panel::{Column, Row};
 use crate::tokens;
 use moves::Moves;
 use rune::{Cx, Drag, El, Tx, col, el, row};
-use spur_core::Version;
 
 // why: the content is laid out in a holder as wide as the panel and pinned to it, so it stays where the glass lives (its leading edge, middle or trailing edge) while the glass's edges spring around it; the holder rides the glass's left edge on the same spring in the opposite direction, so the two cancel. What leaves is held in place there and both are on screen together.
 fn holder(content: El, moves: &Moves, glass_left: f32, height: f32) -> El {
@@ -101,7 +100,7 @@ fn layers(radius: f32, ink: tokens::PillInk) -> [El; 2] {
 // why: the glass carries an opaque dark fill that only headless renders draw (on macOS the material replaces it), so white text reads in both. A press squeezes it, a drag carries it, and the finish swells it once.
 fn glass(
     face: &Face,
-    notice: Option<Version>,
+    notice: Option<Notice>,
     stance: &Stance,
     moves: &Moves,
     cx: &Cx<Overlay>,

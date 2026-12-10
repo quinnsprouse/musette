@@ -30,7 +30,7 @@ pub mod workout_file;
 
 pub use carry::{Carry, Settle, bounded, nearest};
 pub use controls::{
-    Targets, choose_source, chosen, download_update, move_pill, open_settings, press,
+    Targets, choose_source, chosen, install_update, move_pill, open_settings, press,
 };
 pub use face::{
     CONNECTED, DONE, Face, Lead, Mark, Number, PAUSED, RECONNECTING, Time, Tone, WAITING,
@@ -54,10 +54,10 @@ pub use menu::{
 };
 pub use motion::{Knob, Morph, Shape, Slow, Tuning, Turn};
 pub use motion_stories::{MOVING, Moving, Step, times};
-pub use offer_stories::{OFFERED, Offered, STORY_VERSION};
+pub use offer_stories::{OFFERED, Offered, STORY_VERSION, UPDATING};
 pub use overlay::{
     AskForWorkouts, CLICK_TO_CLOSE, CLICK_TO_OPEN, HintLine, LOG_POLL, Logged, MAX_ASKED,
-    MEASURE_RIDE, MenuItemLink, Overlay, WORKOUTS_WAIT_MS, poll,
+    MEASURE_RIDE, MenuItemLink, Notice, Overlay, WORKOUTS_WAIT_MS, poll,
 };
 pub use panel::{
     Column, DEFAULT_SPOT, Free, PANEL_NAME, Row, SPOTS, STAGE, Screen, Spot, configured, placement,
@@ -153,4 +153,12 @@ pub fn offer_workouts(handle: &Handle, origin: &'static str, finder: std::sync::
 // why: the seam for the update checker: the newer version it found, or none, each time a check answers. The pill offers it with Update and Later while no workout is running, and the menu keeps a row for it.
 pub fn offer_update(handle: &Handle, version: Option<spur_core::Version>) {
     handle.update_if(move |s, tx| s.offer_update(version, tx));
+}
+
+pub fn update_began(handle: &Handle) {
+    handle.update_if(|s, tx| s.update_began(tx));
+}
+
+pub fn update_handed_over(handle: &Handle) {
+    handle.update(|s, tx| s.later(tx));
 }

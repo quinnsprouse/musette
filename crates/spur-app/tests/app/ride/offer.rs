@@ -2,7 +2,7 @@ mod drawn;
 
 use super::playing;
 use spur::app::ride::{
-    Choice, Overlay, REPLAY_EPOCH_MS, STORY_VERSION, UPDATE_ROW, choice, fixture, script,
+    Choice, Notice, Overlay, REPLAY_EPOCH_MS, STORY_VERSION, UPDATE_ROW, choice, fixture, script,
 };
 use spur_platform::status_item::MenuEntry;
 
@@ -40,7 +40,11 @@ fn a_newer_version_is_offered_in_the_pill_while_no_workout_is_running() {
         let mut overlay = at(name, second);
         assert_eq!(overlay.notice(), None, "{name} at {second}: nothing yet");
         assert!(overlay.offer(Some(STORY_VERSION)), "{name} at {second}");
-        assert_eq!(overlay.notice(), Some(STORY_VERSION), "{name} at {second}");
+        assert_eq!(
+            overlay.notice(),
+            Some(Notice::Ready(STORY_VERSION)),
+            "{name} at {second}"
+        );
     }
 }
 
@@ -66,13 +70,25 @@ fn the_notice_steps_aside_when_a_workout_starts_and_returns_when_it_ends() {
     let mut overlay = playing("finish");
     overlay.tick(ms(1));
     overlay.offer(Some(STORY_VERSION));
-    assert_eq!(overlay.notice(), Some(STORY_VERSION), "before the start");
+    assert_eq!(
+        overlay.notice(),
+        Some(Notice::Ready(STORY_VERSION)),
+        "before the start"
+    );
     overlay.tick(ms(300));
     assert_eq!(overlay.notice(), None, "in the workout");
     overlay.tick(ms(600));
-    assert_eq!(overlay.notice(), Some(STORY_VERSION), "after the finish");
+    assert_eq!(
+        overlay.notice(),
+        Some(Notice::Ready(STORY_VERSION)),
+        "after the finish"
+    );
     overlay.tick(ms(640));
-    assert_eq!(overlay.notice(), Some(STORY_VERSION), "riding on past it");
+    assert_eq!(
+        overlay.notice(),
+        Some(Notice::Ready(STORY_VERSION)),
+        "riding on past it"
+    );
 }
 
 #[test]
@@ -100,7 +116,7 @@ fn later_holds_until_the_checker_reports_the_version_again() {
         overlay.offer(Some(STORY_VERSION)),
         "the next check's report"
     );
-    assert_eq!(overlay.notice(), Some(STORY_VERSION));
+    assert_eq!(overlay.notice(), Some(Notice::Ready(STORY_VERSION)));
     assert!(overlay.offer(None), "a check that finds nothing newer");
     assert_eq!((overlay.notice(), overlay.offered()), (None, None));
 }
@@ -121,6 +137,24 @@ fn update_keeps_the_menu_row_and_can_be_chosen_again_from_it() {
         !overlay.update_now(&mut tx),
         "from the menu, with the notice already away, the pill does not change"
     );
+}
+
+// why: the app answers Update by saying an install began; the pill says so in the notice's place, put away or not, and the same offer comes back if the install could not start for want of a connection.
+#[test]
+fn an_install_that_began_shows_in_the_notice_until_it_ends() {
+    let mut overlay = at("numbers", 20);
+    let mut tx = rune::Tx::default();
+    assert!(!overlay.update_began(&mut tx), "with nothing offered");
+    overlay.offer(Some(STORY_VERSION));
+    overlay.put_away();
+    assert!(overlay.update_began(&mut tx), "begun from the menu's row");
+    assert_eq!(overlay.notice(), Some(Notice::Updating(STORY_VERSION)));
+    assert!(menu_row(&overlay).is_some());
+    assert!(overlay.offer(Some(STORY_VERSION)), "offline: offered again");
+    assert_eq!(overlay.notice(), Some(Notice::Ready(STORY_VERSION)));
+    overlay.update_began(&mut tx);
+    assert!(overlay.put_away(), "handed to the browser");
+    assert_eq!(overlay.notice(), None);
 }
 
 // why: only the two actions take a press of their own; the rest of the pill, the notice's words included, is still the pill, and a click there opens the bar as it always has.

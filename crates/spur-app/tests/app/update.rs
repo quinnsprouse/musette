@@ -1,3 +1,5 @@
+mod install;
+
 use crate::support::{self, act, settle};
 use spur::{
     app::{
@@ -21,6 +23,9 @@ struct Fake {
     replies: Mutex<VecDeque<Result<Vec<u8>, Failure>>>,
     opened: Mutex<Vec<String>>,
     browser_fails: AtomicBool,
+    // why: how each install ends, in order, and what each was asked to install.
+    installs: Mutex<VecDeque<Result<(), Failure>>>,
+    installed: Mutex<Vec<(String, spur_core::Version)>>,
 }
 impl Fake {
     fn new(replies: impl IntoIterator<Item = Result<Vec<u8>, Failure>>) -> Arc<Self> {
@@ -28,6 +33,8 @@ impl Fake {
             replies: Mutex::new(replies.into_iter().collect()),
             opened: Mutex::default(),
             browser_fails: AtomicBool::new(false),
+            installs: Mutex::default(),
+            installed: Mutex::default(),
         })
     }
 }
@@ -48,6 +55,22 @@ impl Transport for Fake {
             .unwrap_or_else(|error| error.into_inner())
             .push(url.into());
         Ok(())
+    }
+    fn install(
+        &self,
+        archive: &str,
+        version: spur_core::Version,
+        _: &dyn Fn() -> bool,
+    ) -> Result<(), Failure> {
+        self.installed
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .push((archive.into(), version));
+        self.installs
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .pop_front()
+            .unwrap_or(Err(Failure::Uninstalled))
     }
 }
 fn feed(version: &str) -> Result<Vec<u8>, Failure> {
@@ -74,7 +97,7 @@ fn available_row_dialog_later_and_download() {
     assert!(!rt.state.is_modal());
     assert!(support::rect(&rt, "update-available").is_some());
     act(&mut rt, "update-available");
-    act(&mut rt, "update-download");
+    act(&mut rt, "update-install");
     assert!(!rt.state.update.open);
     assert_eq!(
         *fake
@@ -126,7 +149,7 @@ fn a_browser_that_does_not_open_says_so_and_can_be_tried_again() {
     fake.browser_fails.store(true, Ordering::Relaxed);
     let mut rt = start(fake.clone(), false);
     act(&mut rt, "update-available");
-    act(&mut rt, "update-download");
+    act(&mut rt, "update-install");
     assert_eq!(rt.state.update.load, Load::Failed(Failure::Unopened));
     assert!(
         rt.state.update.open,

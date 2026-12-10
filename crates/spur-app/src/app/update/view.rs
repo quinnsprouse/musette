@@ -26,6 +26,10 @@ pub fn dialog(s: &State, p: Palette, layers: &mut Vec<El>) {
     let release = s.available.as_ref().filter(|_| s.load == Load::Available);
     let title = match (&s.load, release) {
         (Load::Available, Some(release)) => format!("Version {} is available", release.version),
+        (Load::Installing, _) => match s.newer() {
+            Some(version) => format!("Updating to version {version}…"),
+            None => "Updating…".to_string(),
+        },
         (Load::Failed(failure), _) => failure.title().to_string(),
         (Load::Current, _) => "You're up to date".to_string(),
         (Load::Idle | Load::Checking | Load::Available, _) => "Checking for updates…".to_string(),
@@ -33,13 +37,14 @@ pub fn dialog(s: &State, p: Palette, layers: &mut Vec<El>) {
     let description = match s.load {
         Load::Failed(failure) => Some(failure.message().to_string()),
         Load::Current => Some(format!("You're running version {}.", crate::VERSION)),
-        // why: Download hands the person to their browser, and the rest is theirs to do, so the dialog says what the rest is.
+        // why: Update does all of it, and the one thing the person sees is the app closing and opening, so the dialog says that first.
         Load::Available => release.map(|_| {
             format!(
-                "Download it, quit {}, then replace it in Applications.",
+                "{} installs it and opens again. It takes a few seconds.",
                 crate::TITLE
             )
         }),
+        Load::Installing => Some(format!("{} opens again when it's done.", crate::TITLE)),
         Load::Idle | Load::Checking => None,
     };
     let notes = release
@@ -95,9 +100,9 @@ fn actions(s: &State, p: Palette) -> Vec<El> {
         Load::Available => vec![
             dismiss("Later"),
             ui::primary_button(
-                "update-download",
-                "Download",
-                ui::press(|s: &mut app::State| s.update.download()),
+                "update-install",
+                "Update",
+                ui::press(app::install_update),
                 p,
             ),
         ],
@@ -106,6 +111,6 @@ fn actions(s: &State, p: Palette) -> Vec<El> {
             ui::primary_button("update-retry", "Try again", retry(failure), p),
         ],
         Load::Current => vec![ui::primary_button("update-later", "OK", close(), p)],
-        Load::Idle | Load::Checking => vec![dismiss("Close")],
+        Load::Idle | Load::Checking | Load::Installing => vec![dismiss("Close")],
     }
 }

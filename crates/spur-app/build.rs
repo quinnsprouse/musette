@@ -152,7 +152,15 @@ fn update_feed(config: &serde_json::Value) -> Result<Option<&str>, String> {
         .map(|updates| -> Result<&str, String> {
             let feed = field(updates, "feed")?;
             let download = field(updates, "download")?;
-            for (key, url) in [("feed", feed), ("download", download)] {
+            let archive = updates
+                .get("archive")
+                .map(|_| field(updates, "archive"))
+                .transpose()?;
+            let urls = [Some(("feed", feed)), Some(("download", download))]
+                .into_iter()
+                .chain([archive.map(|url| ("archive", url))])
+                .flatten();
+            for (key, url) in urls {
                 check(
                     key,
                     url,
@@ -164,12 +172,20 @@ fn update_feed(config: &serde_json::Value) -> Result<Option<&str>, String> {
                     "an HTTPS URL",
                 )?;
             }
-            check(
-                "download",
-                download,
-                download.contains("{version}"),
-                "a template containing {version}",
-            )?;
+            for (key, url) in [
+                Some(("download", download)),
+                archive.map(|url| ("archive", url)),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                check(
+                    key,
+                    url,
+                    url.contains("{version}"),
+                    "a template containing {version}",
+                )?;
+            }
             Ok(feed)
         })
         .transpose()

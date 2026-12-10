@@ -1,10 +1,9 @@
 use super::bits::{bright, divider, on_chip};
 use super::moves::Moves;
 use super::words;
-use crate::app::ride::overlay::Overlay;
+use crate::app::ride::overlay::{Notice, Overlay};
 use crate::tokens::{self, ActionInk, PillInk};
 use rune::{El, Tx, row};
-use spur_core::Version;
 
 // why: a chip that is pressed on its own: the press lands here and never reaches the glass under it, so it neither opens the bar nor picks the pill up. It takes no keyboard focus, which the panel never has; VoiceOver presses it by its name.
 fn action(key: &'static str, name: &'static str, ink: ActionInk, words: El) -> El {
@@ -23,15 +22,24 @@ fn action(key: &'static str, name: &'static str, ink: ActionInk, words: El) -> E
         .child(words)
 }
 
-// why: the update notice, last on the pill behind a hairline: the version that is ready, then Update and Later. It opens from its leading edge as the nudge does, while the glass makes room for it.
-pub fn notice(version: Version, ink: PillInk, moves: &Moves) -> El {
-    let ready = bright(
-        words::update_ready(version),
-        tokens::TEXT_BAR_CAPTION,
-        tokens::WEIGHT_MEDIUM,
-        ink,
-    )
-    .key("pill-notice-words");
+// why: the update notice, last on the pill behind a hairline: the version that is ready, then Update and Later. Once Update is pressed it is one line that says the app is updating. It opens from its leading edge as the nudge does, while the glass makes room for it.
+pub fn notice(notice: Notice, ink: PillInk, moves: &Moves) -> El {
+    let (line, actions) = match notice {
+        Notice::Ready(version) => (words::update_ready(version), Some(actions(ink))),
+        Notice::Updating(version) => (words::updating_to(version), None),
+    };
+    let line =
+        bright(line, tokens::TEXT_BAR_CAPTION, tokens::WEIGHT_MEDIUM, ink).key("pill-notice-words");
+    row()
+        .key("pill-notice")
+        .items_center()
+        .transition(moves.nudge())
+        .child(divider(tokens::PILL_DIVIDER, ink))
+        .child(line.ml(tokens::PILL_GAP))
+        .children(actions.map(|actions| actions.ml(tokens::NOTICE_GAP)))
+}
+
+fn actions(ink: PillInk) -> El {
     let update = action(
         "pill-update",
         words::UPDATE,
@@ -58,16 +66,9 @@ pub fn notice(version: Version, ink: PillInk, moves: &Moves) -> El {
         ),
     )
     .on_press_tx(|s: &mut Overlay, tx: &mut Tx| s.later(tx));
-    let actions = row()
+    row()
         .items_center()
         .gap(tokens::ACTION_GAP)
         .child(update)
-        .child(later);
-    row()
-        .key("pill-notice")
-        .items_center()
-        .transition(moves.nudge())
-        .child(divider(tokens::PILL_DIVIDER, ink))
-        .child(ready.ml(tokens::PILL_GAP))
-        .child(actions.ml(tokens::NOTICE_GAP))
+        .child(later)
 }

@@ -1,7 +1,7 @@
 use crate::ride::pill::{drawn, open, rect};
 use crate::support::{State, act, settle};
 use rune::Runtime;
-use spur::app::ride::{OFFERED, STORY_VERSION};
+use spur::app::ride::{OFFERED, STORY_VERSION, UPDATING};
 use spur_core::Version;
 
 const NO_WORKOUT: &str = "Overlay/Update/No workout";
@@ -38,6 +38,22 @@ fn played(story: &str, seconds: f64) -> Runtime<State> {
     }
     settle(&mut rt);
     rt
+}
+
+#[test]
+fn the_updating_story_draws_one_line_and_nothing_to_press() {
+    let rt = open(UPDATING.name);
+    assert!(drawn(&rt, &format!("Updating to {STORY_VERSION}…")));
+    assert!(!drawn(&rt, &ready(STORY_VERSION)));
+    let (Some([left, _, width, _]), Some([x, _, w, _])) =
+        (rect(&rt, "pill"), rect(&rt, "pill-notice"))
+    else {
+        panic!("the story draws no pill or no notice");
+    };
+    assert!(x >= left && x + w <= left + width, "the line is clipped");
+    for key in ["pill-update", "pill-later"] {
+        assert!(rect(&rt, key).is_none(), "{key} is still drawn");
+    }
 }
 
 #[test]

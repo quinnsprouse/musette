@@ -115,7 +115,7 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     s.screens.poll(tx) || updated || offered
 }
 
-// why: the checker stays the owner of what is available; each time a check answers, the overlay is told the newer version or that there is none. Tests, scenes and measurement runs have no overlay, and there the answer is left with the checker.
+// why: the checker stays the owner of what is available and of an install; the overlay is told each thing once. A check that answered offers the newer version or takes the offer back, and an install's steps change what the pill says, until the last one quits the app so the new version opens. Tests, scenes and measurement runs have no overlay, and there the answers are left with the checker.
 fn offer_update(s: &mut State) {
     let Some(link) = &s.ride else {
         return;
@@ -123,6 +123,19 @@ fn offer_update(s: &mut State) {
     if let Some(found) = s.update.report() {
         ride::offer_update(&link.overlay, found);
     }
+    match s.update.step() {
+        Some(update::Step::Began) => ride::update_began(&link.overlay),
+        Some(update::Step::Retry) => ride::offer_update(&link.overlay, s.update.newer()),
+        Some(update::Step::HandedOver) => ride::update_handed_over(&link.overlay),
+        Some(update::Step::Installed) => link.window.quit(),
+        None => {}
+    }
+}
+
+// why: Update, from the pill, the menu and the dialog: one door, so the pill learns an install began whichever was pressed.
+pub fn install_update(s: &mut State) {
+    s.update.install();
+    offer_update(s);
 }
 
 // why: an accessory app has no Dock icon and Rune brings nothing back for one, so launching Musette again opens its window here.

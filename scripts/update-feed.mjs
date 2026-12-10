@@ -23,20 +23,25 @@ export function readNotes(path) {
 
 export function updateConfig(updates) {
   if (updates === undefined) return;
-  for (const key of ["feed", "download"]) {
+  const keys = ["feed", "download", ...(updates?.archive === undefined ? [] : ["archive"])];
+  for (const key of keys) {
     const value = updates?.[key];
     if (typeof value !== "string" || !value.startsWith("https://") || /\s/.test(value))
       throw new Error(`updates.${key} must be an HTTPS URL`);
     const parsed = new URL(value);
     if (!parsed.hostname) throw new Error(`updates.${key} needs a host`);
   }
-  if (!updates.download.includes("{version}")) throw new Error("updates.download needs {version}");
+  for (const key of keys.slice(1))
+    if (!updates[key].includes("{version}")) throw new Error(`updates.${key} needs {version}`);
 }
 
 export function latest(config, notes = "") {
   updateConfig(config.updates);
   if (!config.updates) return undefined;
-  const feed = { version: config.version, url: config.updates.download.replaceAll("{version}", config.version), notes };
+  const at = (template) => template.replaceAll("{version}", config.version);
+  const feed = { version: config.version, url: at(config.updates.download), notes };
+  // The zip an app installs by itself. An app from before it could do that ignores the field and opens `url`.
+  if (config.updates.archive) feed.archive = at(config.updates.archive);
   if (Buffer.byteLength(JSON.stringify(feed, null, 2)) > MAX_FEED_BYTES) throw new Error("Update feed exceeds 64 KB");
   return feed;
 }

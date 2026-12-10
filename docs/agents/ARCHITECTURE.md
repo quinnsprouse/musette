@@ -164,9 +164,18 @@ The app reads the feed that `updates` in `app.json` names ([Shipping](SHIPPING.m
 
 A check the person asked for shows its result in the dialog, and a failure there has Try again. A check nobody asked for shows the sidebar row when it finds a newer version. Its failure goes to `crate::log` and changes nothing on screen.
 
-The pill offers the newer version too. `update::State` stays the owner of what is available. Each check that answers is handed on once through `report`, and `app::poll` passes it to the overlay through `ride::offer_update`: the newer version, or none. The overlay keeps only which version is on offer and whether the rider has put the notice away, so Later lasts until the next check reports the version again, and nothing is saved. Update in the pill and the menu row both call `download_update`, which reaches `update::State::download` on the window's handle, the same one a drag saves the spot through. A browser that does not open raises the dialog's failure in the Settings window.
+The pill offers the newer version too. `update::State` stays the owner of what is available. Each check that answers is handed on once through `report`, and `app::poll` passes it to the overlay through `ride::offer_update`: the newer version, or none. The overlay keeps only which version is on offer and what the rider did about it, so Later lasts until the next check reports the version again, and nothing is saved.
 
-The app opens the release's download address in the browser. It never downloads or runs an update.
+Update installs the version in place. The pill, the menu row and the dialog's button all reach `app::install_update`, which calls `update::State::install` and hands the overlay each `Step` once:
+
+| Step | When | What follows |
+|---|---|---|
+| `Began` | The feed names an archive and the install job started | The pill's notice reads "Updating to …" with nothing to press |
+| `Installed` | The new version is where the app was | The app quits, and a helper opens the new version once it has |
+| `Retry` | The archive could not be fetched for want of a connection | The pill offers the version again; an open dialog says the Mac is offline |
+| `HandedOver` | The feed has no archive, or the install failed any other way | The download address opens in the browser, as it did before 0.6.0, and the notice is put away |
+
+The work is `install` in the `update` module of `spur-platform`, reached through `Transport::install` so tests replace it. It downloads the archive to a new folder in the temporary folder, reads the list of entries and stops at a link or a path that leaves the folder, unpacks it, and then checks the app inside. That app must have the running app's identifier, a Developer ID signature from the running app's team, a notarization macOS accepts, and the version the feed named. Only then is the running bundle renamed aside and the new one renamed into its place. Nothing from the feed or the archive is ever part of a shell command. A copy that is unsigned, signed ad hoc, or run by macOS from a translocated folder can't replace itself, so there Update opens the download address.
 
 ## The overlay
 
@@ -195,8 +204,8 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `carry.rs` | The arithmetic of a drag: `Carry`, where a held pill is and which spot it would land in, and `Settle`, the strip's sampled spring to another row |
 | `carry.rs` in `overlay/` | What `Overlay` does with a press: a press that stays within `CLICK_SLOP` is a click and does what `Control::Bar` does; past it, a drag: pick up, follow the pointer, put down, save the spot, and step the settle |
 | `hint.rs` in `overlay/` | `Hint`, whether the line under a rested-on pill is up, and `HintLine`, what it says: what a click does now and the keycaps `keycaps.rs` makes from the control's chord. `crates/spur-app/src/app/ride/pill/hint.rs` draws it |
-| `offer.rs` in `overlay/` | `Offer`, the newer version the checker reported and whether the rider has put its notice away; `notice`, which shows it only on a pill in view with no workout running; and what Update and Later do |
-| `notice.rs` in `pill/` | The notice in the quiet pill: the version that is ready and its two actions, each a button of its own inside the glass, so a press on one never reaches the pill's click or drag. Its values are in `tokens/overlay/notice.rs` |
+| `offer.rs` in `overlay/` | `Offer`, the newer version the checker reported and what the rider did about it; `Notice`, what the pill says of it, shown only on a pill in view with no workout running; and what Update and Later do |
+| `notice.rs` in `pill/` | The notice in the quiet pill: the version that is ready and its two actions, each a button of its own inside the glass, so a press on one never reaches the pill's click or drag; or one line that says the app is updating. Its values are in `tokens/overlay/notice.rs` |
 | `landing.rs` | `Landing`, the click-through strip that outlines the nearest spot while the pill is held, and `Mover`, the handles a drag moves |
 | `sources.rs` | `install`, which puts the panel up with the saved settings and starts the log, Zwift, and screen watches |
 | `live.rs` | Bluetooth: started once, joined when Zwift starts, let go when it quits |
@@ -211,7 +220,7 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `replay.rs`, `scripts.rs` | Scripted rides for `--replay` and the stories |
 | `stories.rs` | The overlay's Playground stories, which `look` renders |
 | `placed_stories.rs` | The stories for the bottom spots, a held pill, and the landing outline |
-| `offer_stories.rs` | The `Overlay/Update/…` stories: the pill offering `STORY_VERSION` in each state that shows the notice |
+| `offer_stories.rs` | The `Overlay/Update/…` stories: the pill offering `STORY_VERSION` in each state that shows the notice, and `UPDATING`, the pill while the app installs it |
 | `motion_stories.rs` | The `Overlay/Motion/…` stories, each a scripted change that R replays and `cargo xtask motion` records as filmstrips |
 | `bench/` | The test bench for `--bench`: its own window, with the overlay on a stage and a deck of rows below; its clock, timeline, moments, keys and pokes. Also the `Overlay/Test bench` story |
 

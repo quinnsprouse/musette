@@ -43,9 +43,9 @@ pub fn open_settings(window: &AppHandle<State>) {
     window.open();
 }
 
-// why: Update, from the pill or the menu, asks the app's own checker, the same door its dialog's Download uses, so there is one way a download starts.
-pub fn download_update(window: &AppHandle<State>) {
-    window.update(|s, _| s.update.download());
+// why: Update, from the pill or the menu, asks the app's own checker, the same door its dialog's Update uses, so there is one way an install starts.
+pub fn install_update(window: &AppHandle<State>) {
+    window.update(|s, _| app::install_update(s));
 }
 
 fn update(handle: &Handle) {

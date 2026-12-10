@@ -5,6 +5,7 @@ use std::sync::Arc;
 pub const SCENES: &[Scene] = &[
     ("app/update-row", row),
     ("app/update-available", available),
+    ("app/update-installing", installing),
     ("app/update-checking", checking),
     ("app/update-current", current),
     ("app/update-failed", failed),
@@ -17,6 +18,10 @@ fn row(s: &mut State) {
 fn available(s: &mut State) {
     row(s);
     s.update.reveal();
+}
+fn installing(s: &mut State) {
+    available(s);
+    s.update.load = Load::Installing;
 }
 fn checking(s: &mut State) {
     *s = State::scene();

@@ -1,8 +1,10 @@
+mod install;
 mod metrics;
 mod scenes;
 pub mod service;
 mod view;
 use crate::{jobs::Jobs, log};
+pub use install::Step;
 use rune::{Tx, Waker};
 pub use scenes::SCENES;
 use service::Transport;
@@ -20,6 +22,7 @@ pub struct Release {
     pub version: Version,
     pub url: String,
     pub notes: String,
+    pub archive: Option<String>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Failure {
@@ -31,6 +34,7 @@ pub enum Failure {
     Unreadable,
     Interrupted,
     Unopened,
+    Uninstalled,
 }
 impl From<spur_platform::update::Refusal> for Failure {
     fn from(value: spur_platform::update::Refusal) -> Self {
@@ -50,6 +54,7 @@ impl Failure {
         match self {
             Self::Offline => "You're offline",
             Self::Unopened => "Couldn't open the download page",
+            Self::Uninstalled => "Couldn't install the update",
             Self::TimedOut
             | Self::Unavailable
             | Self::Refused
@@ -69,6 +74,7 @@ impl Failure {
             Self::Unreadable => "The update feed couldn't be read. Try again later.",
             Self::Interrupted => "The check stopped unexpectedly. Try again.",
             Self::Unopened => "Your browser didn't open. Try again.",
+            Self::Uninstalled => "Download it from the website instead.",
         }
     }
 }
@@ -78,6 +84,7 @@ pub enum Load {
     Checking,
     Current,
     Available,
+    Installing,
     Failed(Failure),
 }
 pub struct State {
@@ -88,6 +95,8 @@ pub struct State {
     // why: each check carries whether the person asked for it, so only an answer they are waiting for changes what the dialog says.
     reads: Jobs<Result<Release, Failure>, bool>,
     opens: Jobs<Result<(), Failure>>,
+    installs: Jobs<Result<(), Failure>>,
+    step: Option<Step>,
     // why: the wall clock counts the hours a Mac sleeps and Instant doesn't, so a laptop that sleeps each night still checks daily. A clock that was set back counts as due.
     checked: Option<SystemTime>,
     // why: set by each check that answered, until `report` has handed its answer on; the pill offers a version again each time the checker reports it.
@@ -101,7 +110,9 @@ impl State {
             open: false,
             source: None,
             reads: Jobs::new(waker.clone()),
-            opens: Jobs::new(waker),
+            opens: Jobs::new(waker.clone()),
+            installs: Jobs::new(waker),
+            step: None,
             checked: None,
             answered: false,
         }
@@ -120,6 +131,10 @@ impl State {
         let Some(source) = self.source.clone() else {
             return;
         };
+        // why: an install in flight owns what the dialog says until it ends.
+        if self.installs.is_busy() {
+            return;
+        }
         if requested {
             self.open = true;
             self.load = Load::Checking;
@@ -161,7 +176,7 @@ impl State {
         std::mem::take(&mut self.answered).then_some(newer)
     }
     pub fn is_busy(&self) -> bool {
-        self.reads.is_busy() || self.opens.is_busy()
+        self.reads.is_busy() || self.opens.is_busy() || self.installs.is_busy()
     }
     pub fn poll(&mut self, tx: &mut Tx) -> bool {
         if let Some(checked) = self.checked {
@@ -191,6 +206,10 @@ impl State {
             }
             changed = true;
         }
+        if let Some(((), result)) = self.installs.take() {
+            self.installed(result.unwrap_or(Err(Failure::Interrupted)));
+            changed = true;
+        }
         if changed {
             tx.instant();
         }
@@ -203,6 +222,9 @@ impl State {
                     .parse::<Version>()
                     .unwrap_or(Version(0, 0, 0));
                 self.available = (release.version > current).then_some(release);
+                if let Some(newer) = &self.available {
+                    log::event("update", format_args!("{} is available", newer.version));
+                }
                 self.answered = true;
                 self.load = if self.available.is_some() {
                     Load::Available

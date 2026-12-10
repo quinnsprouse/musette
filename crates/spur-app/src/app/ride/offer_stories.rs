@@ -17,6 +17,8 @@ pub struct Offered {
     pub script: &'static Script,
     pub second: u32,
     pub spot: Spot,
+    // why: the pill after Update is pressed, which says the app is installing the version and has nothing to press.
+    pub updating: bool,
 }
 
 const fn offered(name: &'static str, script: &'static Script, second: u32, spot: Spot) -> Offered {
@@ -25,8 +27,14 @@ const fn offered(name: &'static str, script: &'static Script, second: u32, spot:
         script,
         second,
         spot,
+        updating: false,
     }
 }
+
+pub const UPDATING: Offered = Offered {
+    updating: true,
+    ..offered("Overlay/Update/Updating", &NUMBERS, 20, Spot::TopCentre)
+};
 
 pub const OFFERED: &[Offered] = &[
     offered(
@@ -56,15 +64,19 @@ fn made(story: &Offered) -> Overlay {
     let mut overlay = fixture_with(story.script, story.second, board_config());
     overlay.set_spot(story.spot);
     overlay.offer(Some(STORY_VERSION));
+    if story.updating {
+        overlay.update_began(&mut rune::Tx::default());
+    }
     overlay
 }
 
 pub fn names() -> impl Iterator<Item = &'static str> {
-    OFFERED.iter().map(|story| story.name)
+    OFFERED.iter().chain([&UPDATING]).map(|story| story.name)
 }
 
 pub fn playground<S: 'static>(playground: Playground<S>) -> Playground<S> {
-    OFFERED.iter().fold(playground, |playground, story| {
+    let stories = OFFERED.iter().chain([&UPDATING]);
+    stories.fold(playground, |playground, story| {
         playground.story(Story::overlay(story.name, &stage(story.spot), move || {
             made(story)
         }))

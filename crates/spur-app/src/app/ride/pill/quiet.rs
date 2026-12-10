@@ -7,10 +7,10 @@ use super::moves::Moves;
 use super::notice::notice as update_notice;
 use super::slots;
 use super::words;
+use crate::app::ride::overlay::Notice;
 use crate::tokens::{self, PillInk};
 use crate::ui::icons;
 use rune::{El, Icon, el, icon, row};
-use spur_core::Version;
 use spur_core::ride::{Nudge, NudgeDirection};
 use std::f32::consts::FRAC_PI_2;
 
@@ -125,7 +125,7 @@ fn note_words(note: &str, ink: PillInk) -> El {
 // why: each part with the room before it; the lead carries the chip's padding on both sides, so its neighbours sit that much closer. The update notice comes last, whatever the pill shows before it.
 fn content(
     face: &Face,
-    notice: Option<Version>,
+    notice: Option<Notice>,
     ink: PillInk,
     moves: &Moves,
 ) -> (Option<El>, Vec<El>) {
@@ -179,15 +179,15 @@ fn content(
         parts.push((divider(tokens::PILL_DIVIDER, ink), room(&parts)));
         parts.push((note_words(note, ink), tokens::PILL_GAP));
     }
-    if let Some(version) = notice {
-        parts.push((update_notice(version, ink, moves), room(&parts)));
+    if let Some(notice) = notice {
+        parts.push((update_notice(notice, ink, moves), room(&parts)));
     }
     let rest = parts.into_iter().map(|(part, gap)| part.ml(gap)).collect();
     (mark, rest)
 }
 
 // why: the quiet pill: the effort icon, the countdown, a hairline, then power and heart rate in fixed slots. The mark travels on its own as the bar folds back; what follows it arrives a beat later.
-pub fn pill_row(face: &Face, notice: Option<Version>, ink: PillInk, moves: &Moves) -> El {
+pub fn pill_row(face: &Face, notice: Option<Notice>, ink: PillInk, moves: &Moves) -> El {
     let (mark, rest) = content(face, notice, ink, moves);
     let (arrive, delay) = moves.pill_enter();
     let rest = row()
@@ -200,7 +200,11 @@ pub fn pill_row(face: &Face, notice: Option<Version>, ink: PillInk, moves: &Move
         .key("pill-face")
         .h(tokens::PILL_HEIGHT)
         .pl(tokens::PILL_PAD_X)
-        .pr(notice.map_or(tokens::PILL_PAD_RIGHT, |_| tokens::NOTICE_PAD_RIGHT))
+        // why: the notice's chips end the pill and carry their own padding; a line of words ends it as any other words do.
+        .pr(match notice {
+            Some(Notice::Ready(_)) => tokens::NOTICE_PAD_RIGHT,
+            Some(Notice::Updating(_)) | None => tokens::PILL_PAD_RIGHT,
+        })
         .items_center()
         .children(mark)
         .child(rest)

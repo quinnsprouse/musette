@@ -30,6 +30,11 @@ pub fn update_ready(version: Version) -> String {
     format!("{} {version} is ready", crate::TITLE)
 }
 
+// why: the same place on the pill once Update is pressed, until the app closes to open the new version.
+pub fn updating_to(version: Version) -> String {
+    format!("Updating to {version}…")
+}
+
 // why: the menu's row for the same version, which says what choosing it does.
 pub fn update_to(version: Version) -> String {
     format!("Update {} to {version}", crate::TITLE)

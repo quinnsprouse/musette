@@ -37,6 +37,7 @@ pub use follow::{AskForWorkouts, Logged, MAX_ASKED, WORKOUTS_WAIT_MS};
 use hint::Hint;
 pub use hint::{CLICK_TO_CLOSE, CLICK_TO_OPEN, HintLine};
 pub use measure::MEASURE_RIDE;
+pub use offer::Notice;
 use offer::Offer;
 use reach::Pointer;
 

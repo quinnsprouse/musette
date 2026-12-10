@@ -29,8 +29,14 @@ The kit doesn't notarize or publish the app.
 
 The site's Download button opens the [latest release's disk image](https://github.com/quinnsprouse/musette/releases/latest/download/Musette.dmg), so every release must carry a disk image named exactly Musette.dmg.
 
-1. Set the version in `app.json` and the workspace, and run `cargo xtask bundle --notes=<file>` with `SPUR_SIGN_IDENTITY` set. The file holds a line or two of plain text that says what is new; it goes into latest.json, the feed the pill's update notice reads. Notarize and staple the result.
-2. Copy the disk image to that name and publish it with the zip:
+1. Set the version in `app.json` and the workspace, and run `cargo xtask bundle --notes=<file>` with `SPUR_SIGN_IDENTITY` set. The file holds a line or two of plain text that says what is new; it goes into latest.json, the feed the pill's update notice reads. Notarize and staple the result, and make the zip again from the stapled app, because the zip is what every installed Musette updates itself from and an app that is not notarized is refused:
+
+   ```sh
+   rm target/bundle/Musette-<version>.zip
+   ditto -c -k --keepParent target/bundle/Musette.app target/bundle/Musette-<version>.zip
+   ```
+
+2. Copy the disk image to that name and publish it with the zip, which must keep the name the bundle gave it:
 
    ```sh
    cp target/bundle/Musette-<version>.dmg Musette.dmg
@@ -43,26 +49,29 @@ The site's Download button opens the [latest release's disk image](https://githu
    gh release upload v<version> target/bundle/latest.json
    ```
 
-   From then on every Musette from 0.5.0 offers the new version in its pill within a day, or at once on its next launch.
-4. Download from the link above and open the image to check it.
+   From then on every Musette from 0.5.0 offers the new version in its pill within a day, or at once on its next launch. From 0.6.0, Update installs it in place and opens it. Versions 0.5.0 and 0.5.1 open the disk image's download instead.
+4. Download from the link above and open the image to check it. Then check the update itself: run a signed copy with a lower version, press Update in its pill, and see it open again as the new version.
 
 Releases from 0.3.1 are signed with the Developer ID Application identity of Quinn Sprouse, team Z35ZD6FP33, and notarized with the keychain profile named musette-notary, following the steps in [Before you ship outside your Mac](#before-you-ship-outside-your-mac). Both live in the login keychain of the Mac that makes the release. A release that is not notarized must say in its notes and on the site that macOS blocks the first open and how to allow it.
 
 ## Updates
 
-The app can tell a person that a newer version exists and open its download address. It doesn't download or install the update.
+The app tells a person that a newer version exists and, when they choose Update, installs it in place and opens it. [Updates in the architecture guide](ARCHITECTURE.md#updates) says what it checks first.
 
 1. Add `updates` to `app.json`:
 
    ```json
    "updates": {
      "feed": "https://example.com/spur/latest.json",
-     "download": "https://example.com/spur/Spur-{version}.zip"
+     "download": "https://example.com/spur/Spur-{version}.dmg",
+     "archive": "https://example.com/spur/Spur-{version}.zip"
    }
    ```
 
-   The app reads `feed`. `download` is where each release's zip will be, with `{version}` in place of the version. Both must be HTTPS. Without `updates`, the app never checks and has no Check for Updates menu item.
-2. Run `cargo xtask bundle --notes=<file>`. Beside the zip, it writes a file named latest.json with the version, the download address, and the notes from that file.
-3. After notarizing, publish the zip at the download address, and then latest.json at the feed address. In the other order, an app that reads the feed offers a download that isn't there yet.
+   The app reads `feed`. `download` is the page or file a person can fetch by hand, and `archive` is where each release's zip will be, the one the app installs by itself. Each has `{version}` in place of the version, and all three must be HTTPS. `archive` is optional: without it, Update opens `download` in the browser. Without `updates`, the app never checks and has no Check for Updates menu item.
+2. Run `cargo xtask bundle --notes=<file>`. Beside the zip, it writes a file named latest.json with the version, both addresses, and the notes from that file.
+3. After notarizing, publish the files at both addresses, and then latest.json at the feed address. In the other order, an app that reads the feed offers a version that isn't there yet.
+
+The app installs only a zip that holds one app with its own identifier, signed by its own Developer ID team, notarized, and at the version the feed named. A build signed ad hoc, as a bundle made without `SPUR_SIGN_IDENTITY` is, can't replace itself and opens `download` instead.
 
 The feed's address may redirect to the file, as the latest/download link of a GitHub release does. Each hop must be HTTPS. The app ignores feed fields it doesn't know, so a later feed can carry more.

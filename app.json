@@ -6,6 +6,7 @@
   "category": "public.app-category.productivity",
   "updates": {
     "feed": "https://github.com/quinnsprouse/musette/releases/latest/download/latest.json",
-    "download": "https://github.com/quinnsprouse/musette/releases/download/v{version}/Musette.dmg"
+    "download": "https://github.com/quinnsprouse/musette/releases/download/v{version}/Musette.dmg",
+    "archive": "https://github.com/quinnsprouse/musette/releases/download/v{version}/Musette-{version}.zip"
   }
 }
