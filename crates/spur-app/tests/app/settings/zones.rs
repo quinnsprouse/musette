@@ -145,7 +145,6 @@ fn custom_floors_are_saved_only_once_they_rise() {
 fn typed_numbers_survive_a_relaunch() {
     let folder = Folder::new("ftp-relaunch");
     let mut rt = launch(folder.storage(), WINDOW);
-    crate::support::command(&mut rt, ',');
     rt.update(|s, _| s.screens.settings.section = spur::screens::settings::Section::Power);
     settle(&mut rt);
     typed(&mut rt, FTP_FIELD, "275");

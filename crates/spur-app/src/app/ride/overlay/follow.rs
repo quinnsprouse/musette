@@ -15,43 +15,36 @@ pub struct Logged {
     pub file: Option<String>,
 }
 
-// why: when the rider made a choice by hand. One made now, by a press, leads over the workout Zwift named before it; one remembered from earlier, sent again when the list loads, does not.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Picked {
-    Earlier,
-    Now,
-}
-
 // why: how long a live launch leaves Zwift's log unread while it waits for the list of workouts. A ride joined part-way is read from the top, and its workout has to be found before its start, pause and skip lines are applied, or the clock would miss them.
 pub const WORKOUTS_WAIT_MS: u64 = 2_000;
 
-// why: which workout the overlay follows and why: what Zwift named, where to find it, and what the rider chose by hand.
+// why: how the overlay asks for the workouts to be read again. It runs on the main thread and only starts the read; the answer comes back through `offer_workouts`.
+pub type AskForWorkouts = Arc<dyn Fn() + Send + Sync>;
+
+// why: how many workouts the overlay remembers asking for. Each is asked for once, so one that can never be found costs one read; past this the oldest is forgotten.
+pub const MAX_ASKED: usize = 16;
+
+// why: which workout the overlay follows and why: what Zwift named, and where to find it. Nothing else decides the plan.
 #[derive(Default)]
 pub(super) struct Follow {
     logged: Logged,
     // why: the number on the last start line, dropped when Zwift names a different workout, so the number of the workout before is never asked for the one after.
     started: Option<String>,
     library: Library,
-    hand: Plan,
-    // why: true while a choice the rider made by hand is newer than the name Zwift logged.
-    overridden: bool,
     wait_until: Option<u64>,
+    ask: Option<AskForWorkouts>,
+    asked: Vec<String>,
 }
 
 impl Follow {
-    // why: the workout Zwift starts is the one running, so it leads until the rider chooses another by hand. The number on the start line is asked first, because several of Zwift's own workouts share a name; then the name. A workout nothing has shows numbers and says which one could not be found, rather than following a choice made for some earlier ride.
+    // why: the workout Zwift starts is the one running. The number on the start line is asked first, because several of Zwift's own workouts share a name; then the name. A workout nothing has shows numbers and says which one could not be found; a number alone, with no name beside it, has nothing to say and leaves the pill as it was.
     fn plan(&self) -> Plan {
-        // why: a choice that led and is gone, as when its file was deleted and the list read again, leads no longer.
-        let by_hand = self.overridden && self.hand != Plan::None;
-        if by_hand {
-            return self.hand.clone();
-        }
         let started = self.started.as_deref();
         if let Some(found) = started.and_then(|id| self.library.find_id(id)) {
             return found;
         }
         let Some(name) = self.logged.name.as_deref() else {
-            return self.hand.clone();
+            return Plan::None;
         };
         let cannot_find = || Plan::NumbersOnly {
             name: Arc::from(name),
@@ -67,6 +60,39 @@ impl Follow {
     pub(super) fn waits(&self) -> Option<u64> {
         self.wait_until
     }
+
+    // why: the workout Zwift named or started that nothing on offer has, under the name it is remembered by: its name, or its number when the log gave no name. None before the first offer, when there is nothing yet to have missed it.
+    fn missing(&self) -> Option<String> {
+        if self.library.is_empty() || self.wait_until.is_some() {
+            return None;
+        }
+        let started = self.started.as_deref();
+        if started.is_some_and(|id| self.library.find_id(id).is_some()) {
+            return None;
+        }
+        match self.logged.name.as_deref() {
+            Some(name) if self.library.find(name).is_some() => None,
+            Some(name) => Some(name_key(name)),
+            None => started.map(|id| format!("#{id}")),
+        }
+    }
+
+    // why: a workout made in Zwift a minute ago is in no list read before it, so the list is read again, once for each such workout.
+    fn ask_if_missing(&mut self) {
+        let Some(missing) = self.missing() else {
+            return;
+        };
+        if self.asked.contains(&missing) {
+            return;
+        }
+        if self.asked.len() >= MAX_ASKED {
+            self.asked.remove(0);
+        }
+        self.asked.push(missing);
+        if let Some(ask) = &self.ask {
+            ask();
+        }
+    }
 }
 
 impl Overlay {
@@ -80,7 +106,7 @@ impl Overlay {
         self
     }
 
-    // why: a source's workouts arrived, the first time or after a reload. The log is read now if it was waiting, and a name Zwift logged is looked up again, so a workout that has just appeared is followed.
+    // why: a source's workouts arrived, the first time or after a reread. The log is read now if it was waiting, and a name Zwift logged is looked up again, so a workout that has just appeared is followed.
     pub fn offer_workouts(
         &mut self,
         origin: &'static str,
@@ -94,19 +120,23 @@ impl Overlay {
         if self.follow.knows_a_workout() {
             self.follow_plan(now);
         }
+        self.follow.ask_if_missing();
         self.refresh(now, tx)
     }
 
-    // why: the seam for the Workouts screen: the rider's own choice, or none. Clearing a choice hands the lead back to the workout Zwift named.
-    pub fn choose(&mut self, plan: Plan, picked: Picked, tx: &mut Tx) -> bool {
-        match picked {
-            Picked::Now => self.follow.overridden = plan != Plan::None,
-            Picked::Earlier => {}
+    // why: the door the workouts' reader comes in by on a live launch; until it has, the overlay only remembers what it would have asked for.
+    pub fn ask_for_workouts_with(&mut self, ask: AskForWorkouts) -> bool {
+        self.follow.ask = Some(ask);
+        false
+    }
+
+    // why: Zwift's game has just launched, so a workout made since the last read is found before the rider starts it. A new session of Zwift also forgets which workouts were asked for.
+    pub fn zwift_launched(&mut self) -> bool {
+        self.follow.asked.clear();
+        if let Some(ask) = &self.follow.ask {
+            ask();
         }
-        self.follow.hand = plan;
-        let now = self.now();
-        self.follow_plan(now);
-        self.refresh(now, tx)
+        false
     }
 
     // why: the ride is told only when the answer changed, so a reload that finds the same workout never restarts a finished one.
@@ -125,7 +155,6 @@ impl Overlay {
                     self.follow.started = None;
                 }
                 self.follow.logged.name = Some(name.clone());
-                self.follow.overridden = false;
                 (Entry::WorkoutName { name, stamp_s }, stamp_s)
             }
             Note::WorkoutHash { hash, stamp_s } => {
@@ -170,5 +199,6 @@ impl Overlay {
                 Told::Event(event) => self.apply(event),
             }
         }
+        self.follow.ask_if_missing();
     }
 }

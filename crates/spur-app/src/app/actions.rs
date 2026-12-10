@@ -43,7 +43,8 @@ impl State {
     }
 }
 
-// why: Rune's MenuItem takes a plain fn, so the frame can't wrap an action when it runs. This writes each row's `run` behind `allows` for the scope that row declares, so an action can't act where its row says it doesn't. Rows keep the field order of `Action`.
+// why: Rune's MenuItem takes a plain fn, so the frame can't wrap an action when it runs. This writes each row's `run` behind `allows` for the scope that row declares, so an action can't act where its row says it doesn't. Rows keep the field order of `Action`. Settings, the only screen, lists no action, so the macro is exported for the screen that does, as `app::gated!`.
+#[macro_export]
 macro_rules! gated {
     ($screen:ty, $(Action {
         id: $id:expr,
@@ -70,7 +71,6 @@ macro_rules! gated {
         }),+]
     };
 }
-pub(crate) use gated;
 
 struct Bound {
     action: &'static Action,

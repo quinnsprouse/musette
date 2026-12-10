@@ -24,7 +24,7 @@ The theme lives in `crates/spur-app/src/tokens/`, and screens follow it. Find wh
 
 ## Verify
 
-Run [the loop](../../../AGENTS.md#one-loop). Read `design-tokens` first, then the scenes and recipe stories in light and dark at both sizes. Check headings, body text, controls, repeated surfaces, `recipes-dialog`, and `recipes-form`. Stories draw without Increase Contrast, so judge that appearance in `workouts-contrast`. Find a render of each changed token to verify it.
+Run [the loop](../../../AGENTS.md#one-loop). Read `design-tokens` first, then the scenes and recipe stories in light and dark at both sizes. Check headings, body text, controls, repeated surfaces, `recipes-dialog`, and `recipes-form`. Stories draw without Increase Contrast, so judge that appearance in `settings-contrast`. Find a render of each changed token to verify it.
 
 ## Report
 

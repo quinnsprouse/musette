@@ -9,6 +9,7 @@ pub(super) const SCENES: &[Scene] = &[
     ("settings/power-wrong", power_wrong),
     ("settings/power-automatic", power_automatic),
     ("settings/power-waiting", power_waiting),
+    ("settings/contrast", contrast),
     ("settings/heart-rate", heart_rate),
     ("settings/heart-rate-empty", heart_rate_empty),
     ("settings/heart-rate-custom", heart_rate_custom),
@@ -60,6 +61,12 @@ fn power_waiting(s: &mut app::State) {
     *s = app::State::scene();
     s.route = Route::Settings;
     open(s, Section::Power);
+}
+
+// why: Increase Contrast is a system setting, so the one scene that turns it on is where its palette is judged.
+fn contrast(s: &mut app::State) {
+    power(s);
+    s.increase_contrast = true;
 }
 
 fn heart_rate(s: &mut app::State) {

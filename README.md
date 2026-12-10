@@ -31,7 +31,9 @@ cargo run -- --replay demo
 
 `cargo run -- --replay demo` plays a scripted ride through the overlay, on the real clock. `cargo run` alone starts a live launch, which waits for Zwift. Bluetooth starts only inside the signed app that `cargo xtask bundle` makes. That app is built without the developer's modes: it reads no flag, so `--replay` and `--bench` work only from `cargo run`.
 
-The window has two screens. Workouts, the home screen, lists your own workout files. The overlay follows the workout you start in Zwift, whether it is one of those files or one of the workouts Zwift ships, and you can choose a different one there. A few of Zwift's workouts have blocks Musette does not read yet; for those it shows your numbers without the plan. Settings holds FTP, heart-rate zones, and the overlay's options. Launch Musette again to open the window.
+You never choose a workout in Musette. The overlay follows the workout you start in Zwift, whether it is one of your own workout files or one of the workouts Zwift ships. Musette reads both again each time Zwift launches, and once more when Zwift starts a workout it has not seen. A few of Zwift's workouts have blocks Musette does not read yet; for those it shows your numbers without the plan.
+
+The window is Settings: FTP, heart-rate zones, and the overlay's options. Open it from the menu-bar menu, or launch Musette again.
 
 ## Shortcuts
 

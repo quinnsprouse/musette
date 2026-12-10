@@ -18,9 +18,9 @@ pub(crate) const ASSERTS: Rule = Rule {
         except: &[],
     },
     message: || {
-        "This test asserts nothing, so it proves only that the code runs. Assert the behavior it exercises with assert!, assert_eq! or a helper named assert_*, as crates/spur-app/tests/app/workouts/choosing.rs does.".into()
+        "This test asserts nothing, so it proves only that the code runs. Assert the behavior it exercises with assert!, assert_eq! or a helper named assert_*, as crates/spur-app/tests/app/workouts/folder.rs does.".into()
     },
-    example: &["crates/spur-app/tests/app/workouts/choosing.rs"],
+    example: &["crates/spur-app/tests/app/workouts/folder.rs"],
     shows: &["assert"],
     reason: None,
 };

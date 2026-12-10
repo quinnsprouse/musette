@@ -1,4 +1,4 @@
-use super::{Action, Preferences, Scene, State, Storage, ride};
+use super::{Action, Preferences, Scene, State, Storage};
 use crate::{screens::Route, tokens::Palette};
 use rune::{Cx, El, KeyEvent, Tx, Waker};
 
@@ -14,9 +14,6 @@ pub trait Screen: Sized {
     fn scene(storage: &Storage, preferences: &Preferences, waker: &Waker) -> Self {
         Self::open(storage, preferences, waker)
     }
-
-    // why: a launch that put the overlay up; `storage` now names Zwift's folder and `overlay` takes what the screen chooses. Tests, scenes and measurement runs never call it.
-    fn live(&mut self, _storage: &Storage, _overlay: &ride::Handle) {}
 
     fn view(app: &State, cx: &mut Cx<State>, p: Palette) -> El;
 

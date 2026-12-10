@@ -12,7 +12,7 @@ pub use fields::{
 };
 
 use crate::{
-    app::{self, Action, Menu, Preferences, Route, Scene, Scope, Screen, Storage},
+    app::{self, Preferences, Scene, Screen, Storage},
     tokens::Palette,
 };
 use rune::{Cx, El, KeyEvent, TextEdit, Tx, Waker};
@@ -65,24 +65,9 @@ impl State {
     }
 }
 
-fn open_settings(s: &mut app::State, tx: &mut Tx) {
-    app::show(s, Route::Settings, tx);
-}
-
 impl Screen for State {
     const TITLE: &'static str = "Settings";
     const SCENES: &'static [Scene] = scenes::SCENES;
-    const ACTIONS: &'static [Action] = app::gated![
-        State,
-        Action {
-            id: "settings",
-            title: "Settings…",
-            menu: Menu::App,
-            shortcut: Some("cmd+,"),
-            scope: Scope::Anywhere,
-            run: open_settings,
-        },
-    ];
 
     fn open(_: &Storage, preferences: &Preferences, _: &Waker) -> State {
         State::new(preferences)

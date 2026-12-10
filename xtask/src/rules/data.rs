@@ -41,10 +41,10 @@ pub(crate) const CORE_IO: Rule = Rule {
     },
     message: || {
         format!(
-            "Files, the network, processes, threads, the environment and the clock make core code nondeterministic. Take the value as a parameter from an app service instead, as crates/spur-app/src/screens/workouts/service/folder.rs reads Zwift's files and hands {CORE_CRATE} plain workouts."
+            "Files, the network, processes, threads, the environment and the clock make core code nondeterministic. Take the value as a parameter from the app instead, as crates/spur-app/src/app/workouts/folder.rs reads Zwift's files and hands {CORE_CRATE} plain workouts."
         )
     },
-    example: &["crates/spur-app/src/screens/workouts/service/folder.rs"],
+    example: &["crates/spur-app/src/app/workouts/folder.rs"],
     shows: &["spur_core"],
     reason: None,
 };

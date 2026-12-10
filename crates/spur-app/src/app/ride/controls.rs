@@ -9,9 +9,6 @@ use crate::log;
 use rune::AppHandle;
 use spur_core::ride::Sensor;
 
-// why: the id of Settings' own action, run as ⌘, runs it so the window opens on the Settings screen without naming a screen here.
-pub const SETTINGS_ACTION: &str = "settings";
-
 // why: a menu row or a shortcut. Hiding the overlay also hides the panel itself, so nothing is left over the film.
 pub fn press(handle: &Handle, control: Control) {
     let panel = handle.clone();
@@ -41,12 +38,8 @@ pub fn choose_source(handle: &Handle, sensor: Sensor, source: Option<Source>) {
     handle.update_if(move |s: &mut Overlay, tx| s.choose_source(sensor, source, tx));
 }
 
+// why: the window is Settings and nothing else, so opening it is all there is to do.
 pub fn open_settings(window: &AppHandle<State>) {
-    window.update(|s, tx| {
-        if let Some(action) = app::actions().find(|action| action.id == SETTINGS_ACTION) {
-            (action.run)(s, tx);
-        }
-    });
     window.open();
 }
 

@@ -16,7 +16,7 @@ pub struct Rows {
     pub quiet: &'static [(&'static str, &'static str)],
 }
 
-pub const SCREENS: &[Rows] = &[crate::workouts::ROWS, crate::settings::ROWS];
+pub const SCREENS: &[Rows] = &[crate::settings::ROWS];
 
 pub fn first_scene(route: Route) -> &'static str {
     let scene = route.scenes().first().map(|(name, _)| *name);

@@ -48,10 +48,10 @@ pub(crate) const BLOCKING_IO: Rule = Rule {
     message: || {
         let [service, store] = IO_MODULES;
         format!(
-            "Blocking work here stalls the window. Move it into the screen's {service} or {store}: {service}.rs, {store}.rs or a module under them. Run it inside a job, as crates/spur-app/src/screens/workouts/service.rs does."
+            "Blocking work here stalls the window. Move it into the screen's {service} or {store}: {service}.rs, {store}.rs or a module under them. Run it inside a job. A feature with no screen keeps its blocking calls in spur-platform and runs them inside a job too, as crates/spur-app/src/app/workouts/mod.rs does."
         )
     },
-    example: &["crates/spur-app/src/screens/workouts/service.rs"],
+    example: &["crates/spur-app/src/app/workouts/mod.rs"],
     shows: &[],
     reason: None,
 };
@@ -85,9 +85,9 @@ pub(crate) const UNBOUNDED_WORK: Rule = Rule {
         except: &[],
     },
     message: || {
-        "Unbounded queues and detached threads grow without limit and outlive their screen. Run the work as a job that the screen's service starts through crate::jobs::Jobs, as crates/spur-app/src/screens/workouts/service.rs does.".into()
+        "Unbounded queues and detached threads grow without limit and outlive their screen. Run the work as a job started through crate::jobs::Jobs, by the screen's service or by an app-wide feature, as crates/spur-app/src/app/workouts/mod.rs does.".into()
     },
-    example: &["crates/spur-app/src/screens/workouts/service.rs"],
+    example: &["crates/spur-app/src/app/workouts/mod.rs"],
     shows: &["jobs"],
     reason: Some("Clippy's disallowed_methods could ban these calls but not their imports."),
 };
@@ -109,9 +109,9 @@ pub(crate) const RENDER: Rule = Rule {
         except: &[],
     },
     message: || {
-        "Work started while building a view runs again on every frame. Start work and change state in a handler, such as a closure passed to ui::press. Copy the functions that build Sidebar in crates/spur-app/src/screens/workouts/view.rs.".into()
+        "Work started while building a view runs again on every frame. Start work and change state in a handler, such as a closure passed to ui::press. Copy the functions that build Sidebar in crates/spur-app/src/screens/settings/view.rs.".into()
     },
-    example: &["crates/spur-app/src/screens/workouts/view.rs"],
+    example: &["crates/spur-app/src/screens/settings/view.rs"],
     shows: &["view", "press", "Sidebar"],
     reason: None,
 };

@@ -3,7 +3,7 @@ use super::{
 };
 use crate::support::Folder;
 use rune::Tx;
-use spur::app::ride::{Finder, Names, Picked, now_ms};
+use spur::app::ride::{Finder, Names, now_ms};
 use spur_core::workout::Plan;
 use std::sync::Arc;
 
@@ -70,7 +70,7 @@ fn the_number_on_the_start_line_finds_the_workout_over_one_that_shares_its_name(
     );
 }
 
-// why: opened in the middle of a ride of one of Zwift's own workouts, with a file of another name chosen earlier.
+// why: opened in the middle of a ride of one of Zwift's own workouts, which no file of the rider's is named after.
 #[test]
 fn a_ride_joined_part_way_is_found_by_number_when_no_name_matches() {
     let folder = Folder::new("ride-follow-numbered-joined");
@@ -78,8 +78,7 @@ fn a_ride_joined_part_way_is_found_by_number_when_no_name_matches() {
     folder.write("Log.txt", &log(ago(100), &lines));
     let mut overlay = reading(&folder).awaiting_workouts(now_ms());
     let mut tx = Tx::default();
-    let (saved, exact) = (timed("Saved"), timed("Exact"));
-    overlay.choose(saved, Picked::Earlier, &mut tx);
+    let exact = timed("Exact");
     let source = Numbered {
         names: Names::default(),
         id: STARTED_ID,

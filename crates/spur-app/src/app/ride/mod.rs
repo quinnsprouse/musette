@@ -30,8 +30,7 @@ pub mod workout_file;
 
 pub use carry::{Carry, Settle, bounded, nearest};
 pub use controls::{
-    SETTINGS_ACTION, Targets, choose_source, chosen, download_update, move_pill, open_settings,
-    press,
+    Targets, choose_source, chosen, download_update, move_pill, open_settings, press,
 };
 pub use face::{
     CONNECTED, DONE, Face, Lead, Mark, Number, PAUSED, RECONNECTING, Time, Tone, WAITING,
@@ -57,8 +56,8 @@ pub use motion::{Knob, Morph, Shape, Slow, Tuning, Turn};
 pub use motion_stories::{MOVING, Moving, Step, times};
 pub use offer_stories::{OFFERED, Offered, STORY_VERSION};
 pub use overlay::{
-    CLICK_TO_CLOSE, CLICK_TO_OPEN, HintLine, LOG_POLL, Logged, MEASURE_RIDE, MenuItemLink, Overlay,
-    Picked, WORKOUTS_WAIT_MS, poll,
+    AskForWorkouts, CLICK_TO_CLOSE, CLICK_TO_OPEN, HintLine, LOG_POLL, Logged, MAX_ASKED,
+    MEASURE_RIDE, MenuItemLink, Overlay, WORKOUTS_WAIT_MS, poll,
 };
 pub use panel::{
     Column, DEFAULT_SPOT, Free, PANEL_NAME, Row, SPOTS, STAGE, Screen, Spot, configured, placement,
@@ -141,9 +140,9 @@ pub fn apply_settings(handle: &Handle, settings: Settings) {
     });
 }
 
-// why: the rider's own choice from the Workouts screen, or none. The overlay follows it unless Zwift has since named the workout it started.
-pub fn choose_plan(handle: &Handle, plan: spur_core::workout::Plan, picked: Picked) {
-    handle.update_if(move |s, tx| s.choose(plan, picked, tx));
+// why: how a live launch lets the overlay ask for the workouts to be read again: when Zwift launches, and when its log names or starts a workout nothing on offer has.
+pub fn ask_for_workouts_with(handle: &Handle, ask: AskForWorkouts) {
+    handle.update_if(move |s, _| s.ask_for_workouts_with(ask));
 }
 
 // why: the seam for a source of workouts: it offers what it can find by name, under a name of its own, each time its list changes. The overlay looks there for the workout Zwift's log names.

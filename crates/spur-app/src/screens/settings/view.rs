@@ -1,10 +1,10 @@
 use super::{Section, State, overlay, zones};
 use crate::{
-    app::{self, APPEARANCE, Appearance, Route, Screen},
+    app::{self, APPEARANCE, Appearance, Screen},
     tokens::{self, Palette},
     ui::{self, NavKind, Sidebar, icons},
 };
-use rune::{El, Icon, ScrollSpec, col, icon};
+use rune::{El, Icon, ScrollSpec, col, el, icon};
 
 fn section_icon(section: Section) -> &'static Icon {
     match section {
@@ -15,10 +15,9 @@ fn section_icon(section: Section) -> &'static Icon {
     }
 }
 
-fn sidebar(s: &State, p: Palette) -> Sidebar {
-    let home = format!("Back to {}", Route::HOME.title());
-    let show = ui::press_tx(|s: &mut app::State, tx| app::show(s, Route::HOME, tx));
-    let back = ui::icon_button("settings-back", home, &icons::BACK, show, p);
+// why: Settings is the whole window, so its title band holds only the traffic lights: there is nowhere to go back to and no reason to hide the sections. An available update sits alone at the foot of the sidebar, apart from the sections, so it reads as news about the app and not as a place to go.
+fn sidebar(s: &State, update: &app::update::State, p: Palette) -> Sidebar {
+    let update = app::update::sidebar(update, p).map(|row| row.h(tokens::FOOTER_ROW));
     let sections = ui::tablist(
         col(),
         Section::ALL
@@ -43,11 +42,13 @@ fn sidebar(s: &State, p: Palette) -> Sidebar {
                 )
             }),
     );
-    ui::sidebar([
-        ui::title_band(back),
+    let top = [
+        ui::title_band([]),
         ui::sidebar_title(State::TITLE, None, p),
         sections,
-    ])
+        el().grow(1.0),
+    ];
+    ui::sidebar(top.into_iter().chain(update))
 }
 
 fn header(s: &State, p: Palette) -> El {
@@ -100,5 +101,10 @@ pub(super) fn view(s: &app::State, p: Palette) -> El {
             stick_bottom: false,
         })
         .child(col().w_full().py(tokens::SPACE_3XL).child(content));
-    ui::shell(sidebar(settings, p), header(settings, p), page, p)
+    ui::shell(
+        sidebar(settings, &s.update, p),
+        header(settings, p),
+        page,
+        p,
+    )
 }

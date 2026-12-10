@@ -1,6 +1,7 @@
 use crate::screens::SCREENS;
 use crate::support::{State, rect, runtime, settle};
-use rune::Runtime;
+use rune::{Env, Runtime};
+use spur::app::Storage;
 use spur::tokens::WINDOW;
 use std::collections::{HashMap, HashSet};
 
@@ -77,11 +78,24 @@ fn selected_rows(
     selected
 }
 
+fn story(name: &str) -> Runtime<State> {
+    let mut rt = spur::app(Storage::memory()).headless_runtime(WINDOW, Env::new(false, 1.0));
+    rt.frame(0.0);
+    settle(&mut rt);
+    rt.open_playground(name, None);
+    settle(&mut rt);
+    rt
+}
+
+// why: no screen shows a table today, so the kit's own table is checked where it is drawn: in a story. A screen that gains one is checked by the same walk.
 #[test]
 fn a_table_that_holds_a_selected_row_names_it_as_active() {
+    let scenes = spur::spec().scenes.iter();
+    let scenes = scenes.map(|(scene, _)| (*scene, runtime(scene, false, WINDOW)));
+    let stories = spur::story_names().map(|name| (name, story(name)));
     let mut checked: usize = 0;
-    for (scene, _) in spur::spec().scenes {
-        let tree = runtime(scene, false, WINDOW).accessibility_tree();
+    for (place, rt) in scenes.chain(stories) {
+        let tree = rt.accessibility_tree();
         let nodes: HashMap<_, _> = tree.nodes.iter().map(|(id, node)| (*id, node)).collect();
         for (id, table) in nodes
             .iter()
@@ -95,13 +109,16 @@ fn a_table_that_holds_a_selected_row_names_it_as_active() {
                 table
                     .active_descendant()
                     .is_some_and(|active| selected.contains(&active)),
-                "{scene}: {:?} holds a selected row it doesn't name as active",
+                "{place}: {:?} holds a selected row it doesn't name as active",
                 table.author_id()
             );
             checked = checked.saturating_add(1);
         }
     }
-    assert!(checked > 0, "no scene shows a table with a selected row");
+    assert!(
+        checked > 0,
+        "no scene or story shows a table with a selected row"
+    );
 }
 
 #[test]

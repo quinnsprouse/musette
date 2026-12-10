@@ -1,4 +1,5 @@
 pub mod apps;
+pub mod files;
 pub mod follow;
 pub mod glass;
 pub mod journal;

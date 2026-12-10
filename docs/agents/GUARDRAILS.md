@@ -55,7 +55,7 @@ Every rejection prints `path:line: [rule-id] what is wrong and what to do instea
 | --- | --- | --- | --- |
 | `rune-tokens` | Paths into `rune::tok`, in imports and code | `crates/spur-app/src` except `tokens/`, where the theme is defined | `crates/spur-app/src/ui/controls.rs` |
 | `kit-from-tokens` | Any `Kit` constructor, such as `Kit::neutral` or `rune_kit::Kit::from_palette` | `crates/spur-app/src` except `tokens/`, where the theme is defined | `crates/spur-app/src/ui/dialog.rs` |
-| `themed-numbers` | Float literals other than `0.0` and `1.0`, and integers other than `0` and `1` that are suffixed `f32` or `f64` or cast to a float. Includes macros such as `vec!`. Excludes a `const` in a file named `metrics.rs` | `crates/spur-app/src` except `tokens/`, where the theme is defined | `crates/spur-app/src/screens/workouts/metrics.rs` |
+| `themed-numbers` | Float literals other than `0.0` and `1.0`, and integers other than `0` and `1` that are suffixed `f32` or `f64` or cast to a float. Includes macros such as `vec!`. Excludes a `const` in a file named `metrics.rs` | `crates/spur-app/src` except `tokens/`, where the theme is defined | `crates/spur-app/src/screens/settings/metrics.rs` |
 | `palette-colors` | Authored colors: `Color` paths and literals, `hex("..")` and calls to `rgb`, `rgba`, `srgb`, `oklch` and `oklcha` | `crates/spur-app/src` except `tokens/`, where the theme is defined | `crates/spur-app/src/tokens/palette.rs` |
 | `type-scale` | Calls to a `TextStyle` function, which build a text style by hand | `crates/spur-app/src` except `tokens/`, where the theme is defined | `crates/spur-app/src/ui/form.rs` |
 
@@ -65,7 +65,7 @@ Every rejection prints `path:line: [rule-id] what is wrong and what to do instea
 | --- | --- | --- | --- |
 | `shared-imports` | Paths into `screens`, `app` or `spur_core`, through `crate::`, `self::` or `super::`, except the `spur_core::listed!` macro | `ui/` and `recipes/` | `crates/spur-app/src/ui/table.rs`, `crates/spur-app/src/recipes/form.rs` |
 | `screen-imports` | Paths into another screen, through `crate::`, `self::` or any number of `super::`, and a field of `.screens` other than the screen's own | `screens/` | `crates/spur-app/src/app/mod.rs`, `crates/spur-app/src/app/preferences.rs` |
-| `std-glob` | Glob imports from `std` | every crate's `src/` | `crates/spur-app/src/screens/workouts/service/folder.rs` |
+| `std-glob` | Glob imports from `std` | every crate's `src/` | `crates/spur-app/src/app/workouts/folder.rs` |
 
 - `std-glob`: Clippy's wildcard_imports would ban every glob. This rule bans only std's, whose names the boundary rules match.
 
@@ -73,10 +73,10 @@ Every rejection prints `path:line: [rule-id] what is wrong and what to do instea
 
 | Rule | Rejects | Where | Example |
 | --- | --- | --- | --- |
-| `blocking-io` | Paths starting with `std::fs`, `std::net`, `std::process`, `std::thread`, `std::sync::Mutex`, `std::sync::RwLock`, `std::sync::mpsc`, `futures::executor`, `tokio` and `async_std::task::block_on` | `crates/spur-app/src` except a screen's `service` and `store` and the modules under them, which run their blocking calls inside a job | `crates/spur-app/src/screens/workouts/service.rs` |
+| `blocking-io` | Paths starting with `std::fs`, `std::net`, `std::process`, `std::thread`, `std::sync::Mutex`, `std::sync::RwLock`, `std::sync::mpsc`, `futures::executor`, `tokio` and `async_std::task::block_on` | `crates/spur-app/src` except a screen's `service` and `store` and the modules under them, which run their blocking calls inside a job | `crates/spur-app/src/app/workouts/mod.rs` |
 | `prefs-in-frame` | Paths starting with `rune::prefs` | `crates/spur-app/src` except `app/`, where settings live | `crates/spur-app/src/app/preferences.rs`, `crates/spur-app/src/screens/settings/fields.rs` |
-| `unbounded-work` | Paths starting with `async_channel::unbounded`, `std::sync::mpsc::channel` and `std::thread::spawn` | every crate's `src/` | `crates/spur-app/src/screens/workouts/service.rs` |
-| `render-work` | Method calls named `request`, `request_opt`, `request_if_changed`, `spawn`, `lock` and `wait` in view code: `view` functions, functions returning `El` or `Sidebar`, or functions they call in the same file. Excludes closures passed to `on_*` methods or to `press`, `press_tx`, `edit`, `picker` or `dialog`, which run on an event | every crate's `src/` | `crates/spur-app/src/screens/workouts/view.rs` |
+| `unbounded-work` | Paths starting with `async_channel::unbounded`, `std::sync::mpsc::channel` and `std::thread::spawn` | every crate's `src/` | `crates/spur-app/src/app/workouts/mod.rs` |
+| `render-work` | Method calls named `request`, `request_opt`, `request_if_changed`, `spawn`, `lock` and `wait` in view code: `view` functions, functions returning `El` or `Sidebar`, or functions they call in the same file. Excludes closures passed to `on_*` methods or to `press`, `press_tx`, `edit`, `picker` or `dialog`, which run on an event | every crate's `src/` | `crates/spur-app/src/screens/settings/view.rs` |
 
 - `unbounded-work`: Clippy's disallowed_methods could ban these calls but not their imports.
 
@@ -84,13 +84,13 @@ Every rejection prints `path:line: [rule-id] what is wrong and what to do instea
 
 | Rule | Rejects | Where | Example |
 | --- | --- | --- | --- |
-| `handler-size` | A handler closure passed to an `on_*` method or to `press`, `press_tx`, `edit`, `picker` or `dialog`, with more than 2 statements in its block | `crates/spur-app/src` | `crates/spur-app/src/screens/workouts/view.rs` |
+| `handler-size` | A handler closure passed to an `on_*` method or to `press`, `press_tx`, `edit`, `picker` or `dialog`, with more than 2 statements in its block | `crates/spur-app/src` | `crates/spur-app/src/screens/settings/view.rs` |
 
 **Errors and logging**
 
 | Rule | Rejects | Where | Example |
 | --- | --- | --- | --- |
-| `raw-errors` | `format!`, `format_args!`, `write!` and `writeln!` that interpolate a value named `error`, `err` or `e`, inline or as an argument, unless the macro is itself an argument of `log::event(..)` | `crates/spur-app/src` | `crates/spur-app/src/screens/workouts/words.rs`, `crates/spur-app/src/recipes/remote.rs` |
+| `raw-errors` | `format!`, `format_args!`, `write!` and `writeln!` that interpolate a value named `error`, `err` or `e`, inline or as an argument, unless the macro is itself an argument of `log::event(..)` | `crates/spur-app/src` | `crates/spur-app/src/recipes/remote.rs` |
 | `print` | `println!`, `eprintln!`, `print!` and `eprint!`, by name, inside other macros too | `crates/spur-app/src` except `log.rs` and `main.rs`, the diagnostics sink and the protocol source for scripts | `crates/spur-app/src/app/preferences.rs` |
 
 - `print`: Clippy's print_stdout and print_stderr would need exceptions in the two files allowed to print. This rule limits the ban by file and names the sink.
@@ -100,7 +100,7 @@ Every rejection prints `path:line: [rule-id] what is wrong and what to do instea
 | Rule | Rejects | Where | Example |
 | --- | --- | --- | --- |
 | `atomic-writes` | `fs::write`, called or imported | `crates/spur-app/src` | `crates/spur-app/src/app/preferences.rs` |
-| `core-io` | Paths starting with `std::fs`, `std::net`, `std::process`, `std::thread`, `std::env` and `std::time` | `crates/spur-core/src` | `crates/spur-app/src/screens/workouts/service/folder.rs` |
+| `core-io` | Paths starting with `std::fs`, `std::net`, `std::process`, `std::thread`, `std::env` and `std::time` | `crates/spur-core/src` | `crates/spur-app/src/app/workouts/folder.rs` |
 | `core-order` | Paths through `HashMap`, `HashSet`, `hash_map` and `hash_set` | `crates/spur-core/src` | `crates/spur-app/src/app/preferences.rs` |
 | `virtual-rows` | `table_row` and `card` outside a closure passed to `table_rows` or `.virtual_rows`, or outside a function in the same file whose every caller is such a closure or such a function | `screens/` and `recipes/` | `crates/spur-app/src/recipes/list.rs`, `crates/spur-app/src/ui/table.rs` |
 
@@ -119,14 +119,14 @@ Every rejection prints `path:line: [rule-id] what is wrong and what to do instea
 
 | Rule | Rejects | Where | Example |
 | --- | --- | --- | --- |
-| `comments` | Line comments other than `// why:` and `// SAFETY:`, doc comments and block comments | every crate's `src/` and `crates/*/tests` and `xtask/tests` | `crates/spur-app/src/screens/workouts/service/folder.rs` |
-| `file-length` | Files over 300 lines | every crate's `src/` and `crates/*/tests` and `xtask/tests` | `crates/spur-app/src/screens/workouts/view.rs` |
+| `comments` | Line comments other than `// why:` and `// SAFETY:`, doc comments and block comments | every crate's `src/` and `crates/*/tests` and `xtask/tests` | `crates/spur-app/src/app/workouts/folder.rs` |
+| `file-length` | Files over 300 lines | every crate's `src/` and `crates/*/tests` and `xtask/tests` | `crates/spur-app/src/screens/settings/view.rs` |
 
 **Tests**
 
 | Rule | Rejects | Where | Example |
 | --- | --- | --- | --- |
-| `test-asserts` | A `#[test]` with no `assert*` macro and no call to a function or method named `assert*` | `crates/*/tests` and `xtask/tests` | `crates/spur-app/tests/app/workouts/choosing.rs` |
+| `test-asserts` | A `#[test]` with no `assert*` macro and no call to a function or method named `assert*` | `crates/*/tests` and `xtask/tests` | `crates/spur-app/tests/app/workouts/folder.rs` |
 | `test-sleep` | Calls to a function named `sleep` | `crates/*/tests` and `xtask/tests` except a test file named `support.rs`, which holds shared helpers for bounded waits | `crates/spur-app/tests/app/support.rs` |
 
 **Whole tree**
@@ -167,10 +167,10 @@ Every rejection prints `path:line: [rule-id] what is wrong and what to do instea
 
 The rules inspect source code without tracking its effects.
 
-- `blocking-io` checks a blocking call's location, not whether it runs in a job. Each store method takes a `Background` to enforce that requirement ([Reads and writes](ARCHITECTURE.md#reads-and-writes)).
+- `blocking-io` checks a blocking call's location, not whether it runs in a job. A function that blocks takes something only a job has, such as its `Cancel`, to enforce that requirement ([Reads and writes](ARCHITECTURE.md#reads-and-writes)).
 - `syn` doesn't resolve names. In view and row code, the call graph identifies functions by their bare names within one file. `render-work` misses a request in another file's helper unless the helper returns `El` or `Sidebar`. `virtual-rows` rejects a row built by another file's helper.
 - Inside a macro, the walker reads comma-separated expressions, as in `vec!`, `format!`, and the rows of `app::gated!`. It reads a body in braces as items. It also reads a `macro_rules!` transcriber as items once its `$` fragments read as plain names. That lets it check the dispatch expanded by `screens!`.
-- The walker can't read a macro call in the macro's own syntax, such as `screens! { Workouts => workouts }`. Nor can it read a transcriber that is an expression, as in `app::gated!`, or inserts a visibility, type, or attribute, as in `spur_core::listed!`. Review those by hand.
+- The walker can't read a macro call in the macro's own syntax, such as `screens! { Settings => settings }`. Nor can it read a transcriber that is an expression, as in `app::gated!`, or inserts a visibility, type, or attribute, as in `spur_core::listed!`. Review those by hand.
 
 When changing the policy, prefer a compiler or Clippy rule over a new rule in `xtask`. Prove each rule's accepted and rejected cases in `xtask/tests/`. Fix false positives in the checker instead of adding escapes to the app's code.
 

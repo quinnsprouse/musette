@@ -25,7 +25,7 @@ pub fn status(input: &MenuInput<'_>) -> (String, String) {
     let name = plan_name(input.plan);
     let chosen = || {
         name.clone()
-            .unwrap_or_else(|| "No workout chosen".to_owned())
+            .unwrap_or_else(|| "No workout running".to_owned())
     };
     let text = |line: &str| line.to_owned();
     match &input.snapshot.phase {

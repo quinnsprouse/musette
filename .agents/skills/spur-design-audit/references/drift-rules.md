@@ -11,7 +11,7 @@
 | Incomplete type | A heading in a weight its peers don't share | Compare the peers in the render |
 | State drift | A correct default but incorrect hover, pressed, selected, focus, or disabled states | The state exists, and the fix preserves its meaning |
 | State drift | Two states merged, or one faked with opacity | The fix keeps both meanings |
-| Appearance drift | Correct in light, incorrect in dark or Increase Contrast | Read the dark renders and `workouts/contrast` |
+| Appearance drift | Correct in light, incorrect in dark or Increase Contrast | Read the dark renders and `settings/contrast` |
 | Appearance drift | A hover or a selection that barely shows | Judge it in the render. `tests/app/contrast.rs` measures only readability |
 | Surface mismatch | A rule drawn with a child or a border where `p.hairline` belongs | Check the render at the shipping size |
 | Surface mismatch | A child painted over a border, or a shadow built by hand | Check the render at the shipping size |

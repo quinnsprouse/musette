@@ -5,9 +5,10 @@ mod scenes;
 mod screen;
 mod storage;
 pub mod update;
+pub mod workouts;
 
+pub use crate::gated;
 pub use crate::screens::Route;
-pub(crate) use actions::gated;
 pub use actions::{Action, Menu, Scope, actions, menu_items};
 pub use preferences::{
     APPEARANCE, Appearance, FTP, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, LEARNED_FTP,
@@ -31,6 +32,7 @@ type Wake = Arc<OnceLock<Waker>>;
 
 pub struct State {
     pub update: update::State,
+    pub workouts: workouts::State,
     pub route: Route,
     pub screens: Screens,
     pub preferences: Preferences,
@@ -52,6 +54,7 @@ impl State {
     fn with(storage: Storage, preferences: Preferences, screens: Screens, wake: Wake) -> State {
         State {
             update: update::State::new(forward(&wake)),
+            workouts: workouts::State::new(&storage, forward(&wake)),
             route: Route::HOME,
             screens,
             preferences,
@@ -67,7 +70,7 @@ impl State {
     }
 
     pub fn is_busy(&self) -> bool {
-        self.update.is_busy() || self.screens.is_busy()
+        self.update.is_busy() || self.workouts.is_busy() || self.screens.is_busy()
     }
 
     // why: what a screen built after the window opened, as a scene builds one, gives its jobs.
@@ -97,18 +100,19 @@ pub fn setup(s: &mut State, waker: Waker) {
     launched(s);
 }
 
-// why: setup runs after init, where main.rs hands over the overlay; only then may the screens feed it, and the saved workout is chosen again once the list has loaded. The overlay took the saved settings when it was made.
+// why: setup runs after init, where main.rs hands over the overlay; only then may the workouts be offered to it. The overlay took the saved settings when it was made.
 fn launched(s: &mut State) {
     let Some(link) = &s.ride else {
         return;
     };
-    s.screens.live(&s.storage, &link.overlay);
+    s.workouts.live(link);
 }
 
 pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     let updated = s.update.poll(tx);
     offer_update(s);
-    s.screens.poll(tx) || updated
+    let offered = s.workouts.poll();
+    s.screens.poll(tx) || updated || offered
 }
 
 // why: the checker stays the owner of what is available; each time a check answers, the overlay is told the newer version or that there is none. Tests, scenes and measurement runs have no overlay, and there the answer is left with the checker.

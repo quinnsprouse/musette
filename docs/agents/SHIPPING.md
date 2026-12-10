@@ -12,7 +12,7 @@
 ## Where data lives
 
 - Preferences and data share the folder `rune::prefs::Prefs` uses for the identifier, described in [Rune](RUNE.md#menus-shortcuts-and-preferences). It holds `prefs.json` and any file a screen's store saves. `cargo run` and the bundled app use the same folder because both read the identifier from `app.json`.
-- A new identifier starts with an empty folder and default preferences, so the FTP, zones and chosen workout reset. The old folder stays in place, so existing installs lose access to their data unless your app moves it.
+- A new identifier starts with an empty folder and default preferences, so the FTP and zones reset. The old folder stays in place, so existing installs lose access to their data unless your app moves it.
 
 ## Before you ship outside your Mac
 

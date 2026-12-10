@@ -1,9 +1,10 @@
+mod asking;
 mod numbered;
 
 use crate::support::Folder;
 use rune::Tx;
 use spur::app::ride::{
-    Finder, LogSource, Names, Overlay, Picked, WORKOUTS_WAIT_MS, name_key, now_ms, words,
+    Finder, LogSource, Names, Overlay, WORKOUTS_WAIT_MS, name_key, now_ms, words,
 };
 use spur_core::ride::{Config, Event, NumbersOnly, Phase, Sensor};
 use spur_core::workout::{Block, NumbersOnlyReason, Plan, Workout};
@@ -93,7 +94,7 @@ fn cannot_find(name: &str) -> Phase {
 }
 
 #[test]
-fn the_workout_zwift_names_is_followed_from_its_start_line_with_nothing_chosen() {
+fn the_workout_zwift_names_is_followed_from_its_start_line() {
     let folder = Folder::new("ride-follow-live");
     let from_s = ago(60);
     folder.write("Log.txt", &log(from_s, &[]));
@@ -195,80 +196,6 @@ fn a_named_workout_nothing_has_keeps_the_numbers_and_says_it_cannot_be_found() {
         matches!(at, Some((0, left)) if (255..=270).contains(&left)),
         "a workout that appears later is followed from the start line, got {at:?}"
     );
-}
-
-#[test]
-fn a_choice_made_by_hand_after_the_name_wins_until_zwift_names_another() {
-    let folder = Folder::new("ride-follow-override");
-    let from_s = ago(40);
-    folder.write("Log.txt", &log(from_s, &[(0, NAME_LINE), (9, START_LINE)]));
-    let mut overlay = reading(&folder);
-    let mut tx = Tx::default();
-    let (named, second, hand) = (timed("Named"), timed("Second"), timed("By hand"));
-    let list = listed(&[(NAMED, &named), ("Second", &second)]);
-    overlay.offer_workouts(SOURCE, Arc::clone(&list), &mut tx);
-    assert_eq!(overlay.ride().plan(), &named);
-
-    overlay.choose(hand.clone(), Picked::Now, &mut tx);
-    assert_eq!(overlay.ride().plan(), &hand);
-    let at = block_and_left(&overlay);
-    assert!(
-        matches!(at, Some((0, _))),
-        "Zwift's start is kept, got {at:?}"
-    );
-    overlay.offer_workouts(SOURCE, list, &mut tx);
-    assert_eq!(overlay.ride().plan(), &hand, "a reload leaves the choice");
-
-    overlay.choose(Plan::None, Picked::Now, &mut tx);
-    assert_eq!(
-        overlay.ride().plan(),
-        &named,
-        "clearing follows Zwift again"
-    );
-
-    overlay.choose(hand.clone(), Picked::Now, &mut tx);
-    overlay.choose(Plan::None, Picked::Earlier, &mut tx);
-    assert_eq!(overlay.ride().plan(), &named, "so does its file going");
-
-    overlay.choose(hand.clone(), Picked::Now, &mut tx);
-    let next = "WorkoutDatabase::SetActiveWorkout(Second)";
-    append(&folder, from_s.saturating_add(30), next);
-    overlay.read_log(&mut tx);
-    assert_eq!(overlay.ride().plan(), &second);
-}
-
-#[test]
-fn an_earlier_choice_gives_way_to_the_workout_zwift_names_found_or_not() {
-    let folder = Folder::new("ride-follow-earlier");
-    let from_s = ago(40);
-    folder.write("Log.txt", &log(from_s, &[]));
-    let mut overlay = reading(&folder);
-    let mut tx = Tx::default();
-    let (named, saved) = (timed("Named"), timed("Saved"));
-    overlay.choose(saved.clone(), Picked::Earlier, &mut tx);
-    overlay.offer_workouts(SOURCE, listed(&[(NAMED, &named)]), &mut tx);
-    assert_eq!(overlay.ride().plan(), &saved, "nothing named yet");
-
-    append(&folder, from_s.saturating_add(10), NAME_LINE);
-    overlay.read_log(&mut tx);
-    assert_eq!(overlay.ride().plan(), &named);
-    overlay.choose(saved.clone(), Picked::Earlier, &mut tx);
-    assert_eq!(overlay.ride().plan(), &named, "the list loading again");
-
-    let unknown = "WorkoutDatabase::SetActiveWorkout(Nothing has this name)";
-    append(&folder, from_s.saturating_add(20), unknown);
-    overlay.read_log(&mut tx);
-    let unfound = Plan::NumbersOnly {
-        name: Arc::from("Nothing has this name"),
-        reason: NumbersOnlyReason::NotFound,
-    };
-    assert_eq!(
-        overlay.ride().plan(),
-        &unfound,
-        "a choice made for an earlier ride is not followed for another workout"
-    );
-    overlay.choose(saved.clone(), Picked::Now, &mut tx);
-    assert_eq!(overlay.ride().plan(), &saved, "one made now is");
 }
 
 #[test]

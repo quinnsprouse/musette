@@ -24,15 +24,12 @@ pub(crate) const RAW_ERRORS: Rule = Rule {
     },
     message: || {
         format!(
-            "This formats a raw error into text that can reach the screen, and a person can't act on a raw error. Map it to a sentence a person can act on, as Failure::message in crates/spur-app/src/recipes/remote.rs does, and send the raw error to crate::{}. crates/spur-app/src/screens/workouts/words.rs turns a file's ReadError into such a sentence.",
+            "This formats a raw error into text that can reach the screen, and a person can't act on a raw error. Map it to a sentence a person can act on, as Failure::message in crates/spur-app/src/recipes/remote.rs does, and send the raw error to crate::{}.",
             LOG.join("::")
         )
     },
-    example: &[
-        "crates/spur-app/src/screens/workouts/words.rs",
-        "crates/spur-app/src/recipes/remote.rs",
-    ],
-    shows: &["ReadError", "Failure"],
+    example: &["crates/spur-app/src/recipes/remote.rs"],
+    shows: &["Failure"],
     reason: None,
 };
 

@@ -1,7 +1,7 @@
 use crate::support::Folder;
 use spur::app::ride::Finder;
 use spur::app::ride::builtin::{ARCHIVE, PATCHED, Places, places};
-use spur::screens::workouts::load_shipped as load;
+use spur::app::workouts::load_shipped as load;
 use spur_core::workout::{NumbersOnlyReason, Plan};
 use spur_core::zwift_wad::{HEADER_BYTES, VERSION, checksum};
 use std::fs;

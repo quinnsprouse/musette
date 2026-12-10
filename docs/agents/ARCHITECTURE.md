@@ -37,6 +37,7 @@ Everything here runs on the main thread and reports through callbacks.
 | `status_item` | `StatusItem`, the menu-bar item and its menu |
 | `journal` | `Journal`, one ride's journal file, written a line at a time |
 | `on_main` | `OnMain`, which holds a value that may be touched only on the main thread |
+| `files` | `list` and `read`, the bounded folder and file reads that an app-wide feature runs inside a job. Unlike the rest, they block and are called from a worker |
 | `xtask` | Checks and tooling, never shipped | Its own tools |
 
 ## Layout
@@ -52,6 +53,7 @@ Paths are under `crates/spur-app/`.
 | `src/jobs.rs` | `Jobs`, for all background work |
 | `src/app/mod.rs` | The frame's root `State`, init, setup, poll, key, and view |
 | `src/app/update/` | App-wide update state, transport, dialog, sidebar row, and scenes |
+| `src/app/workouts/` | The workouts the overlay can follow, read on a worker with no screen of their own. See [Reads and writes](#reads-and-writes) |
 | `src/app/screen.rs` | The `Screen` trait |
 | `src/app/actions.rs` | Actions, the menu bar, and `gated!` |
 | `src/app/preferences.rs` | Preference keys and the values shared by two screens |
@@ -59,8 +61,7 @@ Paths are under `crates/spur-app/`.
 | `src/app/ride/` | The overlay, its live sources, the menu-bar item, and its stories. See [The overlay](#the-overlay) |
 | `src/app/scenes.rs` | `State::scene()`, where every scene starts |
 | `src/screens/mod.rs` | The `screens!` list |
-| `src/screens/settings/mod.rs` | Settings, the smallest complete screen |
-| `src/screens/workouts/mod.rs` | Workouts, the home screen and the model for reads |
+| `src/screens/settings/mod.rs` | Settings, the home screen and the only one: the window shows nothing else |
 | `src/recipes/mod.rs` | One Playground story per pattern and the `Design/Tokens` page |
 | `src/ui/mod.rs` | The shell and the shared controls, free of domain types |
 | `src/tokens/mod.rs` | Every color, metric, and type style |
@@ -71,37 +72,38 @@ A screen is a folder under `src/screens/`. `cargo xtask new screen <name>` write
 | File | Holds |
 | --- | --- |
 | `mod.rs` | `State`, `impl Screen`, small state methods, and constructors for scenes |
-| `view.rs` | `view`. After about 150 lines, split it by region into neighboring files, as `screens/workouts/` does |
+| `view.rs` | `view`. After about 150 lines, split it by region into neighboring files, as `screens/settings/` does with `zones.rs` and `overlay.rs` |
 | `keys.rs` | Unmodified keys. A chord is an [action](#actions-and-keys) |
 | `scenes.rs` | `SCENES` and the scene functions |
 | `actions.rs` | `ACTIONS`, once there are several actions |
-| `service.rs` | Jobs, with submodules as needed, as in `screens/workouts/service/folder.rs` |
+| `service.rs` | Jobs, with submodules as needed. No screen has one today; `app/workouts/` has the same shape for a feature with no screen |
 | `store.rs` | File storage, once the screen saves anything, with its format in a module under it |
 
 ## Rules of the structure
 
 1. **One list of screens.** `screens!` in `screens/mod.rs` has one line per screen, and its first line is `Route::HOME`. `app/` names no screen. A screen builds its `crate::jobs::Jobs` from the waker that `open` and `scene` receive, so each job result wakes the window. `screen-shape` enforces the folder structure and list entry.
-2. **One root state.** `app::State` holds the route, each screen's `State` under `screens`, as in `s.screens.workouts`, and the frame's state, such as preferences.
-3. **Handlers narrow the root state.** Rune has [no lenses](RUNE.md#state-and-handlers), so handlers are closures over `app::State`. Pass the narrowest state a screen function needs, as in `|s: &mut app::State| service::reload(&mut s.screens.workouts)`. Pass the root state only when the function needs the route or preferences. `handler-size` limits handlers to two statements.
+2. **One root state.** `app::State` holds the route, each screen's `State` under `screens`, as in `s.screens.settings`, and the frame's state, such as preferences.
+3. **Handlers narrow the root state.** Rune has [no lenses](RUNE.md#state-and-handlers), so handlers are closures over `app::State`. Pass the narrowest state a screen function needs, as in `|s: &mut app::State| s.screens.settings.section = section`. Pass the root state only when the function needs the route or preferences. `handler-size` limits handlers to two statements.
 4. **Screens never import each other.** `screen-imports` rejects imports from another screen. Values shared by two screens, such as `Appearance`, live in `app/preferences.rs`. Copy recipes instead of importing `crate::recipes`, so the recipes remain free to change. `duplicates` accepts a recipe's function copied as it is.
 5. **Shared code has no screen dependencies.** `shared-imports` forbids `ui/` and `recipes/` from importing `screens`, `app`, or `spur_core`, except `spur_core::listed!`. You can replace each screen without changing shared code.
-6. **Blocking I/O runs in a job.** `blocking-io` allows it only in a screen's service or store. The policy can't tell whether a call runs in a job, so each store method takes a [`Background`](#reads-and-writes). The exception is `Preferences`, which writes `rune::prefs::Prefs` from handlers as Rune intends, under `prefs-in-frame`.
-7. **Routing stays in the window.** `app::show` switches the route at once. Escape and back buttons go to `Route::HOME`. Every screen's `poll` runs regardless of the route, so a hidden screen can receive a job result.
-8. **Scenes reach their state the way the app does.** Name a scene `<screen>/<state>` in lowercase, as in `workouts/missing`, and list it in `SCENES`. Each scene starts from `app::State::scene()` and calls the running app's functions, so it can't show an unreachable state. Scenes leave no work pending. Workouts' scenes therefore publish made-up workouts through `service::publish` and start no read.
+6. **Blocking I/O runs in a job.** `blocking-io` allows it only in a screen's service or store, and a feature with no screen keeps its blocking calls in `spur-platform`. The policy can't tell whether a call runs in a job, so a function that blocks takes something only a job has, as `folder::read` in `app/workouts/` takes the job's `Cancel` ([Reads and writes](#reads-and-writes)). The exception is `Preferences`, which writes `rune::prefs::Prefs` from handlers as Rune intends, under `prefs-in-frame`.
+7. **Routing stays in the window.** `app::show` switches the route at once. On any other screen, Escape and a back button go to `Route::HOME`; Settings is home and has neither. Every screen's `poll` runs regardless of the route, so a hidden screen can receive a job result.
+8. **Scenes reach their state the way the app does.** Name a scene `<screen>/<state>` in lowercase, as in `settings/power-wrong`, and list it in `SCENES`. Each scene starts from `app::State::scene()` and calls the running app's functions, so it can't show an unreachable state. Scenes leave no work pending. The update row's scenes therefore publish a made-up release through `update::State::publish` and start no check.
 9. **A listed enum includes its list.** When a picker, tabs, or a sidebar show an enum's variants, declare it with `spur_core::listed!`. The macro adds `ALL`, so nobody writes the list by hand.
 
 ## Reads and writes
 
-Workouts is the model for a screen that reads files. `screens/workouts/service.rs` starts the read and lands its answer, `screens/workouts/service/folder.rs` does the blocking reads inside the job, and `screens/workouts/words.rs` words each failure for a person. Follow these rules.
+`app/workouts/` is the model for reading files. It has no screen, because the rider never chooses a workout: `mod.rs` starts the read and lands its answer, `folder.rs` and `shipped.rs` decide what is read inside the job, and the calls that block are `list` and `read` in `spur-platform`'s `files`. A screen that reads files keeps the same shape in its `service.rs`, where `blocking-io` lets it call `std::fs` itself. Follow these rules.
 
-- Data is available only after a load succeeds. The `Source` is `Loading`, `Ready(Arc<[Entry]>)`, or `Failed(FolderError)`.
-- `service::publish` alone changes the source state. It hands the overlay the chosen workout's plan when it changed, then `Shelves`: the list as `names` with the workouts Zwift ships behind it, where the overlay finds the workout Zwift starts. One background read brings back both, and a folder that cannot be read still leaves Zwift's own workouts on offer.
+- Data is available only after a load succeeds. `workouts::State` offers the overlay nothing until its first read has answered.
+- `workouts::State::poll` alone changes what is on offer: `Shelves`, the rider's own workouts as `Names` with the workouts Zwift ships behind them, where the overlay finds the workout Zwift starts. One background read brings back both, and a folder that cannot be read still leaves Zwift's own workouts on offer.
+- The first read starts when the state is made. After that the overlay asks for one through `ride::ask_for_workouts_with`: each time Zwift's game launches, and once for each workout Zwift names or starts that nothing on offer has. It remembers up to `MAX_ASKED` of those, so a workout that is never found costs one read.
 - Each kind of work has its own `Jobs`. Starting a job supersedes the one in progress on the same instance. `is_busy` covers every `Jobs` because tests wait for it to turn false.
 - Long jobs check their `Cancel` as they run, as `folder::read` does between files, so superseded work frees its worker.
 - Every read is bounded by a named constant: `MAX_FOLDERS`, `MAX_FILES` and `MAX_FILE_BYTES`.
-- `Jobs::take` returns `Err(Lost)` when a job ends without a result, as a panicked job does. A lost load becomes a failure with Try again. The shipped build ends on a panic instead, so there a panicked job closes the app ([Performance](PERFORMANCE.md#binary-size)).
-- Every function that touches disk takes a `&service::Background`. Only the service can make one, so a handler or a view can't read a file by mistake.
-- A file the screen can't use is listed with its reason, not hidden. A folder it can't read replaces the list with its message and Try again. `crate::log` gets the full error.
+- `Jobs::take` returns `Err(Lost)` when a job ends without a result, as a panicked job does. A lost read here is logged and what was on offer stays; on a screen a lost load becomes a failure with Try again. The shipped build ends on a panic instead, so there a panicked job closes the app ([Performance](PERFORMANCE.md#binary-size)).
+- Every function here that touches disk is private to the feature and takes the job's `Cancel` or runs from the job's closure, so a handler or a view can't read a file by mistake.
+- Nothing here is shown, because nothing here is the rider's to fix while riding. A file that can't be used and a folder that can't be read go to `crate::log`. A folder that is not there is the usual case and is not logged. A screen that reads for a person shows the reason and Try again instead, as `Recipes/Remote` does.
 - The person's own folders are read only on a live launch, as `ride::workouts_folder` decides. `Storage::workouts` names the folder, and tests name a temporary one with `Storage::with_workouts`.
 
 A screen that saves follows the same shape with a `store.rs`: writes are pessimistic and run one at a time, the source changes only when the save succeeds, a new value passes the same check as a loaded one, the file is written through a temporary file and a rename, and its format carries a version number that a newer build raises and an older file still reads.
@@ -110,7 +112,7 @@ A screen that saves follows the same shape with a `store.rs`: writes are pessimi
 
 `Recipes/Remote` in `recipes/remote.rs` is the model for a screen that gets data from a server. Copy `Transport`, `Refusal`, `Failure`, `fetch`, `load`, and `poll` into the screen's `service.rs`. Copy `Load` and the recipe's `State` fields into the screen's `mod.rs`. Build `reads` from the waker that `open` receives. The recipe uses `App::handle()` only because a story has no `setup`. Copy the list in `recipes/remote/view.rs` with its `Selection`, and pass the keys to `ui::list_key` from the screen's `keys.rs`.
 
-Start the first load in `open`, as `State::new` does in the recipe. `open` runs for every screen at launch, and `app::show` only switches the route, so the answer is usually there when the screen appears. Reload and Try again load again. Give the screen its own `scene` that starts no request, as Workouts does.
+Start the first load in `open`, as `State::new` does in the recipe. `open` runs for every screen at launch, and `app::show` only switches the route, so the answer is usually there when the screen appears. Reload and Try again load again. Give the screen its own `scene` that starts no request.
 
 - Call the blocking `Transport` only inside a job. Don't add an async runtime. Jobs already run off the main thread, so a runtime adds an unnecessary scheduler and binary size.
 - Convert each error to a typed `Failure` where it happens, and send the underlying error to `crate::log`. Show `Failure::title()` and `Failure::message()` in the view, never the raw error. Offline has its own title and message, with Try again.
@@ -133,18 +135,18 @@ Keep every call to the crate in the transport because `blocking-io` doesn't reco
 
 ## Storage and preferences
 
-A preference controls the app's setup, such as its appearance, the FTP or the chosen workout. The app works without a preference, so it only logs a failed write. Data is anything a person made or would miss, such as a saved list they built. Even one small list goes through its screen's store and write path, because only that path can show a failed save and offer a retry.
+A preference controls the app's setup, such as its appearance or the FTP. The app works without a preference, so it only logs a failed write. Data is anything a person made or would miss, such as a saved list they built. Even one small list goes through its screen's store and write path, because only that path can show a failed save and offer a retry.
 
-- The owner of a preference declares its typed key, as `screens/workouts/mod.rs` declares `CHOSEN`. Read and write it with `s.preferences.get` and `s.preferences.set`. Keys shared by two screens, or by a screen and the frame, live in `app/preferences.rs`, as the overlay's settings do in `app/preferences/overlay.rs`.
-- The key string is the stored name. Renaming a key or changing its type resets the preference to its default for everyone who saved it.
+- The owner of a preference declares its typed key with `Pref::new`. Read and write it with `s.preferences.get` and `s.preferences.set`. Keys shared by two screens, or by a screen and the frame, live in `app/preferences.rs`, as `APPEARANCE` does, and the overlay's settings in `app/preferences/overlay.rs`. A screen declares a key only it uses in its own `mod.rs`.
+- The key string is the stored name. Renaming a key or changing its type resets the preference to its default for everyone who saved it. A saved key that nothing declares any more is ignored, as the `workout` key of earlier versions is.
 
 ## Actions and keys
 
-A screen lists its own `ACTIONS` through `app::gated!`, as in `screens/workouts/mod.rs`. `app/actions.rs` builds the menu bar from every screen's list and matches the same chords in `app::key`, so the menu bar and headless tests agree.
+A screen lists its own `ACTIONS` through `app::gated!`. Settings lists none, because the window has nowhere else to go and nothing to reload. `app/actions.rs` builds the menu bar from every screen's list and matches the same chords in `app::key`, so the menu bar and headless tests agree.
 
 - Make a chord an action instead of a case in `keys.rs`, so it appears in the menu bar. An action with `shortcut: None` is only a menu item, which is enough to open a screen.
-- `Scope::Showing` acts while its screen is visible. `Scope::Anywhere` acts on any screen, as Settings… does. Neither acts behind a modal.
-- A row's `run` calls one operation that does nothing when unavailable. The control uses the same check for its enabled state, as Reload in `screens/workouts/view.rs` is disabled while a read is under way.
+- `Scope::Showing` acts while its screen is visible. `Scope::Anywhere` acts on any screen, as Check for Updates… does. Neither acts behind a modal.
+- A row's `run` calls one operation that does nothing when unavailable. The control uses the same check for its enabled state.
 - `app::key` ignores keys while anything is modal. Otherwise, it tries the actions, then the current screen's `keys.rs`.
 
 ## App-wide features
@@ -153,7 +155,7 @@ A feature that belongs to no screen lives in its own folder under `app/`, with i
 
 - **State and work.** `update::State` owns a `Jobs` for each kind of work, and `app::poll` polls it beside the screens. A call that blocks or starts a process lives in `spur-platform`, because `blocking-io` covers all of `app/`.
 - **Dialog.** `app::view` draws the route, then the feature adds its dialog on top with `ui::dialog`. `State::is_modal` is true while it is open, so no screen takes keys or actions behind it.
-- **Sidebar.** The feature offers its row as a function, as `update::sidebar` does, and the home screen's sidebar places it.
+- **Sidebar.** The feature offers its row as a function, as `update::sidebar` does, and the home screen's sidebar places it: Settings puts it at the foot of its sidebar.
 - **Actions and scenes.** `actions()` in `app/actions.rs` and `scenes()` in `app/scenes.rs` each add the feature's list after the screens'.
 
 ### Updates
@@ -172,12 +174,12 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 
 | File | Holds |
 | --- | --- |
-| `mod.rs` | The doors everything else uses: `send`, `reading`, `apply_settings`, `choose_plan`, `offer_workouts`, and `offer_update` |
+| `mod.rs` | The doors everything else uses: `send`, `reading`, `apply_settings`, `offer_workouts`, `ask_for_workouts_with`, and `offer_update` |
 | `launch.rs` | `launch`, which tells a plain launch, `--replay`, `--bench`, and everything else apart, and `workouts_folder` |
 | `overlay.rs` | `Overlay`, which owns the `Ride` |
-| `follow.rs` in `overlay/` | Which workout the ride follows: the one Zwift's log starts, found by the number on its start line or by its name, or the rider's own choice. It also reads the log, and on a live launch holds the first read for up to `WORKOUTS_WAIT_MS` until the workouts have loaded |
+| `follow.rs` in `overlay/` | Which workout the ride follows: the one Zwift's log starts, found by the number on its start line or by its name, and nothing else. It also reads the log, on a live launch holds the first read for up to `WORKOUTS_WAIT_MS` until the workouts have loaded, and asks for the workouts to be read again when Zwift launches or starts one that nothing has |
 | `library.rs` | `Finder`, the seam for finding a workout by name or by the number Zwift logs, `Names`, a source that holds its workouts, and `Library`, every source offered so far |
-| `builtin.rs` | `Builtin`, the workouts Zwift ships, found by number or by name, and `Places`, where its install keeps them. The Workouts screen's service reads them on a worker with `load_shipped`, only on a live launch (`builtin_places`), and nothing of Zwift's is ever written |
+| `builtin.rs` | `Builtin`, the workouts Zwift ships, found by number or by name, and `Places`, where its install keeps them. `app/workouts/` reads them on a worker with `load_shipped`, only on a live launch (`builtin_places`), and nothing of Zwift's is ever written |
 | `learned.rs` in `overlay/` | `tell_ftp`, which has the window save the FTP that Zwift's targets showed, through `save_learned_ftp` |
 | `clock.rs` in `overlay/` | `poll`, which wakes when the ride says the next thing changes and rests until then, and `ask_wake`, the one place the ride's wake is asked for |
 | `reach.rs`, and `reach.rs` in `overlay/` | `zone`, the part of the screen a pointer must be in to touch the pill, and `listen`, which has the panel listen for the pointer only there or while the pill is held |
@@ -215,8 +217,8 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 
 - Settings, the menu, and a drag change the pill's position through one function, `app::set_position`, which saves the preference and moves the pill.
 - The panel never follows the pointer. Sideways travel is an offset inside the strip, and only a change of row moves the window, stepped from `poll` on the same spring the offset uses.
-- The saved settings reach the overlay when it is made, before its first frame. The saved workout reaches it once the Workouts list has loaded, through `service::publish`.
-- The rider never has to choose a workout. Zwift's log names the workout it is about to start and prints a number for it on the start line, and the overlay follows that workout from any source offered through `offer_workouts`. The number is asked first through `find_id`, because several of Zwift's own workouts share a name; then the name, which matches whatever its case and spacing, as `name_key` decides. A choice made by hand after the name leads until Zwift names another workout. A workout no source has shows numbers only with `NumbersOnlyReason::NotFound`, even over a choice saved from an earlier ride, and one of Zwift's with a block the decoder refuses shows numbers only with `NumbersOnlyReason::Unsupported`. Add a source of workouts by implementing `Finder` and offering it under its own name; the ride code stays as it is.
+- The saved settings reach the overlay when it is made, before its first frame.
+- The rider never has to choose a workout. Zwift's log names the workout it is about to start and prints a number for it on the start line, and the overlay follows that workout from any source offered through `offer_workouts`. The number is asked first through `find_id`, because several of Zwift's own workouts share a name; then the name, which matches whatever its case and spacing, as `name_key` decides. A workout no source has shows numbers only with `NumbersOnlyReason::NotFound`, and one of Zwift's with a block the decoder refuses shows numbers only with `NumbersOnlyReason::Unsupported`. Add a source of workouts by implementing `Finder` and offering it under its own name; the ride code stays as it is.
 - The rider never has to type an FTP. Zwift keeps it on its servers, so nothing on the Mac states it, but every target Zwift sets is a share of it, to the nearest `TARGET_STEP_WATTS`, and the workout says which share. `FtpLearner` takes each target as a stretch of FTPs that could have given it and answers with the FTP the most targets allow. A trainer matched to a separate power meter is sent nudged numbers, which show as targets off those steps; after `NUDGED_AFTER` of them the targets are set aside, they stop counting as evidence of a skipped block, and each steady block's target is read from the power the rider held through it. `Ride::ftp` is the FTP in use, `Config::learn_ftp` is off when the rider typed their own in Settings, which then always wins, and the answer is saved as `LEARNED_FTP` so the next launch starts from it.
 - The update notice never takes room from a workout. It shows while the pill waits for Zwift, has no workout to follow, or has finished one, and steps aside when a workout starts, is paused, or cannot be timed. The open bar never draws it. The menu row stays for as long as a newer version is known.
 - Headless runs don't draw overlays, so each state of the pill is a story.

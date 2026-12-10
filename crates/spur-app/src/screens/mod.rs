@@ -1,5 +1,5 @@
 use crate::{
-    app::{self, Action, Preferences, Routed, Scene, Screen, Storage, ride},
+    app::{self, Action, Preferences, Routed, Scene, Screen, Storage},
     tokens::Palette,
 };
 use rune::{Cx, El, KeyEvent, Tx, Waker};
@@ -72,10 +72,6 @@ macro_rules! screens {
                 }
             }
 
-            pub fn live(&mut self, storage: &Storage, overlay: &ride::Handle) {
-                $(Screen::live(&mut self.$module, storage, overlay);)+
-            }
-
             // why: every screen polls, so one screen's answer never hides another's.
             pub fn poll(&mut self, tx: &mut Tx) -> bool {
                 [$(Screen::poll(&mut self.$module, tx)),+].contains(&true)
@@ -93,6 +89,5 @@ macro_rules! screens {
 }
 
 screens! {
-    Workouts => workouts,
     Settings => settings,
 }

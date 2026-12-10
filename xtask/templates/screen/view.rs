@@ -11,7 +11,7 @@ fn sidebar(p: Palette) -> Sidebar {
     let show = ui::press_tx(|s: &mut app::State, tx| app::show(s, Route::HOME, tx));
     let back = ui::icon_button("scaffold-screen-back", home, &icons::BACK, show, p);
     ui::sidebar([
-        ui::title_band(back),
+        ui::title_band([back]),
         ui::sidebar_title(State::TITLE, None, p),
     ])
 }

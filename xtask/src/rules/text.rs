@@ -19,9 +19,9 @@ pub(crate) const COMMENTS: Rule = Rule {
     },
     scope: EVERY_FILE,
     message: || {
-        "Comments other than `// why:` and `// SAFETY:` become outdated as code changes. Use a name or a type instead. Keep `// why:` for a constraint the code can't show, as crates/spur-app/src/screens/workouts/service/folder.rs does.".into()
+        "Comments other than `// why:` and `// SAFETY:` become outdated as code changes. Use a name or a type instead. Keep `// why:` for a constraint the code can't show, as crates/spur-app/src/app/workouts/folder.rs does.".into()
     },
-    example: &["crates/spur-app/src/screens/workouts/service/folder.rs"],
+    example: &["crates/spur-app/src/app/workouts/folder.rs"],
     shows: &["// why:"],
     reason: None,
 };
@@ -31,10 +31,10 @@ pub(crate) const FILE_LENGTH: Rule = Rule {
     rejects: || format!("Files over {MAX_LINES} lines"),
     scope: EVERY_FILE,
     message: || {
-        "This file is too long to read in full. Split it by responsibility into sibling modules, as crates/spur-app/src/screens/workouts/view.rs builds the sidebar and header and combines list.rs and detail.rs.".into()
+        "This file is too long to read in full. Split it by responsibility into sibling modules, as crates/spur-app/src/screens/settings/view.rs builds the sidebar and header and takes each section from zones.rs and overlay.rs.".into()
     },
-    example: &["crates/spur-app/src/screens/workouts/view.rs"],
-    shows: &["sidebar", "header", "list", "detail"],
+    example: &["crates/spur-app/src/screens/settings/view.rs"],
+    shows: &["sidebar", "header", "zones", "overlay"],
     reason: None,
 };
 

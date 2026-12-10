@@ -61,9 +61,9 @@ pub(crate) const STD_GLOB: Rule = Rule {
         except: &[],
     },
     message: || {
-        "A glob import from std hides names from the boundary checks. Import each name explicitly, as crates/spur-app/src/screens/workouts/service/folder.rs does.".into()
+        "A glob import from std hides names from the boundary checks. Import each name explicitly, as crates/spur-app/src/app/workouts/folder.rs does.".into()
     },
-    example: &["crates/spur-app/src/screens/workouts/service/folder.rs"],
+    example: &["crates/spur-app/src/app/workouts/folder.rs"],
     shows: &[],
     reason: Some(
         "Clippy's wildcard_imports would ban every glob. This rule bans only std's, whose names the boundary rules match.",

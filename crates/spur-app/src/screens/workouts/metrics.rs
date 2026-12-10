@@ -1,9 +1,0 @@
-pub const COLUMN_NAME_MIN: f32 = 180.0;
-pub const COLUMN_LENGTH: f32 = 84.0;
-pub const COLUMN_BLOCKS: f32 = 64.0;
-pub const COLUMN_FOLLOW: f32 = 196.0;
-pub const DETAIL_WIDTH: f32 = 420.0;
-pub const COLUMN_BLOCK_MIN: f32 = 110.0;
-pub const COLUMN_BLOCK_LENGTH: f32 = 64.0;
-pub const COLUMN_SHARE: f32 = 92.0;
-pub const COLUMN_WATTS: f32 = 104.0;

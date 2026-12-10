@@ -68,7 +68,7 @@ pub fn shell(sidebar: Sidebar, header: El, content: El, p: Palette) -> El {
         Side::Hidden(toggle) => (
             [
                 panel(header.pl(HIDDEN_HEADER_INSET), content, p),
-                band(toggle).absolute(SIDEBAR_INSET, SHELL_INSET),
+                band([toggle]).absolute(SIDEBAR_INSET, SHELL_INSET),
             ],
             SHELL_INSET,
         ),
@@ -115,18 +115,19 @@ pub(super) fn sidebar_column(children: impl IntoIterator<Item = El>) -> El {
         .children(children)
 }
 
-fn band(toggle: El) -> El {
+fn band(controls: impl IntoIterator<Item = El>) -> El {
     row()
         .h(tokens::HEADER)
         .pl(BAND_INSET)
         .gap(BAND_GAP)
         .items_center()
         .child(el().w(LIGHTS_SLOT))
-        .child(toggle)
+        .children(controls)
 }
 
-pub fn title_band(toggle: El) -> El {
-    band(toggle).key("title-band").window_drag()
+// why: the band beside the traffic lights takes the one control a sidebar puts there, a toggle or a back button, or none on a window with nowhere else to go.
+pub fn title_band(controls: impl IntoIterator<Item = El>) -> El {
+    band(controls).key("title-band").window_drag()
 }
 
 pub fn sidebar_title(name: &str, trailing: Option<El>, p: Palette) -> El {

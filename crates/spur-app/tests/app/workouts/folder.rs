@@ -1,13 +1,29 @@
-use super::{ACCOUNT, ROOT, kind_of, names, open, put, steady, workout};
-use crate::support::{Folder, act, rect};
-use spur::screens::workouts::{FolderError, Kind, MAX_FILE_BYTES, MAX_FILES, Source};
-use spur_core::workout::NumbersOnlyReason;
+use super::{ACCOUNT, ROOT, on_offer, open, put, steady, workout};
+use crate::support::{Folder, launch, settle};
+use spur::app::ride::Finder;
+use spur::app::workouts::{MAX_FILE_BYTES, MAX_FILES, reload};
+use spur::tokens::WINDOW;
+use spur_core::workout::{NumbersOnlyReason, Plan};
 use std::fs;
+use std::sync::Arc;
 
+fn name_of(plan: Option<Plan>) -> Option<String> {
+    match plan? {
+        Plan::Timed(workout) => Some(workout.name().to_string()),
+        Plan::NumbersOnly { name, .. } => Some(name.to_string()),
+        Plan::None => None,
+    }
+}
+
+// why: these are what the overlay looks in for the workout Zwift's log names, so a rider never has to choose one.
 #[test]
-fn custom_and_downloaded_workouts_are_listed_by_name() {
-    let folder = Folder::new("workouts-listed");
-    put(&folder, &format!("{ACCOUNT}/b.zwo"), &steady("Sweet spot"));
+fn custom_and_downloaded_workouts_are_found_by_the_name_zwift_logs() {
+    let folder = Folder::new("workouts-found");
+    put(
+        &folder,
+        &format!("{ACCOUNT}/b.zwo"),
+        &steady("Sweet Spot Builder"),
+    );
     put(
         &folder,
         &format!("{ROOT}/Downloaded/a.zwo"),
@@ -20,17 +36,28 @@ fn custom_and_downloaded_workouts_are_listed_by_name() {
         &steady("Not a Zwift folder"),
     );
     let rt = open(&folder);
-    assert_eq!(names(&rt), ["Anaerobic shorts", "Sweet spot"]);
-    let timed = kind_of(&rt, "Sweet spot");
+    let found = on_offer(&rt);
+    assert_eq!(found.folder().len(), 2);
+    let timed = found.find("  sweet SPOT   builder ");
     assert!(
-        matches!(&timed, Some(Kind::Timed(workout)) if workout.len() == 2 && workout.total_ms() == 900_000),
+        matches!(&timed, Some(Plan::Timed(workout)) if workout.len() == 2 && workout.total_ms() == 900_000),
         "{timed:?}"
     );
-    assert!(rect(&rt, "workouts-table").is_some());
+    assert_eq!(
+        name_of(found.find("anaerobic shorts")).as_deref(),
+        Some("Anaerobic shorts")
+    );
+    assert_eq!(found.find("Sweet Spot"), None);
+    assert_eq!(found.find("Not a Zwift folder"), None);
+    assert_eq!(
+        found.find_id("1"),
+        None,
+        "a file of the rider's has no number"
+    );
 }
 
 #[test]
-fn files_it_cannot_follow_are_listed_with_their_reason() {
+fn a_file_it_cannot_time_is_found_as_numbers_only_and_one_it_cannot_read_is_not_found() {
     let folder = Folder::new("workouts-awkward");
     let distance = workout("Ten k", r#"<SteadyState Distance="10000" Power="0.8"/>"#);
     put(&folder, &format!("{ACCOUNT}/distance.zwo"), &distance);
@@ -47,70 +74,86 @@ fn files_it_cannot_follow_are_listed_with_their_reason() {
         &" ".repeat(MAX_FILE_BYTES.saturating_add(1)),
     );
     let rt = open(&folder);
-    assert_eq!(names(&rt), ["broken", "huge", "run", "Ten k"]);
+    let found = on_offer(&rt);
     assert_eq!(
-        kind_of(&rt, "Ten k"),
-        Some(Kind::NumbersOnly(NumbersOnlyReason::DistanceBlock))
+        found.find("Ten K"),
+        Some(Plan::NumbersOnly {
+            name: Arc::from("Ten k"),
+            reason: NumbersOnlyReason::DistanceBlock
+        })
     );
-    for (name, reason) in [
-        ("broken", "This isn't a Zwift workout file."),
-        ("run", "It's a running workout."),
-        ("huge", "The file is too big to be a workout."),
-    ] {
-        assert_eq!(
-            kind_of(&rt, name),
-            Some(Kind::Unreadable(reason.into())),
-            "{name}"
-        );
+    assert_eq!(found.folder().len(), 1);
+    for name in ["broken", "Half", "run", "Tempo run", "huge"] {
+        assert_eq!(found.find(name), None, "{name}");
     }
 }
 
 #[test]
-fn the_list_stops_at_its_limit() {
+fn a_file_with_no_name_inside_is_found_by_its_own() {
+    let folder = Folder::new("workouts-unnamed-file");
+    put(&folder, &format!("{ACCOUNT}/hill reps.zwo"), &steady(""));
+    let rt = open(&folder);
+    assert!(matches!(
+        on_offer(&rt).find("Hill Reps"),
+        Some(Plan::Timed(_))
+    ));
+}
+
+#[test]
+fn of_two_files_with_one_name_the_riders_own_is_found_over_a_downloaded_one() {
+    let folder = Folder::new("workouts-twice");
+    let short = workout("Twice", r#"<SteadyState Duration="60" Power="0.9"/>"#);
+    put(&folder, &format!("{ROOT}/Downloaded/a.zwo"), &short);
+    put(&folder, &format!("{ACCOUNT}/z.zwo"), &steady("Twice"));
+    let rt = open(&folder);
+    let found = on_offer(&rt).find("twice");
+    assert!(
+        matches!(&found, Some(Plan::Timed(workout)) if workout.len() == 2),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn the_read_stops_at_its_limit() {
     let folder = Folder::new("workouts-limit");
-    let text = steady("Same");
     for index in 0..=MAX_FILES {
+        let text = steady(&format!("Workout {index}"));
         put(&folder, &format!("{ACCOUNT}/{index:04}.zwo"), &text);
     }
     let rt = open(&folder);
-    assert_eq!(rt.state.screens.workouts.entries().len(), MAX_FILES);
+    assert_eq!(on_offer(&rt).folder().len(), MAX_FILES);
 }
 
+// why: most riders have no workout files of their own. A folder that is empty or not there is no failure and shows nothing; a workout that lands in it is found by the next read, which the overlay asks for when Zwift launches or starts a workout nothing has.
 #[test]
-fn an_empty_folder_says_how_to_add_a_workout() {
-    let folder = Folder::new("workouts-empty");
-    assert!(fs::create_dir_all(folder.file(ACCOUNT)).is_ok());
-    let rt = open(&folder);
-    assert!(
-        matches!(rt.state.screens.workouts.source(), Source::Ready(entries) if entries.is_empty())
-    );
-    let tree = format!("{:?}", rt.accessibility_json());
-    assert!(
-        tree.contains("copy a workout to a custom workout once"),
-        "{tree}"
-    );
-}
+fn an_empty_or_missing_folder_offers_nothing_and_a_later_read_finds_what_was_added() {
+    let empty = Folder::new("workouts-empty");
+    assert!(fs::create_dir_all(empty.file(ACCOUNT)).is_ok());
+    assert!(on_offer(&open(&empty)).folder().is_empty());
 
-#[test]
-fn a_missing_folder_says_so_and_try_again_finds_it_later() {
     let folder = Folder::new("workouts-missing");
     let mut rt = open(&folder);
-    assert_eq!(
-        rt.state.screens.workouts.source(),
-        &Source::Failed(FolderError::Missing)
-    );
+    assert!(on_offer(&rt).folder().is_empty());
+    assert_eq!(on_offer(&rt).find("Found later"), None);
     put(&folder, &format!("{ACCOUNT}/a.zwo"), &steady("Found later"));
-    act(&mut rt, "retry");
-    assert_eq!(names(&rt), ["Found later"]);
+    rt.update(|s, _| reload(&mut s.workouts));
+    assert!(rt.state.is_busy(), "the read runs on a worker");
+    settle(&mut rt);
+    assert!(matches!(
+        on_offer(&rt).find("Found later"),
+        Some(Plan::Timed(_))
+    ));
 }
 
 #[test]
 fn without_zwift_s_folder_named_nothing_is_read() {
     let folder = Folder::new("workouts-unnamed");
     put(&folder, &format!("{ACCOUNT}/a.zwo"), &steady("Never read"));
-    let rt = crate::support::launch(folder.storage(), spur::tokens::WINDOW);
-    assert_eq!(
-        rt.state.screens.workouts.source(),
-        &Source::Failed(FolderError::Missing)
+    let mut rt = launch(folder.storage(), WINDOW);
+    assert_eq!(on_offer(&rt).find("Never read"), None);
+    rt.update(|s, _| reload(&mut s.workouts));
+    assert!(
+        !rt.state.is_busy(),
+        "a read with nothing named never starts"
     );
 }

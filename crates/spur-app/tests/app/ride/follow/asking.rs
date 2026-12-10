@@ -1,0 +1,166 @@
+use super::{NAME_LINE, NAMED, SOURCE, START_LINE, ago, append, listed, log, reading, timed};
+use crate::support::Folder;
+use rune::Tx;
+use spur::app::ride::{MAX_ASKED, Overlay};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+// why: stands in for the workouts' reader, which a live launch hands the overlay; it counts how often a read was asked for.
+fn counted(overlay: &mut Overlay) -> Arc<AtomicUsize> {
+    let asks = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&asks);
+    overlay.ask_for_workouts_with(Arc::new(move || {
+        counter.fetch_add(1, Ordering::Relaxed);
+    }));
+    asks
+}
+
+fn named(name: &str) -> String {
+    format!("WorkoutDatabase::SetActiveWorkout({name})")
+}
+
+// why: a workout made in Zwift a minute ago is in no list read before it, so naming it asks for a new read. One that is never found must not ask again each time the log or a read mentions it.
+#[test]
+fn a_workout_nothing_has_is_asked_for_once_and_followed_when_the_read_finds_it() {
+    let folder = Folder::new("ride-ask-once");
+    let from_s = ago(60);
+    folder.write("Log.txt", &log(from_s, &[]));
+    let mut overlay = reading(&folder);
+    let asks = counted(&mut overlay);
+    let mut tx = Tx::default();
+    let (other, plan) = (timed("Other"), timed("Made up"));
+    let without = listed(&[("Another workout", &other)]);
+    overlay.offer_workouts(SOURCE, Arc::clone(&without), &mut tx);
+    assert_eq!(asks.load(Ordering::Relaxed), 0, "nothing is named yet");
+
+    append(&folder, from_s.saturating_add(10), NAME_LINE);
+    overlay.read_log(&mut tx);
+    assert_eq!(asks.load(Ordering::Relaxed), 1);
+
+    overlay.offer_workouts(SOURCE, without, &mut tx);
+    append(&folder, from_s.saturating_add(20), NAME_LINE);
+    append(&folder, from_s.saturating_add(29), START_LINE);
+    overlay.read_log(&mut tx);
+    assert_eq!(
+        asks.load(Ordering::Relaxed),
+        1,
+        "the same workout, read again and named again"
+    );
+
+    overlay.offer_workouts(SOURCE, listed(&[(NAMED, &plan)]), &mut tx);
+    assert_eq!(overlay.ride().plan(), &plan);
+    assert_eq!(asks.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn a_workout_on_offer_asks_for_nothing() {
+    let folder = Folder::new("ride-ask-found");
+    folder.write("Log.txt", &log(ago(40), &[(0, NAME_LINE), (9, START_LINE)]));
+    let mut overlay = reading(&folder);
+    let asks = counted(&mut overlay);
+    let mut tx = Tx::default();
+    let plan = timed("Made up");
+    overlay.offer_workouts(SOURCE, listed(&[(NAMED, &plan)]), &mut tx);
+    overlay.read_log(&mut tx);
+    assert_eq!(overlay.ride().plan(), &plan);
+    assert_eq!(asks.load(Ordering::Relaxed), 0);
+}
+
+// why: the first read is already on its way at launch, so a workout named before its answer has not been missed by anything yet.
+#[test]
+fn nothing_is_asked_for_before_the_first_workouts_arrive() {
+    let folder = Folder::new("ride-ask-early");
+    folder.write("Log.txt", &log(ago(40), &[(0, NAME_LINE), (9, START_LINE)]));
+    let mut overlay = reading(&folder);
+    let asks = counted(&mut overlay);
+    let mut tx = Tx::default();
+    overlay.read_log(&mut tx);
+    assert_eq!(overlay.logged().name.as_deref(), Some(NAMED));
+    assert_eq!(asks.load(Ordering::Relaxed), 0);
+
+    let other = timed("Other");
+    overlay.offer_workouts(SOURCE, listed(&[("Another workout", &other)]), &mut tx);
+    assert_eq!(asks.load(Ordering::Relaxed), 1, "the first answer lacks it");
+}
+
+// why: Zwift's log gives the number on the start line with no name beside it when the overlay opens after the name's line has gone by.
+#[test]
+fn a_workout_started_by_a_number_nothing_has_is_asked_for_once() {
+    let folder = Folder::new("ride-ask-number");
+    let from_s = ago(40);
+    folder.write("Log.txt", &log(from_s, &[(9, START_LINE)]));
+    let mut overlay = reading(&folder);
+    let asks = counted(&mut overlay);
+    let mut tx = Tx::default();
+    let other = timed("Other");
+    let without = listed(&[("Another workout", &other)]);
+    overlay.offer_workouts(SOURCE, Arc::clone(&without), &mut tx);
+    assert_eq!(asks.load(Ordering::Relaxed), 1);
+    overlay.offer_workouts(SOURCE, without, &mut tx);
+    overlay.read_log(&mut tx);
+    assert_eq!(asks.load(Ordering::Relaxed), 1);
+}
+
+// why: each launch of Zwift's game reads the workouts again, so one made since the last read is there before the rider starts it; and a new session may ask once more for a workout an earlier one never found.
+#[test]
+fn zwift_launching_asks_for_a_read_and_forgets_what_was_asked_for() {
+    let folder = Folder::new("ride-ask-launch");
+    folder.write("Log.txt", &log(ago(40), &[(0, NAME_LINE)]));
+    let mut overlay = reading(&folder);
+    let asks = counted(&mut overlay);
+    let mut tx = Tx::default();
+    let other = timed("Other");
+    let without = listed(&[("Another workout", &other)]);
+    overlay.offer_workouts(SOURCE, Arc::clone(&without), &mut tx);
+    assert_eq!(asks.load(Ordering::Relaxed), 1);
+
+    overlay.zwift_launched();
+    assert_eq!(asks.load(Ordering::Relaxed), 2, "the launch itself");
+    overlay.offer_workouts(SOURCE, Arc::clone(&without), &mut tx);
+    assert_eq!(
+        asks.load(Ordering::Relaxed),
+        3,
+        "and the workout, once more"
+    );
+    overlay.offer_workouts(SOURCE, without, &mut tx);
+    assert_eq!(asks.load(Ordering::Relaxed), 3);
+}
+
+#[test]
+fn only_so_many_workouts_are_remembered_as_asked_for() {
+    let folder = Folder::new("ride-ask-bound");
+    let from_s = ago(600);
+    folder.write("Log.txt", &log(from_s, &[]));
+    let mut overlay = reading(&folder);
+    let asks = counted(&mut overlay);
+    let mut tx = Tx::default();
+    let other = timed("Other");
+    overlay.offer_workouts(SOURCE, listed(&[("Another workout", &other)]), &mut tx);
+    let mut at_s = from_s;
+    for index in 0..=MAX_ASKED {
+        at_s = at_s.saturating_add(1);
+        append(&folder, at_s, &named(&format!("Missing {index}")));
+        overlay.read_log(&mut tx);
+    }
+    let each = MAX_ASKED.saturating_add(1);
+    assert_eq!(asks.load(Ordering::Relaxed), each, "one read for each");
+
+    append(
+        &folder,
+        at_s.saturating_add(1),
+        &named(&format!("Missing {MAX_ASKED}")),
+    );
+    overlay.read_log(&mut tx);
+    assert_eq!(
+        asks.load(Ordering::Relaxed),
+        each,
+        "the newest is remembered"
+    );
+    append(&folder, at_s.saturating_add(2), &named("Missing 0"));
+    overlay.read_log(&mut tx);
+    assert_eq!(
+        asks.load(Ordering::Relaxed),
+        each.saturating_add(1),
+        "the oldest was forgotten to make room"
+    );
+}

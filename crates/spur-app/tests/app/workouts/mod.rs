@@ -1,40 +1,12 @@
-mod choosing;
 mod folder;
-mod following;
+mod shipped;
 
-use crate::screens::Rows;
-use crate::support::{Folder, State, launch, settle};
+use crate::support::{Folder, State, launch};
 use rune::Runtime;
-use spur::app::{self, Route, Storage};
-use spur::screens::workouts::{Kind, Source};
+use spur::app::Storage;
+use spur::app::workouts::Shelves;
 use spur::tokens::WINDOW;
 use std::fs;
-
-pub const ROWS: Rows = Rows {
-    route: Route::Workouts,
-    arrange,
-    modal: None,
-    snapshot,
-    // why: a scene names no folder, so looking again finds the same missing folder; folder.rs retries against a real one.
-    quiet: &[("workouts/missing", "retry")],
-};
-
-fn arrange(id: &str, rt: &mut Runtime<State>) {
-    if id == "workouts" {
-        rt.update(|s, tx| app::show(s, Route::Settings, tx));
-        settle(rt);
-    }
-}
-
-fn snapshot(s: &State) -> String {
-    let workouts = &s.screens.workouts;
-    let source = match workouts.source() {
-        Source::Loading => "loading".to_string(),
-        Source::Ready(entries) => format!("{} listed", entries.len()),
-        Source::Failed(error) => format!("{error:?}"),
-    };
-    format!("{source} {:?}", workouts.chosen())
-}
 
 pub const ROOT: &str = "Workouts";
 // why: a made-up account number; Zwift names each custom folder with one.
@@ -64,17 +36,11 @@ pub fn storage(folder: &Folder) -> Storage {
     folder.storage().with_workouts(folder.file(ROOT))
 }
 
+// why: the app as it launches on this storage, settled, so the read `State::new` starts has answered. No test has an overlay, so what would be offered to one is read from the state.
 pub fn open(folder: &Folder) -> Runtime<State> {
     launch(storage(folder), WINDOW)
 }
 
-pub fn names(rt: &Runtime<State>) -> Vec<String> {
-    let entries = rt.state.screens.workouts.entries();
-    entries.iter().map(|entry| entry.name.to_string()).collect()
-}
-
-pub fn kind_of(rt: &Runtime<State>, name: &str) -> Option<Kind> {
-    let entries = rt.state.screens.workouts.entries();
-    let entry = entries.iter().find(|entry| &*entry.name == name);
-    entry.map(|entry| entry.kind.clone())
+pub fn on_offer(rt: &Runtime<State>) -> &Shelves {
+    rt.state.workouts.on_offer()
 }

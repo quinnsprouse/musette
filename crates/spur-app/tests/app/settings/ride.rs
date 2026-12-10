@@ -1,4 +1,4 @@
-use crate::support::{Folder, choose, command, launch, settle};
+use crate::support::{Folder, choose, launch, settle};
 use spur::app::ride::SPOTS;
 use spur::app::{
     FTP, HEART_TAG, MAX_HR, NUDGE, OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Switch,
@@ -55,7 +55,6 @@ fn the_ride_settings_come_from_the_preferences_and_keep_the_unmeasured_defaults(
 fn overlay_choices_apply_at_once_and_survive_a_relaunch() {
     let folder = Folder::new("overlay-choices");
     let mut rt = launch(folder.storage(), WINDOW);
-    command(&mut rt, ',');
     rt.update(|s, _| s.screens.settings.section = Section::Overlay);
     settle(&mut rt);
     choose(&mut rt, "position", &Position::ALL, Position::TopLeft);

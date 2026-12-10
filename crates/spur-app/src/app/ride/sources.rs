@@ -70,12 +70,15 @@ fn follow_screen(handle: &Handle) -> Option<ScreenWatch> {
         .ok()
 }
 
-// why: Zwift starting lets Musette join its sensors; Zwift ending lets every sensor go, so the trainer is free and advertising for its next launch.
+// why: Zwift starting lets Musette join its sensors and has the workouts read again; Zwift ending lets every sensor go, so the trainer is free and advertising for its next launch.
 fn follow_zwift(handle: &Handle, sensors: Option<SensorsLink>) -> Option<AppWatch> {
     let handle = handle.clone();
     AppWatch::new(ZWIFT, move |event| {
         live::zwift_changed(sensors.as_ref(), &handle, event);
         send(&handle, zwift_event(event));
+        if matches!(event, AppEvent::Launched) {
+            handle.update_if(|s: &mut Overlay, _| s.zwift_launched());
+        }
     })
     .inspect_err(|_off_main| log::event("overlay", "the Zwift watch needs the main thread"))
     .ok()

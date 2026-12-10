@@ -13,7 +13,7 @@
 | `tokens/kit.rs` | The theme mapped onto `rune_kit` controls |
 | `tokens/components.rs` | Window, shell, and `ui/` control measurements, and each part's radius |
 
-Keep a measurement used by one screen in its `metrics.rs`, as the workout table's column widths are in `screens/workouts/metrics.rs`. Deleting the screen then deletes its measurements. Shared control measurements go in `tokens/components.rs`.
+Keep a measurement used by one screen in its `metrics.rs`, as the zone table's column widths are in `screens/settings/metrics.rs`. Deleting the screen then deletes its measurements. Shared control measurements go in `tokens/components.rs`.
 
 ## How names read
 

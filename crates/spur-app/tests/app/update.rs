@@ -154,12 +154,11 @@ fn bad_feeds_fail_cleanly() {
     }
 }
 #[test]
-fn modal_gates_keys_and_actions_on_another_screen() {
+fn modal_gates_keys_and_actions() {
     let mut rt = start(Fake::new([feed("999.0.0")]), false);
-    rt.update(|s, tx| spur::app::show(s, spur::app::Route::Settings, tx));
     rt.update(|s, _| s.update.reveal());
     settle(&mut rt);
-    support::command(&mut rt, '1');
+    support::command(&mut rt, ',');
     assert_eq!(rt.state.route, spur::app::Route::Settings);
     for action in spur::app::actions() {
         rt.update(move |s, tx| (action.run)(s, tx));

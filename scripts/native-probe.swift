@@ -6,18 +6,15 @@ import ApplicationServices
 
 // The keys (Rune `.key()`, read as AXIdentifier) and menu titles the probe depends on. A new screen edits them here.
 enum ProbeKeys {
-    static let scene = "workouts/full"
-    static let table = "workouts-table" // focusable grid: Tab lands on it; arrows, End and Home move its rows
-    static let rowPrefix = "workout-" // the table's AXRow keys; clicking one must focus that row
+    static let scene = "settings/general"
+    static let section = "section-1" // a row of the sidebar's sections: clicking it must show that section
+    static let leaves = "appearance" // a control only the first section holds: it must go when another is shown
     static let titleBand = "title-band" // a `.window_drag()` band: a press on its blank drags the window
     static let header = "header" // its widest blank must be its `.window_drag()` spacer
     static let still = "sidebar" // holds no drag region: a press on its widest blank must not drag
-    static let all = [table, titleBand, header, still]
-    // The menu bar built from every screen's ACTIONS: each menu's title ("" for the app menu) and the items it must hold.
-    static let menus: [(String, [String])] = [
-        ("", ["Settings…"]),
-        ("View", ["Workouts", "Reload Workouts"]),
-    ]
+    static let all = [section, leaves, titleBand, header, still]
+    // The menu bar built from the app's actions: each menu's title ("" for the app menu) and the items it must hold. Settings lists no action, so none is asked for.
+    static let menus: [(String, [String])] = []
 }
 let keyHint = "set ProbeKeys at the top of scripts/native-probe.swift to the screen's keys and menus"
 
@@ -58,10 +55,6 @@ func find(_ e: AXUIElement, id: String, depth: Int = 0) -> AXUIElement? {
 func require(_ id: String) -> AXUIElement {
     guard let e = poll({ find(app, id: id) }) else { fail("the window has no element keyed \"\(id)\"; \(keyHint)") }
     return e
-}
-func tableRows(_ e: AXUIElement, depth: Int = 0) -> [AXUIElement] {
-    if identifier(e)?.hasPrefix(ProbeKeys.rowPrefix) == true, attr(e, kAXRoleAttribute) as? String == kAXRowRole { return [e] }
-    return depth < 6 ? children(e).flatMap { tableRows($0, depth: depth + 1) } : []
 }
 func owner(_ e: AXUIElement, depth: Int = 0) -> String? {
     if attr(e, kAXRoleAttribute) as? String == kAXWindowRole { return nil }
@@ -106,7 +99,7 @@ func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
 }
 
 _ = attr(app, kAXWindowsAttribute)
-_ = find(app, id: ProbeKeys.table)
+_ = find(app, id: ProbeKeys.still)
 pump(0.5)
 guard let window = poll(seconds: 5, { (attr(app, kAXWindowsAttribute) as? [AXUIElement])?.first }) else { fail("no window") }
 AXUIElementPerformAction(window, kAXRaiseAction as CFString)
@@ -154,16 +147,6 @@ func blankPoint(_ id: String) -> CGPoint {
     if let p = reaching([id, "(chrome)"], points) { return p }
     fail("no blank on \"\(id)\" reaches it: \(points.map { "\(relative($0)) reached \(reach($0))" })")
 }
-func rowPoint(in table: AXUIElement, besides skip: String) -> (String, CGPoint) {
-    let rows = tableRows(table).filter { identifier($0) != skip }
-    guard !rows.isEmpty else { fail("\"\(ProbeKeys.table)\" has no AXRow keyed \"\(ProbeKeys.rowPrefix)…\" besides \(skip); \(keyHint)") }
-    for row in rows {
-        let points = (children(row) + [row]).compactMap(frame).map { CGPoint(x: $0.midX, y: $0.midY) }
-        if let id = identifier(row), let p = reaching([id], points) { return (id, p) }
-    }
-    fail("no point on a \"\(ProbeKeys.rowPrefix)…\" row reaches the row; a pin or another element covers each one")
-}
-
 print("\n== traffic lights (points relative to window) ==")
 for (name, attribute) in [("close", kAXCloseButtonAttribute), ("minimize", kAXMinimizeButtonAttribute), ("zoom", kAXZoomButtonAttribute)] {
     guard let raw = attr(window, attribute) else { fail("\(name): missing") }
@@ -195,37 +178,29 @@ if let observer {
     CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(observer), .defaultMode)
 }
 
-print("\n== keyboard selection in the table ==")
-let table = require(ProbeKeys.table)
-print("table role:", attr(table, kAXRoleAttribute) as? String ?? "?", "selected rows:", (attr(table, "AXSelectedRows") as? [AXUIElement])?.count ?? -1)
-func focusedRow() -> String? {
-    guard let focus = attr(app, kAXFocusedUIElementAttribute).map({ $0 as! AXUIElement }) else { return nil }
-    return attr(focus, kAXRoleAttribute) as? String == kAXRowRole ? identifier(focus) : nil
+print("\n== keyboard focus and the sidebar's sections ==")
+func focused() -> String? {
+    attr(app, kAXFocusedUIElementAttribute).flatMap { identifier($0 as! AXUIElement) }
 }
-func waitForRow(differentFrom previous: [String] = []) -> String? {
-    poll(seconds: 5) { focusedRow().flatMap { previous.contains($0) ? nil : $0 } }
+func waitForFocus(differentFrom previous: [String] = []) -> String? {
+    poll(seconds: 5) { focused().flatMap { previous.contains($0) ? nil : $0 } }
 }
-key(48) // tab lands on the table
-pump(0.3)
-for _ in 0..<3 { key(125); pump(0.1) } // down
-guard let middle = waitForRow() else { fail("arrows did not focus a row") }
-key(119) // end
-guard let last = waitForRow(differentFrom: [middle]) else { fail("End did not move focus to another row") }
-key(115) // home
-guard let first = waitForRow(differentFrom: [middle, last]) else { fail("Home did not move focus to the first row") }
-print("keyboard focus: \(middle) -> End \(last) -> Home \(first)")
-key(53) // escape clears the selection
-pump(0.2)
-let (rowKey, rowTarget) = rowPoint(in: table, besides: first)
+key(48) // tab lands on the first control
+guard let first = waitForFocus() else { fail("Tab did not focus a keyed control") }
+key(48)
+guard let second = waitForFocus(differentFrom: [first]) else { fail("a second Tab did not move focus from \(first)") }
+print("keyboard focus: \(first) -> Tab \(second)")
+let section = require(ProbeKeys.section)
+let sectionPoints = (children(section) + [section]).compactMap(frame).map { CGPoint(x: $0.midX, y: $0.midY) }
+guard let sectionTarget = reaching([ProbeKeys.section], sectionPoints) else { fail("no point on \"\(ProbeKeys.section)\" reaches it") }
 if appIsFrontmost() {
-    for type in [CGEventType.leftMouseDown, .leftMouseUp] { mouse(type, rowTarget); pump(0.1) }
-    guard let clicked = waitForRow(differentFrom: [first]) else { fail("clicking row \(rowKey) did not focus it") }
-    guard clicked == rowKey else { fail("clicking row \(rowKey) focused \(clicked)") }
-    print("clicked row focus: \(clicked) at \(relative(rowTarget))")
+    for type in [CGEventType.leftMouseDown, .leftMouseUp] { mouse(type, sectionTarget); pump(0.1) }
+    guard poll(seconds: 5, { find(app, id: ProbeKeys.leaves) == nil ? true : nil }) != nil else { fail("clicking \"\(ProbeKeys.section)\" left \"\(ProbeKeys.leaves)\" showing") }
+    print("clicked \(ProbeKeys.section) at \(relative(sectionTarget)): \(ProbeKeys.leaves) is gone")
     // why: a press soon after this click would count as a double-click, and AppKit zooms the window on a double-click in a drag region.
     pump(NSEvent.doubleClickInterval + 0.2)
 } else {
-    skip("clicking a row")
+    skip("clicking a section")
 }
 
 print("\n== window drag from the sidebar and header blanks ==")
@@ -258,6 +233,6 @@ print("\nnotification counts:", seen)
 guard (seen[kAXFocusedUIElementChangedNotification] ?? 0) > 0 else {
     print("FAIL: missing accessibility notifications"); exit(1)
 }
-// why: the measured screen has no text field yet; text editing, dead keys and copy and paste return to this probe when it does.
+// why: the probe types into no text field yet; text editing, dead keys and copy and paste are checked by hand until it does.
 print("Manual checks remaining: VoiceOver speech, CJK input method composition, and text editing in Settings")
 exit(skipped ? 3 : 0)

@@ -1,6 +1,6 @@
 {
-  "scenario": "workouts-v1",
-  "scene": "workouts/full",
+  "scenario": "settings-v1",
+  "scene": "settings/general",
   "launch_to_ready_p95_ms": 600,
   "max_resident_mib": 128,
   "idle_renders": 2,

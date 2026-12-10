@@ -52,7 +52,7 @@ Rune's README documents its headless flags and `--script` format under Agent too
 `spur::app(storage).headless_runtime(size, Env::new(dark, 1.0))` builds the app without a window. Two limitations matter in every test:
 
 - `setup` gets a waker that does nothing, so a background answer arrives only when a frame runs `poll`. Use the helpers in `support.rs` to run frames until it arrives ([Testing](TESTING.md#helpers-in-supportrs)).
-- There is no menu bar. Test a menu item by calling `(action.run)(s, tx)` inside `rt.update`. Also test it through the real binary with a `--script` `{"menu": ..}` step, as `tests/app/settings.rs` does.
+- There is no menu bar. Test a menu item by calling `(action.run)(s, tx)` inside `rt.update`. Also test it through the real binary with a `--script` `{"menu": ..}` step, launched as `tests/app/settings.rs` launches it.
 
 Tests also use these calls:
 
@@ -63,7 +63,7 @@ Tests also use these calls:
 
 ## Known gaps and how Spur handles them
 
-- **A table keeps the focus and names its selected row.** `ui::data_table` identifies the selected row with `active_descendant`, so focus never moves from row to row. Pressing a button focuses it. The screen's `keys.rs` therefore passes keys to the table, as `screens/workouts/keys.rs` does, and returns `false` instead while a text field has focus. To move focus from code, set a text field's `TextEdit::focused`, or call `Tx::focus` with any other element's key.
+- **A table keeps the focus and names its selected row.** `ui::data_table` identifies the selected row with `active_descendant`, so focus never moves from row to row. Pressing a button focuses it. The screen's `keys.rs` therefore passes keys to the table with `ui::list_key`, and returns `false` instead while a text field has focus. To move focus from code, set a text field's `TextEdit::focused`, or call `Tx::focus` with any other element's key.
 - **`.disabled(true)` doesn't stop a press.** It dims the control for assistive apps and removes it from the Tab order. Its `on_press` still runs, and a field with an `on_edit` still takes focus. Attach a handler only while its control is available. Give a control a `ui::Press` and a text field a `ui::Edit`, then call `.when(available)` on it. Each draws the disabled appearance when off.
 - **`rune_kit::Dialog` doesn't pad its body.** Without `fit()`, its panel is fixed at 368 points high. Build dialogs with `ui::dialog`, which pads the body and fits the panel to it.
 - **The kit dialog's close button is always active.** `Dialog::on_close` runs from the close button, Escape, and a click outside. The button can't be disabled. While work is pending, make the close handler do nothing.
@@ -94,5 +94,5 @@ Each pattern has a working recipe in the `recipes!` list in `recipes/mod.rs` and
 - The traffic lights keep AppKit's size and pitch. Spur can only move them with `ui::TRAFFIC_LIGHTS`. `look` reports any element that overlaps them.
 - The window is opaque, so `SystemMaterial::Glass` draws the element's fill instead, as every headless render does. Check a material in a real, transparent window.
 - Rune builds the accessibility tree only once an assistive client asks for it.
-- `AXSelectedRows` is always empty because AccessKit counts only item roles, such as a list item or a tab. A table row isn't one. Assistive apps follow the active row through focus.
+- The accessibility attribute AXSelectedRows is always empty because AccessKit counts only item roles, such as a list item or a tab. A table row isn't one. Assistive apps follow the active row through focus.
 - Escape during a dead-key composition commits the accent instead of cancelling it.

@@ -94,7 +94,7 @@ fn before_zwift_the_menu_says_it_is_waiting() {
     let (controls, lines) = shown(&Case::new(3));
     assert_eq!(
         lines,
-        (text("Waiting for Zwift"), text("No workout chosen"))
+        (text("Waiting for Zwift"), text("No workout running"))
     );
     assert_eq!(controls, vec![Control::Overlay]);
     let (controls, lines) = shown(&Case::new(3).chosen());
@@ -107,13 +107,13 @@ fn with_zwift_and_no_workout_it_shows_numbers_only() {
     let (controls, lines) = shown(&Case::new(3).zwift());
     assert_eq!(
         lines,
-        (text("No workout chosen"), text("Live numbers only"))
+        (text("No workout running"), text("Live numbers only"))
     );
     assert_eq!(controls, vec![Control::Bar, Control::Overlay]);
 }
 
 #[test]
-fn a_chosen_workout_not_yet_started_offers_start_only() {
+fn a_workout_not_yet_started_offers_start_only() {
     let (controls, lines) = shown(&Case::new(3).zwift().chosen());
     assert_eq!(lines, (text("Made-up 3 × 5"), text("Not started")));
     assert_eq!(

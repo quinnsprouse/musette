@@ -13,7 +13,7 @@ pub trait Finder: Send + Sync {
     }
 }
 
-// why: how many sources the overlay keeps. There is one today, Zwift's workouts folder; one offered past the limit is not kept.
+// why: how many sources the overlay keeps. There is one today, the rider's Zwift folder with the workouts Zwift ships; one offered past the limit is not kept.
 pub const MAX_SOURCES: usize = 4;
 
 // why: two names are one workout when they differ only in case, or in the space around and between their words.
@@ -69,6 +69,10 @@ impl Library {
                 format_args!("no room for the workouts from {origin}"),
             );
         }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.sources.is_empty()
     }
 
     pub fn find(&self, name: &str) -> Option<Plan> {

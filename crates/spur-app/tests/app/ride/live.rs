@@ -52,7 +52,7 @@ fn only_a_live_launch_reads_the_zwift_workouts_folder() {
     assert!(replay.is_some());
     for other in replay.into_iter().chain([
         launch(&args(&[]), true),
-        launch(&args(&["--scene", "workouts/chosen"]), false),
+        launch(&args(&["--scene", "settings/general"]), false),
         launch(&args(&["--replay", "nowhere"]), false),
     ]) {
         assert_eq!(workouts_folder(other, Some(home)), None);

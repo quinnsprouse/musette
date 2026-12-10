@@ -20,10 +20,10 @@ pub(crate) const HANDLER_SIZE: Rule = Rule {
     },
     message: || {
         format!(
-            "This handler does the work instead of calling a named operation. Move the steps into a function in the screen's {SERVICE}.rs or a State method. Call it from the handler, as crates/spur-app/src/screens/workouts/view.rs does."
+            "This handler does the work instead of calling a named operation. Move the steps into a function in the screen's {SERVICE}.rs or a State method. Call it from the handler, as crates/spur-app/src/screens/settings/view.rs does."
         )
     },
-    example: &["crates/spur-app/src/screens/workouts/view.rs"],
+    example: &["crates/spur-app/src/screens/settings/view.rs"],
     shows: &[],
     reason: None,
 };

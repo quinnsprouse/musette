@@ -37,7 +37,7 @@ pub fn update_to(version: Version) -> String {
 
 pub fn numbers_only(why: &NumbersOnly) -> &'static str {
     match why {
-        NumbersOnly::NoPlan => "No workout chosen",
+        NumbersOnly::NoPlan => "No workout running",
         NumbersOnly::NotStarted => "Workout not started",
         NumbersOnly::CannotFollow { reason, .. } => match reason {
             NumbersOnlyReason::DistanceBlock => "Can't time a distance workout",

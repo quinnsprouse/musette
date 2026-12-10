@@ -65,10 +65,10 @@ pub(crate) const NUMBERS: Rule = Rule {
     scope: OUTSIDE_TOKENS,
     message: || {
         format!(
-            "A literal value does not follow theme changes. Only 0.0 and 1.0 are structural. Use a named token from crate::{TOKENS_MODULE}, or put a measurement used by one screen in a constant in its {METRICS}, as crates/spur-app/src/screens/workouts/metrics.rs does."
+            "A literal value does not follow theme changes. Only 0.0 and 1.0 are structural. Use a named token from crate::{TOKENS_MODULE}, or put a measurement used by one screen in a constant in its {METRICS}, as crates/spur-app/src/screens/settings/metrics.rs does."
         )
     },
-    example: &["crates/spur-app/src/screens/workouts/metrics.rs"],
+    example: &["crates/spur-app/src/screens/settings/metrics.rs"],
     shows: &[],
     reason: None,
 };
