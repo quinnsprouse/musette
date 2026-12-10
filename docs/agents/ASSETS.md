@@ -22,7 +22,18 @@ A subset must shape and draw its characters exactly as the source does. Check th
 
 ## App icon
 
-The bundle uses `assets/app-icon/AppIcon.icns`. `AppIcon.png` is the same artwork at 1024 by 1024 pixels. The artwork was made for Spur and uses the repository's `LICENSE`. To change the icon, replace both files, keep their names, and record the new artwork's source and license here.
+The bundle uses `assets/app-icon/AppIcon.icns`. `AppIcon.png` is the same artwork at 1024 by 1024 pixels. The artwork is Musette's flame, the mark the site and the menu bar use, on a dark tile. It was drawn for Musette and uses the repository's `LICENSE`. `scripts/app-icon.swift` draws it, at every size the icon file holds, so no size is a scaled copy.
+
+To change the icon, edit that script and make both files again:
+
+```sh
+swiftc -O scripts/app-icon.swift -o /tmp/app-icon
+/tmp/app-icon /tmp/musette-icon
+iconutil -c icns /tmp/musette-icon/AppIcon.iconset -o assets/app-icon/AppIcon.icns
+cp /tmp/musette-icon/AppIcon.png assets/app-icon/AppIcon.png
+```
+
+Keep the two files' names. For artwork from elsewhere, record its source and license here.
 
 ## Licenses in the bundle
 
