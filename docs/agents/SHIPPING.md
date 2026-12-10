@@ -29,6 +29,8 @@ The kit doesn't notarize or publish the app.
 
 The site's Download button opens the [latest release's disk image](https://github.com/quinnsprouse/musette/releases/latest/download/Musette.dmg), so every release must carry a disk image named exactly Musette.dmg.
 
+The site also reads its version and its whole changelog from the releases here, so nothing on the site is edited for a release. Its changelog shows each release's opening paragraph and the list under the first heading of the notes. Write the notes in that shape: one paragraph that says what the release is, then a heading with a list of what changed, then anything else.
+
 1. Set the version in `app.json` and the workspace, and run `cargo xtask bundle --notes=<file>` with `SPUR_SIGN_IDENTITY` set. The file holds a line or two of plain text that says what is new; it goes into latest.json, the feed the pill's update notice reads. Notarize and staple the result, and make the zip again from the stapled app, because the zip is what every installed Musette updates itself from and an app that is not notarized is refused:
 
    ```sh
