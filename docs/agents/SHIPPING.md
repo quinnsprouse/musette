@@ -29,7 +29,7 @@ The kit doesn't notarize or publish the app.
 
 The site's Download button opens the [latest release's disk image](https://github.com/quinnsprouse/musette/releases/latest/download/Musette.dmg), so every release must carry a disk image named exactly Musette.dmg.
 
-1. Set the version in `app.json` and the workspace, and run `cargo xtask bundle` with `SPUR_SIGN_IDENTITY` set. Notarize and staple the result.
+1. Set the version in `app.json` and the workspace, and run `cargo xtask bundle --notes=<file>` with `SPUR_SIGN_IDENTITY` set. The file holds a line or two of plain text that says what is new; it goes into latest.json, the feed the pill's update notice reads. Notarize and staple the result.
 2. Copy the disk image to that name and publish it with the zip:
 
    ```sh
@@ -37,7 +37,14 @@ The site's Download button opens the [latest release's disk image](https://githu
    gh release create v<version> Musette.dmg target/bundle/Musette-<version>.zip --title "Musette <version>" --notes-file <notes>
    ```
 
-3. Download from the link above and open the image to check it.
+3. Upload the feed last, so no app is offered a download that is not there yet:
+
+   ```sh
+   gh release upload v<version> target/bundle/latest.json
+   ```
+
+   From then on every Musette from 0.5.0 offers the new version in its pill within a day, or at once on its next launch.
+4. Download from the link above and open the image to check it.
 
 Releases from 0.3.1 are signed with the Developer ID Application identity of Quinn Sprouse, team Z35ZD6FP33, and notarized with the keychain profile named musette-notary, following the steps in [Before you ship outside your Mac](#before-you-ship-outside-your-mac). Both live in the login keychain of the Mac that makes the release. A release that is not notarized must say in its notes and on the site that macOS blocks the first open and how to allow it.
 
