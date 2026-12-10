@@ -156,7 +156,7 @@ impl Ride {
     }
 
     fn view(&self, now: u64, position: &Position) -> WorkoutView {
-        let ftp = self.config.ftp;
+        let ftp = self.ftp();
         let block = position.block;
         let target = block
             .target_watts_at(position.into_ms, ftp)

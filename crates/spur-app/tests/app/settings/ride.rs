@@ -14,7 +14,14 @@ fn the_ride_settings_come_from_the_preferences_and_keep_the_unmeasured_defaults(
     let folder = Folder::new("ride-settings");
     let mut rt = launch(folder.storage(), WINDOW);
     let before = ride_settings(&rt.state.preferences);
-    assert_eq!(before.config, Config::default());
+    let automatic = Config {
+        learn_ftp: true,
+        ..Config::default()
+    };
+    assert_eq!(
+        before.config, automatic,
+        "with no FTP typed, Musette works it out"
+    );
     rt.update(|s, _| {
         s.preferences.set(FTP, Some(260));
         s.preferences.set(MAX_HR, Some(190));
@@ -25,6 +32,10 @@ fn the_ride_settings_come_from_the_preferences_and_keep_the_unmeasured_defaults(
     let settings = ride_settings(&rt.state.preferences);
     let defaults = Config::default();
     assert_eq!(settings.config.ftp, Ftp::new(260).unwrap_or_default());
+    assert!(
+        !settings.config.learn_ftp,
+        "a typed FTP is the rider's to keep"
+    );
     assert_eq!(settings.config.power_shown, PowerShown::ThreeSecond);
     assert!(!settings.config.auto_open_bar && !settings.config.nudge);
     assert_eq!(settings.config.heart_zones, None, "the tag is off");

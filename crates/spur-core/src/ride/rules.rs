@@ -21,3 +21,9 @@ pub const CONNECTED_MS: u64 = 1_800;
 
 // why: provisional; covers a watt of rounding between Zwift's FTP sums and ours, with room to spare.
 pub const TARGET_NOTICE_TOLERANCE_WATTS: u32 = 5;
+
+// why: how far Musette's clock is allowed to be from Zwift's when a target or a reading is matched to a block.
+pub const LEARN_GUARD_MS: u64 = 5_000;
+
+// why: how long a rider is given to reach a new target before their power is read as holding it.
+pub const LEARN_SETTLE_MS: u64 = 15_000;

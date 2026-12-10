@@ -10,9 +10,10 @@ pub use crate::screens::Route;
 pub(crate) use actions::gated;
 pub use actions::{Action, Menu, Scope, actions, menu_items};
 pub use preferences::{
-    APPEARANCE, Appearance, FTP, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, MAX_HR,
-    NUDGE, OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Pref, Preferences, Switch, SwitchPref,
-    THRESHOLD_HR, apply_to_overlay, ftp, heart_zones, ride_settings, set_position,
+    APPEARANCE, Appearance, FTP, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, LEARNED_FTP,
+    MAX_HR, NUDGE, OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Pref, Preferences, Switch,
+    SwitchPref, THRESHOLD_HR, apply_to_overlay, ftp, heart_zones, learned_ftp, own_ftp,
+    ride_settings, save_learned_ftp, set_position,
 };
 pub use scenes::{Scene, scenes};
 pub use screen::{Routed, Screen};

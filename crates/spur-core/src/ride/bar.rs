@@ -91,7 +91,7 @@ impl Ride {
         let (Stage::Workout(clock), Some(workout)) = (&self.stage, self.plan.workout()) else {
             return None;
         };
-        let ftp = self.config.ftp;
+        let ftp = self.ftp();
         let mut run = None;
         for sample in self.power.samples_newest_first() {
             let elapsed = self.elapsed(clock, sample.at);
@@ -120,7 +120,7 @@ impl Ride {
         let watts = self.power.shown(now, self.config.power_shown).value()?;
         let target = position
             .block
-            .target_watts_at(position.into_ms, self.config.ftp)?;
+            .target_watts_at(position.into_ms, self.ftp())?;
         let direction = off_target(watts, target)?;
         let (running, since) = self.off_run()?;
         (running == direction && now >= since.saturating_add(NUDGE_AFTER_MS)).then_some(Nudge {

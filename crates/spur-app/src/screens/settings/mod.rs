@@ -7,8 +7,8 @@ mod view;
 mod zones;
 
 pub use fields::{
-    FTP_FIELD, MAX_HR_FIELD, THRESHOLD_HR_FIELD, floor_field, pick_heart_from, pick_power,
-    set_switch, typed_floor, typed_ftp, typed_max_hr, typed_threshold_hr,
+    FTP_FIELD, MAX_HR_FIELD, THRESHOLD_HR_FIELD, TypedFtp, floor_field, pick_heart_from,
+    pick_power, set_switch, typed_floor, typed_ftp, typed_max_hr, typed_threshold_hr,
 };
 
 use crate::{
@@ -55,7 +55,8 @@ impl State {
         let floors = preferences.get(app::HEART_FLOORS);
         State {
             section: Section::default(),
-            ftp: TextEdit::new(app::ftp(preferences).watts().to_string()),
+            // why: empty unless the rider typed their own, because an empty field is how the FTP is left to Musette.
+            ftp: number(app::own_ftp(preferences).map(spur_core::zone::Ftp::watts)),
             max_hr: number(preferences.get(app::MAX_HR)),
             threshold_hr: number(preferences.get(app::THRESHOLD_HR)),
             floors: [0, 1, 2, 3]

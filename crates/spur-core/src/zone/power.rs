@@ -1,6 +1,7 @@
 pub const MIN_FTP: u32 = 50;
 pub const MAX_FTP: u32 = 1_000;
 pub const DEFAULT_FTP: u32 = 200;
+pub const TARGET_STEP_WATTS: u32 = 5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Ftp(u32);
@@ -27,6 +28,20 @@ impl Ftp {
         let product = u64::from(self.0).saturating_mul(u64::from(permille));
         let watts = product.saturating_mul(2).saturating_add(1_000) / 2_000;
         u32::try_from(watts).unwrap_or(u32::MAX)
+    }
+}
+
+impl Ftp {
+    // why: a workout's target for a share of FTP in thousandths. Zwift sets targets in steps of 5 W, seen with Zwift 1.126 where shares of 50, 60, 70 and 75 percent gave 105, 125, 145 and 155 W, which no FTP gives to the watt. The nearest step, half up.
+    pub fn target_at(self, permille: u32) -> u32 {
+        let step = u64::from(TARGET_STEP_WATTS);
+        let product = u64::from(self.0).saturating_mul(u64::from(permille));
+        let half = step.saturating_mul(500);
+        let steps = product
+            .saturating_add(half)
+            .checked_div(step.saturating_mul(1_000))
+            .unwrap_or(0);
+        u32::try_from(steps.saturating_mul(step)).unwrap_or(u32::MAX)
     }
 }
 

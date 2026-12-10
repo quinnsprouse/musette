@@ -6,6 +6,8 @@ mod bar;
 mod clock;
 #[path = "ride/finish.rs"]
 mod finish;
+#[path = "ride/learn.rs"]
+mod learn;
 #[path = "ride/next.rs"]
 mod next;
 #[path = "ride/numbers.rs"]

@@ -84,6 +84,8 @@ impl StopRule {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Config {
     pub ftp: Ftp,
+    // why: true when the rider has not set an FTP of their own. `ftp` is then only where the ride starts from, and the targets Zwift sets replace it (`Ride::ftp`).
+    pub learn_ftp: bool,
     pub early_margin_ms: u64,
     pub rounding: Rounding,
     pub power_shown: PowerShown,
@@ -107,6 +109,7 @@ impl Default for Config {
     fn default() -> Config {
         Config {
             ftp: Ftp::default(),
+            learn_ftp: false,
             early_margin_ms: PROVISIONAL_EARLY_MARGIN_MS,
             rounding: Rounding::Down,
             power_shown: PowerShown::Instant,

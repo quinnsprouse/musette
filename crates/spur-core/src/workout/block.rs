@@ -129,7 +129,7 @@ impl Block {
 
     pub fn target_watts_at(&self, into_ms: u64, ftp: Ftp) -> Option<u32> {
         self.target_permille_at(into_ms)
-            .map(|permille| ftp.watts_at(permille))
+            .map(|permille| ftp.target_at(permille))
     }
 
     pub fn start_watts(&self, ftp: Ftp) -> Option<u32> {

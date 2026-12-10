@@ -4,6 +4,7 @@ mod config;
 mod course;
 mod effort;
 mod event;
+mod learn;
 mod next;
 mod render;
 mod rules;
@@ -21,8 +22,8 @@ pub use effort::EFFORT_SETTLE_MS;
 pub use event::{BarRequest, Event, LogLine, OverlayRequest, PerSensor, RiderAction, Sensor, Trim};
 pub use rules::{
     BAR_AFTER_START_MS, BAR_BEFORE_END_MS, CONNECTED_MS, EARLY_QUIT_MS, FINISH_BAR_MS,
-    FREE_RIDE_AFTER_MS, LONG_BLOCK_INVERT_MS, NUDGE_AFTER_MS, NUDGE_OFF_PERMILLE,
-    SHORT_BLOCK_INVERT_MS, SPLIT_WINDOW_MS, TARGET_NOTICE_TOLERANCE_WATTS,
+    FREE_RIDE_AFTER_MS, LEARN_GUARD_MS, LEARN_SETTLE_MS, LONG_BLOCK_INVERT_MS, NUDGE_AFTER_MS,
+    NUDGE_OFF_PERMILLE, SHORT_BLOCK_INVERT_MS, SPLIT_WINDOW_MS, TARGET_NOTICE_TOLERANCE_WATTS,
 };
 pub use sensors::{FRESH_MS, HELD_MS, MAX_POWER_SAMPLES, POWER_MEMORY_MS, Shown, THREE_SECOND_MS};
 pub use snapshot::{
@@ -32,7 +33,7 @@ pub use snapshot::{
 pub use totals::{MAX_GAP_MS, Summary};
 
 use crate::workout::Plan;
-use crate::zone::PowerZone;
+use crate::zone::{FtpLearner, PowerZone};
 use clock::{Clock, Hold};
 use effort::EffortTracker;
 use sensors::{Channel, PowerChannel};
@@ -72,6 +73,7 @@ struct BarOverride {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ride {
     config: Config,
+    learner: FtpLearner,
     plan: Plan,
     stage: Stage,
     power: PowerChannel,
@@ -94,6 +96,7 @@ impl Ride {
     pub fn new(config: Config) -> Ride {
         Ride {
             config,
+            learner: FtpLearner::default(),
             plan: Plan::None,
             stage: Stage::Before { clock: None },
             power: PowerChannel::default(),
@@ -234,7 +237,7 @@ impl Ride {
             self.moving_since = None;
         }
         if let Some(sample) = self.power.latest() {
-            let zone = PowerZone::for_watts(sample.three_second, self.config.ftp);
+            let zone = PowerZone::for_watts(sample.three_second, self.ftp());
             self.effort.observe(zone, at);
         }
         let Stage::Workout(clock) = &mut self.stage else {
@@ -248,6 +251,7 @@ impl Ride {
         {
             clock.fold(hold);
         }
+        self.learn_reading(watts, at);
     }
 
     fn drop_out(&mut self, sensor: Sensor, at: u64) {

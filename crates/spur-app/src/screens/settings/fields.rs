@@ -20,6 +20,14 @@ fn number(edit: &TextEdit) -> Option<u32> {
     edit.text.trim().parse().ok()
 }
 
+// why: what the FTP field holds: nothing, which leaves the FTP to Musette, a number core accepts, or anything else.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TypedFtp {
+    Automatic,
+    Own(Ftp),
+    Wrong,
+}
+
 impl State {
     pub fn ftp_field(&mut self) -> &mut TextEdit {
         &mut self.ftp
@@ -60,8 +68,13 @@ impl State {
         &self.floors
     }
 
-    pub fn typed_ftp(&self) -> Option<Ftp> {
-        number(&self.ftp).and_then(Ftp::new)
+    pub fn typed_ftp(&self) -> TypedFtp {
+        if self.ftp.text.trim().is_empty() {
+            return TypedFtp::Automatic;
+        }
+        number(&self.ftp)
+            .and_then(Ftp::new)
+            .map_or(TypedFtp::Wrong, TypedFtp::Own)
     }
 
     pub fn typed_max_hr(&self) -> Option<u32> {
@@ -81,10 +94,13 @@ impl State {
 
 // why: each change is saved and handed to the overlay at once; a number core refuses is kept in its field, unsaved, with a message beside it.
 pub fn typed_ftp(s: &mut app::State) {
-    if let Some(ftp) = s.screens.settings.typed_ftp() {
-        s.preferences.set(FTP, Some(ftp.watts()));
-        app::apply_to_overlay(s);
-    }
+    let own = match s.screens.settings.typed_ftp() {
+        TypedFtp::Automatic => None,
+        TypedFtp::Own(ftp) => Some(ftp.watts()),
+        TypedFtp::Wrong => return,
+    };
+    s.preferences.set(FTP, own);
+    app::apply_to_overlay(s);
 }
 
 pub fn typed_max_hr(s: &mut app::State) {

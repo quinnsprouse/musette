@@ -6,8 +6,10 @@ use spur_core::{
     zone::{Ftp, HrScheme, HrZones},
 };
 
-// why: Zwift keeps no FTP on disk, so it is typed in; None until then, which rides at core's default.
+// why: the rider's own FTP, typed in Settings. None, the usual case, leaves the FTP to Musette.
 pub const FTP: Pref<Option<u32>> = Pref::new("ftp");
+// why: Zwift keeps no FTP on this Mac, so what its targets showed on an earlier ride is kept here, and the next ride starts from it.
+pub const LEARNED_FTP: Pref<Option<u32>> = Pref::new("learned_ftp");
 pub const HEART_ZONES_FROM: Pref<HeartFrom> = Pref::new("heart_zones_from");
 pub const MAX_HR: Pref<Option<u32>> = Pref::new("max_heart_rate");
 pub const THRESHOLD_HR: Pref<Option<u32>> = Pref::new("threshold_heart_rate");
@@ -159,9 +161,27 @@ impl Power {
     }
 }
 
-// why: a stored FTP that core no longer accepts rides at the default rather than at nothing.
+// why: None unless the rider typed one; a stored FTP that core no longer accepts counts as none.
+pub fn own_ftp(preferences: &Preferences) -> Option<Ftp> {
+    preferences.get(FTP).and_then(Ftp::new)
+}
+
+pub fn learned_ftp(preferences: &Preferences) -> Option<Ftp> {
+    preferences.get(LEARNED_FTP).and_then(Ftp::new)
+}
+
+// why: the FTP in use: the rider's own, else what Zwift's targets showed, else core's default until they show one.
 pub fn ftp(preferences: &Preferences) -> Ftp {
-    preferences.get(FTP).and_then(Ftp::new).unwrap_or_default()
+    own_ftp(preferences)
+        .or_else(|| learned_ftp(preferences))
+        .unwrap_or_default()
+}
+
+// why: the overlay calls this when Zwift's targets show an FTP. It is saved and the ride is left alone, because the ride is where it came from.
+pub fn save_learned_ftp(s: &mut State, ftp: Ftp) {
+    if learned_ftp(&s.preferences) != Some(ftp) {
+        s.preferences.set(LEARNED_FTP, Some(ftp.watts()));
+    }
 }
 
 // why: None until the chosen way has the numbers it needs.
@@ -179,6 +199,7 @@ pub fn ride_settings(preferences: &Preferences) -> ride::Settings {
     let tag = HEART_TAG.get(preferences).is_on();
     let config = Config {
         ftp: ftp(preferences),
+        learn_ftp: own_ftp(preferences).is_none(),
         power_shown: preferences.get(POWER_SHOWN).shown(),
         auto_open_bar: OPEN_BAR.get(preferences).is_on(),
         nudge: NUDGE.get(preferences).is_on(),

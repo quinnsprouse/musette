@@ -7,6 +7,8 @@ pub(super) const SCENES: &[Scene] = &[
     ("settings/general", general),
     ("settings/power", power),
     ("settings/power-wrong", power_wrong),
+    ("settings/power-automatic", power_automatic),
+    ("settings/power-waiting", power_waiting),
     ("settings/heart-rate", heart_rate),
     ("settings/heart-rate-empty", heart_rate_empty),
     ("settings/heart-rate-custom", heart_rate_custom),
@@ -15,6 +17,7 @@ pub(super) const SCENES: &[Scene] = &[
 
 // why: made-up numbers in the shape a rider types them.
 const SCENE_FTP: u32 = 245;
+const SCENE_LEARNED_FTP: u32 = 208;
 const SCENE_MAX_HR: u32 = 188;
 const SCENE_FLOORS: [u32; 4] = [115, 134, 152, 168];
 
@@ -43,6 +46,20 @@ fn power(s: &mut app::State) {
 fn power_wrong(s: &mut app::State) {
     power(s);
     *s.screens.settings.ftp_field() = rune::TextEdit::new("2450");
+}
+
+// why: the usual case: nothing typed, and Zwift's targets have shown the FTP.
+fn power_automatic(s: &mut app::State) {
+    power_waiting(s);
+    s.preferences
+        .set(app::LEARNED_FTP, Some(SCENE_LEARNED_FTP));
+}
+
+// why: a first launch, before Zwift has set a target.
+fn power_waiting(s: &mut app::State) {
+    *s = app::State::scene();
+    s.route = Route::Settings;
+    open(s, Section::Power);
 }
 
 fn heart_rate(s: &mut app::State) {

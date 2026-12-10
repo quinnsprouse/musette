@@ -12,7 +12,7 @@ Each takes times as plain numbers and reads no file, clock, or environment.
 
 | Module | Holds |
 | --- | --- |
-| `zone` | `Ftp`, power zones, and heart-rate zones from a maximum, a threshold, or custom floors |
+| `zone` | `Ftp`, power zones, heart-rate zones from a maximum, a threshold, or custom floors, and `FtpLearner`, which works the FTP out from the targets Zwift sets |
 | `workout` | `Workout` and its blocks, and `Plan`, which is no workout, a timed one, or one Musette can only show numbers for |
 | `ride` | `Ride`, the state machine. `Ride::apply` takes an `Event` and `Ride::snapshot` gives the `Snapshot` the pill draws |
 | `sensor` | Decoders for the Bluetooth heart-rate, power, speed and cadence, and indoor-bike packets, and `CadenceMeter` |
@@ -178,6 +178,7 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `follow.rs` in `overlay/` | Which workout the ride follows: the one Zwift's log starts, found by the number on its start line or by its name, or the rider's own choice. It also reads the log, and on a live launch holds the first read for up to `WORKOUTS_WAIT_MS` until the workouts have loaded |
 | `library.rs` | `Finder`, the seam for finding a workout by name or by the number Zwift logs, `Names`, a source that holds its workouts, and `Library`, every source offered so far |
 | `builtin.rs` | `Builtin`, the workouts Zwift ships, found by number or by name, and `Places`, where its install keeps them. The Workouts screen's service reads them on a worker with `load_shipped`, only on a live launch (`builtin_places`), and nothing of Zwift's is ever written |
+| `learned.rs` in `overlay/` | `tell_ftp`, which has the window save the FTP that Zwift's targets showed, through `save_learned_ftp` |
 | `clock.rs` in `overlay/` | `poll`, which wakes when the ride says the next thing changes and rests until then, and `ask_wake`, the one place the ride's wake is asked for |
 | `reach.rs`, and `reach.rs` in `overlay/` | `zone`, the part of the screen a pointer must be in to touch the pill, and `listen`, which has the panel listen for the pointer only there or while the pill is held |
 | `measure.rs` in `overlay/` | `report`, the counts `cargo xtask ride` reads |
@@ -216,6 +217,7 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 - The panel never follows the pointer. Sideways travel is an offset inside the strip, and only a change of row moves the window, stepped from `poll` on the same spring the offset uses.
 - The saved settings reach the overlay when it is made, before its first frame. The saved workout reaches it once the Workouts list has loaded, through `service::publish`.
 - The rider never has to choose a workout. Zwift's log names the workout it is about to start and prints a number for it on the start line, and the overlay follows that workout from any source offered through `offer_workouts`. The number is asked first through `find_id`, because several of Zwift's own workouts share a name; then the name, which matches whatever its case and spacing, as `name_key` decides. A choice made by hand after the name leads until Zwift names another workout. A workout no source has shows numbers only with `NumbersOnlyReason::NotFound`, even over a choice saved from an earlier ride, and one of Zwift's with a block the decoder refuses shows numbers only with `NumbersOnlyReason::Unsupported`. Add a source of workouts by implementing `Finder` and offering it under its own name; the ride code stays as it is.
+- The rider never has to type an FTP. Zwift keeps it on its servers, so nothing on the Mac states it, but every target Zwift sets is a share of it, to the nearest `TARGET_STEP_WATTS`, and the workout says which share. `FtpLearner` takes each target as a stretch of FTPs that could have given it and answers with the FTP the most targets allow. A trainer matched to a separate power meter is sent nudged numbers, which show as targets off those steps; after `NUDGED_AFTER` of them the targets are set aside, they stop counting as evidence of a skipped block, and each steady block's target is read from the power the rider held through it. `Ride::ftp` is the FTP in use, `Config::learn_ftp` is off when the rider typed their own in Settings, which then always wins, and the answer is saved as `LEARNED_FTP` so the next launch starts from it.
 - The update notice never takes room from a workout. It shows while the pill waits for Zwift, has no workout to follow, or has finished one, and steps aside when a workout starts, is paused, or cannot be timed. The open bar never draws it. The menu row stays for as long as a newer version is known.
 - Headless runs don't draw overlays, so each state of the pill is a story.
 - The overlay is on screen for hours, so what it costs at rest is checked: see [The overlay during a ride](PERFORMANCE.md#the-overlay-during-a-ride).

@@ -5,6 +5,7 @@ use super::stop::StopTracker;
 use super::totals::Totals;
 use super::{Ride, Stage};
 use crate::workout::{Plan, Workout};
+use crate::zone::TARGET_STEP_WATTS;
 use std::sync::Arc;
 
 #[derive(Clone, Copy)]
@@ -170,14 +171,18 @@ impl Ride {
         }
     }
 
-    // why: a target that agrees with either Musette's position or Zwift's (up to a second and the margin behind) is no evidence of a skip.
+    // why: a target teaches the FTP first, so the check below already knows it. A target Zwift has nudged, which shows as one off the 5 W steps, says nothing about which block it is in, and nor does any target once they are being nudged. Otherwise one that agrees with either Musette's position or Zwift's (up to a second and the margin behind) is no evidence of a skip.
     pub(super) fn check_target(&mut self, watts: u32, at: u64) {
+        self.learn_target(watts, at);
+        if self.learner.is_adjusted() || !watts.is_multiple_of(TARGET_STEP_WATTS) {
+            return;
+        }
         let (Stage::Workout(clock), Some(workout)) = (&self.stage, self.timed()) else {
             return;
         };
         let ours = self.elapsed(clock, at);
         let lag = self.config.early_margin_ms.saturating_add(1_000);
-        let ftp = self.config.ftp;
+        let ftp = self.ftp();
         let target_at = |elapsed: u64| {
             workout.locate(elapsed).and_then(|located| {
                 let into = elapsed.saturating_sub(located.start_ms);

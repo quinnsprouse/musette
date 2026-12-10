@@ -124,7 +124,7 @@ fn a_ramp_changes_its_target_and_effort_as_it_climbs_and_wakes_the_overlay_for_i
     };
     let recovery = Effort::Zone(PowerZone::Recovery);
     let endurance = Effort::Zone(PowerZone::Endurance);
-    assert_eq!(look(when(5_999)), Some((recovery, Some(target(138)))));
+    assert_eq!(look(when(5_999)), Some((recovery, Some(target(140)))));
     assert_eq!(look(when(6_000)), Some((endurance, Some(target(140)))));
     assert_next(&ride, when(5_500), Some(when(6_000)));
 }

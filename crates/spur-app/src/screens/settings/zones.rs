@@ -1,6 +1,6 @@
 use super::{
-    FTP_FIELD, MAX_HR_FIELD, State, THRESHOLD_HR_FIELD, floor_field, metrics, pick_heart_from,
-    typed_floor, typed_ftp, typed_max_hr, typed_threshold_hr,
+    FTP_FIELD, MAX_HR_FIELD, State, THRESHOLD_HR_FIELD, TypedFtp, floor_field, metrics,
+    pick_heart_from, typed_floor, typed_ftp, typed_max_hr, typed_threshold_hr,
 };
 use crate::{
     app::{self, HEART_ZONES_FROM, HeartFrom},
@@ -71,13 +71,33 @@ fn problem(shown: bool, message: String, p: Palette) -> Option<El> {
     shown.then(|| ui::field_message(message, p).w(tokens::FORM))
 }
 
+// why: the rider is told where the FTP in use came from, and how to change that, in the one line under its name.
+fn ftp_detail(preferences: &app::Preferences) -> String {
+    if app::own_ftp(preferences).is_some() {
+        return "Your own. Clear the field and Musette works it out from Zwift.".to_owned();
+    }
+    match app::learned_ftp(preferences) {
+        Some(ftp) => format!(
+            "Automatic: {} W, from the targets Zwift sets. Type your own to use that instead.",
+            ftp.watts()
+        ),
+        None => format!(
+            "Automatic. Musette works it out when Zwift sets a target, and uses {} W until then.",
+            app::ftp(preferences).watts()
+        ),
+    }
+}
+
 pub(super) fn power(s: &app::State, p: Palette) -> El {
     let settings = &s.screens.settings;
     let ftp = app::ftp(&s.preferences);
     let edit = ui::edit(|s: &mut app::State| s.screens.settings.ftp_field());
+    // why: an empty field is the usual one, so it says what empty means.
     let field = number_field(FTP_FIELD, settings.ftp_text(), "FTP in watts", edit, p)
+        .placeholder("Automatic", p.muted)
         .on_input_change(|s: &mut app::State, _| typed_ftp(s));
-    let wrong = settings.typed_ftp().is_none();
+    let wrong = settings.typed_ftp() == TypedFtp::Wrong;
+    let detail = ftp_detail(&s.preferences);
     let rows = PowerZone::ALL
         .into_iter()
         .enumerate()
@@ -87,7 +107,7 @@ pub(super) fn power(s: &app::State, p: Palette) -> El {
         .child(ui::form_group(
             [ui::form_row(
                 "FTP",
-                Some("In watts, as you set it in Zwift."),
+                Some(&detail),
                 field,
                 p,
             )],
@@ -96,7 +116,7 @@ pub(super) fn power(s: &app::State, p: Palette) -> El {
         .children(problem(
             wrong,
             format!(
-                "Type whole watts from {MIN_FTP} to {MAX_FTP}. Zones use {} W until then.",
+                "Type whole watts from {MIN_FTP} to {MAX_FTP}, or clear the field. Zones use {} W until then.",
                 ftp.watts()
             ),
             p,

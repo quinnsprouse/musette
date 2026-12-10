@@ -12,6 +12,7 @@ use super::replay::Replay;
 use rune::Tx;
 use spur_core::numeric_text::Rolling;
 use spur_core::ride::{Config, Event, Ride, Snapshot};
+use spur_core::zone::Ftp;
 use spur_platform::on_main::OnMain;
 use spur_platform::status_item::{MenuEntry, StatusItem};
 use std::sync::Arc;
@@ -22,6 +23,7 @@ mod carry;
 mod clock;
 mod follow;
 mod hint;
+mod learned;
 mod live;
 mod measure;
 mod motion_seam;
@@ -76,6 +78,8 @@ pub struct Overlay {
     // why: the screen the strip stands on, the pill while it is held, and the strip's window on its way after a drop.
     screen: Screen,
     mover: Option<Mover>,
+    // why: the FTP from Zwift's targets that the window was last told to save.
+    told_ftp: Option<Ftp>,
     carry: Option<Carry>,
     settle: Option<Settle>,
     // why: the moment on Rune's clock the last poll asked to be woken at; until then nothing here changes by time alone. None once anything outside a poll touched the ride or asked for a wake.
@@ -113,6 +117,7 @@ impl Overlay {
             clock: Rolling::default(),
             screen: STAGE,
             mover: None,
+            told_ftp: None,
             carry: None,
             settle: None,
             rest_until: None,
@@ -241,6 +246,7 @@ impl Overlay {
         self.snapshot = snapshot;
         self.taken_ms = now_ms;
         self.after_settle(now_ms);
+        self.tell_ftp();
         changed
     }
 }
