@@ -35,6 +35,10 @@ fn each_workout_line_is_recognised_with_its_values() {
         ("Cycling Split 12 started", split(12)),
         ("GAME_StartWorkout hash: 987654321", hash("987654321")),
         (
+            "INFO LEVEL: [GameState] Starting Workout. {workoutID: 2325055092, workoutUniqueID: \"f8cab111-bece-4334-969e-f650239e4b80\"}",
+            hash("2325055092"),
+        ),
+        (
             "[ZML] Opening workout file: Workouts/Made Up/a.zwo",
             file("Workouts/Made Up/a.zwo"),
         ),
@@ -58,6 +62,10 @@ fn each_target_and_noise_line_is_recognised() {
             erg(250, ErgSource::AntPlus),
         ),
         ("KICKR queuing ERG to 180", erg(180, ErgSource::Kickr)),
+        (
+            "INFO LEVEL: [ZwiftProtocol] Set ERG (85w)",
+            erg(85, ErgSource::Zwift),
+        ),
         ("FPS 59.8", LogEvent::Fps),
         ("[Render] avg FPS: 60, min 41", LogEvent::Fps),
     ] {

@@ -9,6 +9,8 @@ pub enum ErgSource {
     AntPlus,
     // why: `KICKR queuing ERG to %d`, Wahoo's own protocol.
     Kickr,
+    // why: `Set ERG (%dw)`, Zwift's own trainer protocol; seen on a live ride with Zwift 1.126.
+    Zwift,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +31,7 @@ pub enum LogEvent {
 enum Shape {
     Split,
     WorkoutHash,
+    WorkoutId,
     WorkoutFile,
     Skip,
     Finished,
@@ -37,6 +40,7 @@ enum Shape {
     ErgChange,
     ErgMode,
     KickrErg,
+    ZwiftErg,
     Fps,
 }
 
@@ -54,12 +58,13 @@ const fn pattern(before: &'static str, after: &'static str, shape: Shape) -> Pat
     }
 }
 
-// why: UNVERIFIED. These come from the text inside Zwift's program, not from a real workout log; edit this table after the probe ride.
+// why: three lines are from a live ride with Zwift 1.126: the split, `Starting Workout. {workoutID: `, and `Set ERG (`. The rest come from the text inside Zwift's program and are UNVERIFIED; they stay beside the seen ones because another trainer or another Zwift may still write them.
 // why: a line matches by the text around its one value, anywhere in the line, so a leading tag such as `[Splits] ` does not matter.
 // why: the first pattern whose value parses wins, so the ERG change (it also contains "ERG ") follows the other ERG lines, and FPS goes last.
-const PATTERNS: [Pattern; 11] = [
+const PATTERNS: [Pattern; 13] = [
     pattern("Cycling Split ", " started", Shape::Split),
     pattern("GAME_StartWorkout hash: ", "", Shape::WorkoutHash),
+    pattern("Starting Workout. {workoutID: ", "}", Shape::WorkoutId),
     pattern("Opening workout file: ", "", Shape::WorkoutFile),
     pattern("Trying to skip workout section", "", Shape::Skip),
     pattern("Finished workout '", "'", Shape::Finished),
@@ -67,6 +72,7 @@ const PATTERNS: [Pattern; 11] = [
     pattern("RESUME WORKOUT REQUEST", "", Shape::Resume),
     pattern("Setting ERG mode to ", " watts", Shape::ErgMode),
     pattern("KICKR queuing ERG to ", "", Shape::KickrErg),
+    pattern("Set ERG (", "w)", Shape::ZwiftErg),
     pattern("ERG ", "w", Shape::ErgChange),
     pattern("FPS", "", Shape::Fps),
 ];
@@ -90,6 +96,10 @@ fn matched(pattern: &Pattern, text: &str) -> Option<LogEvent> {
         Shape::WorkoutHash => LogEvent::WorkoutStarted {
             hash: bounded(nonempty(value)?),
         },
+        // why: the line goes on to the workout's unique name after a comma; the number before it is what tells one workout from another.
+        Shape::WorkoutId => LogEvent::WorkoutStarted {
+            hash: bounded(nonempty(value.split(',').next()?.trim())?),
+        },
         Shape::WorkoutFile => LogEvent::WorkoutFile {
             path: bounded(nonempty(value)?),
         },
@@ -101,6 +111,7 @@ fn matched(pattern: &Pattern, text: &str) -> Option<LogEvent> {
         Shape::Resume => LogEvent::ResumeRequest,
         Shape::ErgMode => erg(value, ErgSource::AntPlus)?,
         Shape::KickrErg => erg(value, ErgSource::Kickr)?,
+        Shape::ZwiftErg => erg(value, ErgSource::Zwift)?,
         Shape::ErgChange => {
             let (_, to) = value.split_once("w --> ")?;
             erg(to, ErgSource::Ftms)?

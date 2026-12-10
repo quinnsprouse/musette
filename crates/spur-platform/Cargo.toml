@@ -9,7 +9,7 @@ publish.workspace = true
 [dependencies]
 objc2-app-kit.workspace = true
 objc2 = { workspace = true, features = ["std"] }
-objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSString", "NSUUID", "NSValue"] }
+objc2-foundation = { workspace = true, features = ["std", "block2", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSOperation", "NSString", "NSURL", "NSUUID", "NSValue"] }
 block2 = { workspace = true, features = ["std"] }
 dispatch2 = { workspace = true, features = ["std", "block2", "objc2"] }
 libc.workspace = true

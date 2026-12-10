@@ -7,7 +7,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSDate, NSDefaultRunLoopMode, NSPoint, NSRect, NSRunLoop, NSSize};
 use spur_platform::{
-    apps::{AppWatch, is_running},
+    apps::{AppWatch, Wanted, is_running},
     follow::{BATCH_LINES, Follower, LOG_FILE, Start, now_ms},
     glass::{Glass, adopt, keep, solid_asked, worn},
     panel::{PinError, pin_dark},
@@ -57,7 +57,10 @@ fn screen() -> Check {
 }
 
 fn apps() -> Check {
-    let made_up = "com.example.musette-test.not-an-app";
+    let made_up = Wanted {
+        bundle_ids: &["com.example.musette-test.not-an-app"],
+        programs: &["musette-test-not-a-program"],
+    };
     assert_that(!is_running(made_up), "a made-up app is not running")?;
     assert_that(AppWatch::new(made_up, |_| {}).is_ok(), "app watch")
 }

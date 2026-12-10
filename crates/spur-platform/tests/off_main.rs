@@ -1,13 +1,18 @@
 use objc2::MainThreadMarker;
 use spur_platform::{
     OffMainThread,
-    apps::{AppWatch, is_running},
+    apps::{AppWatch, Wanted, is_running},
     glass::{Glass, adopt, keep},
     panel::{PinError, pin_dark},
     screen::{ScreenWatch, menu_bar_height},
     sensors::{SensorError, Sensors},
     status_item::StatusItem,
     watch::{Watch, WatchError},
+};
+
+const MADE_UP: Wanted = Wanted {
+    bundle_ids: &["com.example.musette-test.not-an-app"],
+    programs: &["musette-test-not-a-program"],
 };
 
 // why: the harness usually runs a test on a thread of its own, and every main-thread piece must refuse there rather than touch AppKit.
@@ -18,7 +23,7 @@ fn main_thread_pieces_refuse_other_threads() {
     }
     assert_eq!(menu_bar_height(), Err(OffMainThread));
     assert!(ScreenWatch::new(|| {}).is_err());
-    assert!(AppWatch::new("com.example.musette-test.not-an-app", |_| {}).is_err());
+    assert!(AppWatch::new(MADE_UP, |_| {}).is_err());
     assert_eq!(pin_dark(1), Err(PinError::OffMainThread));
     assert!(matches!(
         Watch::new(&std::env::temp_dir(), || false),
@@ -43,5 +48,5 @@ fn glass_is_left_alone_off_the_main_thread() {
 
 #[test]
 fn a_made_up_app_is_not_running() {
-    assert!(!is_running("com.example.musette-test.not-an-app"));
+    assert!(!is_running(MADE_UP));
 }

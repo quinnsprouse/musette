@@ -9,13 +9,16 @@ use super::{Handle, Settings, now_ms, send};
 use crate::log;
 use rune::App;
 use spur_core::ride::Event;
-use spur_platform::apps::{AppEvent, AppWatch, is_running};
+use spur_platform::apps::{AppEvent, AppWatch, Wanted, is_running};
 use spur_platform::screen::{ScreenWatch, menu_bar_height, size};
 use spur_platform::watch::Watch;
 use std::path::Path;
 
-// why: the game itself, not the launcher in Applications; its program's own settings name it.
-pub const ZWIFT_BUNDLE_ID: &str = "com.zwift.zwiftgame";
+// why: the game itself, not the launcher in Applications. Seen on a live ride with Zwift 1.126: the launcher starts the game as a bare program from Zwift's folder in Application Support, so it has no identifier and is known by its file name, one for Apple silicon and one for Intel. The identifier is the one the program's own settings name, kept in case a later Zwift ships the game as an app.
+pub const ZWIFT: Wanted = Wanted {
+    bundle_ids: &["com.zwift.zwiftgame"],
+    programs: &["ZwiftAppSilicon", "ZwiftApp"],
+};
 
 // why: the main-thread watches and the Bluetooth manager that feed the overlay; each stops when this drops, so main keeps it until the app ends.
 pub struct Sources {
@@ -70,7 +73,7 @@ fn follow_screen(handle: &Handle) -> Option<ScreenWatch> {
 // why: Zwift starting lets Musette join its sensors; Zwift ending lets every sensor go, so the trainer is free and advertising for its next launch.
 fn follow_zwift(handle: &Handle, sensors: Option<SensorsLink>) -> Option<AppWatch> {
     let handle = handle.clone();
-    AppWatch::new(ZWIFT_BUNDLE_ID, move |event| {
+    AppWatch::new(ZWIFT, move |event| {
         live::zwift_changed(sensors.as_ref(), &handle, event);
         send(&handle, zwift_event(event));
     })
@@ -157,7 +160,7 @@ pub fn install<S: 'static>(
 ) -> Option<(Handle, Sources)> {
     let now = now_ms();
     let live = launch.starts_sources();
-    let running = live && is_running(ZWIFT_BUNDLE_ID);
+    let running = live && is_running(ZWIFT);
     let state = match launch {
         Launch::Live => on_screen(live_state(now, running, settings, journal_folder)),
         Launch::Replay(script) => {

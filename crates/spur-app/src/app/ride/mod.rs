@@ -71,7 +71,7 @@ pub use replay::{
 };
 pub use shell::put_up;
 pub use sources::screen;
-pub use sources::{Sources, ZWIFT_BUNDLE_ID, install, opening};
+pub use sources::{Sources, ZWIFT, install, opening};
 pub use stories::{Fixture, STORIES, board_config, names, playground};
 pub use translate::{Offer, Untranslated, translate};
 

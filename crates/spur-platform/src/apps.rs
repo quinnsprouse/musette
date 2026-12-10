@@ -4,7 +4,7 @@ use objc2_app_kit::{
     NSRunningApplication, NSWorkspace, NSWorkspaceApplicationKey,
     NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidTerminateApplicationNotification,
 };
-use objc2_foundation::{NSNotification, NSString};
+use objc2_foundation::NSNotification;
 use std::rc::Rc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,10 +13,30 @@ pub enum AppEvent {
     Ended,
 }
 
-pub fn is_running(bundle_id: &str) -> bool {
-    NSRunningApplication::runningApplicationsWithBundleIdentifier(&NSString::from_str(bundle_id))
+// why: which app is meant. An app in a bundle is known by its identifier. A bare program has none, so it is known by its program file's name: Zwift's game is started by its launcher as a bare program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wanted {
+    pub bundle_ids: &'static [&'static str],
+    pub programs: &'static [&'static str],
+}
+
+impl Wanted {
+    fn is(&self, app: &NSRunningApplication) -> bool {
+        match app.bundleIdentifier() {
+            Some(id) => self.bundle_ids.contains(&id.to_string().as_str()),
+            None => app
+                .executableURL()
+                .and_then(|url| url.lastPathComponent())
+                .is_some_and(|name| self.programs.contains(&name.to_string().as_str())),
+        }
+    }
+}
+
+pub fn is_running(wanted: Wanted) -> bool {
+    NSWorkspace::sharedWorkspace()
+        .runningApplications()
         .iter()
-        .any(|app| !app.isTerminated())
+        .any(|app| !app.isTerminated() && wanted.is(&app))
 }
 
 pub struct AppWatch {
@@ -25,11 +45,10 @@ pub struct AppWatch {
 
 impl AppWatch {
     pub fn new(
-        bundle_id: &str,
+        wanted: Wanted,
         changed: impl Fn(AppEvent) + 'static,
     ) -> Result<Self, OffMainThread> {
         let mtm = MainThreadMarker::new().ok_or(OffMainThread)?;
-        let wanted = NSString::from_str(bundle_id);
         let changed: Rc<dyn Fn(AppEvent)> = Rc::new(changed);
         let center = NSWorkspace::sharedWorkspace().notificationCenter();
         let mut observers = Observers::new();
@@ -38,13 +57,12 @@ impl AppWatch {
         // SAFETY: AppKit defines this name as a constant string.
         let ended = unsafe { NSWorkspaceDidTerminateApplicationNotification };
         for (name, event) in [(launched, AppEvent::Launched), (ended, AppEvent::Ended)] {
-            let wanted = wanted.clone();
             let changed = changed.clone();
             observers.add(
                 center.clone(),
                 name,
                 Rc::new(move |note| {
-                    if names(note, &wanted) {
+                    if names(note, wanted) {
                         changed(event);
                     }
                 }),
@@ -57,7 +75,7 @@ impl AppWatch {
     }
 }
 
-fn names(note: &NSNotification, wanted: &NSString) -> bool {
+fn names(note: &NSNotification, wanted: Wanted) -> bool {
     let Some(info) = note.userInfo() else {
         return false;
     };
@@ -68,6 +86,5 @@ fn names(note: &NSNotification, wanted: &NSString) -> bool {
     };
     app.downcast::<NSRunningApplication>()
         .ok()
-        .and_then(|app| app.bundleIdentifier())
-        .is_some_and(|id| id.isEqualToString(wanted))
+        .is_some_and(|app| wanted.is(&app))
 }
