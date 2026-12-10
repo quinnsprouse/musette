@@ -33,6 +33,8 @@ cargo run -- --replay demo
 
 You never choose a workout in Musette. The overlay follows the workout you start in Zwift, whether it is one of your own workout files or one of the workouts Zwift ships. Musette reads both again each time Zwift launches, and once more when Zwift starts a workout it has not seen. A few of Zwift's workouts have blocks Musette does not read yet; for those it shows your numbers without the plan.
 
+You never type your FTP either. Zwift sets each target as a share of it, so Musette works it out from the targets, from the first one Zwift sets, and keeps it for the next ride. If you type your own in Settings, yours is used until you clear it.
+
 The window is Settings: FTP, heart-rate zones, and the overlay's options. Open it from the menu-bar menu, or launch Musette again.
 
 ## Shortcuts

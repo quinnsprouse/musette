@@ -71,18 +71,15 @@ fn problem(shown: bool, message: String, p: Palette) -> Option<El> {
     shown.then(|| ui::field_message(message, p).w(tokens::FORM))
 }
 
-// why: the rider is told where the FTP in use came from, and how to change that, in the one line under its name.
+// why: the rider is told where the FTP in use came from in the one line under its name, which has room for about forty letters beside the field.
 fn ftp_detail(preferences: &app::Preferences) -> String {
     if app::own_ftp(preferences).is_some() {
-        return "Your own. Clear the field and Musette works it out from Zwift.".to_owned();
+        return "Your own. Clear it to follow Zwift's.".to_owned();
     }
     match app::learned_ftp(preferences) {
-        Some(ftp) => format!(
-            "Automatic: {} W, from the targets Zwift sets. Type your own to use that instead.",
-            ftp.watts()
-        ),
+        Some(ftp) => format!("{} W, worked out from Zwift's targets.", ftp.watts()),
         None => format!(
-            "Automatic. Musette works it out when Zwift sets a target, and uses {} W until then.",
+            "{} W until Zwift sets a target.",
             app::ftp(preferences).watts()
         ),
     }

@@ -62,8 +62,10 @@ fn with_nothing_typed_the_ftp_is_automatic_and_starts_at_the_default() {
         shown.contains("\"placeholder\": String(\"Automatic\")"),
         "{shown}"
     );
-    assert!(shown.contains("Automatic. Musette works it out"), "{shown}");
-    assert!(shown.contains("uses 200 W until then"), "{shown}");
+    assert!(
+        shown.contains("200 W until Zwift sets a target."),
+        "{shown}"
+    );
     assert!(!shown.contains("Type whole watts"), "{shown}");
 }
 
@@ -78,7 +80,10 @@ fn the_ftp_zwift_showed_is_saved_shown_and_where_the_next_ride_starts() {
     assert!(settings.config.learn_ftp);
     assert_eq!(Some(settings.config.ftp), Ftp::new(208));
     let shown = tree(&rt);
-    assert!(shown.contains("Automatic: 208 W"), "{shown}");
+    assert!(
+        shown.contains("208 W, worked out from Zwift's targets."),
+        "{shown}"
+    );
     assert!(
         shown.contains("Threshold, 95 to 105%, 197 to 219 W"),
         "{shown}"
@@ -103,7 +108,7 @@ fn a_typed_ftp_wins_over_what_zwift_showed_until_the_field_is_cleared() {
     let settings = ride_settings(&rt.state.preferences);
     assert!(settings.config.learn_ftp);
     assert_eq!(Some(settings.config.ftp), Ftp::new(210));
-    assert!(tree(&rt).contains("Automatic: 210 W"));
+    assert!(tree(&rt).contains("210 W, worked out from Zwift's targets."));
 }
 
 #[test]

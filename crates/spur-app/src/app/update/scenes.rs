@@ -12,7 +12,7 @@ pub const SCENES: &[Scene] = &[
 fn row(s: &mut State) {
     *s = State::scene();
     s.update.source(Arc::new(Preview));
-    s.update.publish(false, service::decode(br#"{"version":"999.0.0","url":"https://example.com/app.zip","notes":"A steadier ride overlay.\n\nNew\nThe pill can sit at the top right of the screen.\nThe journal counts sensor packets that could not be read.\nSettings has its own Overlay section.\n\nImproved\nThe workout list opens in about half the time.\nThe bar keeps its place when the film changes Space.\nThe menu bar's Position choice is saved like Settings' own.\n\nFixed\nA workout chosen before a relaunch is chosen again once the list loads.\nWorkouts with no blocks are listed with their reason.\nThe heart-rate field keeps what you typed when saving fails.\nKeyboard focus returns to the list after a dialog closes."}"#));
+    s.update.publish(false, service::decode(br#"{"version":"999.0.0","url":"https://example.com/app.zip","notes":"A steadier ride overlay.\n\nNew\nThe pill can sit at the top right of the screen.\nThe journal counts sensor packets that could not be read.\nSettings has its own Overlay section.\n\nImproved\nThe window opens in about half the time.\nThe bar keeps its place when the film changes Space.\nThe menu bar's Position choice is saved like Settings' own.\n\nFixed\nA workout started before Musette opens is followed once Musette opens.\nA workout Musette cannot follow says why in the menu.\nThe heart-rate field keeps what you typed when saving fails.\nKeyboard focus returns to Settings after a dialog closes."}"#));
 }
 fn available(s: &mut State) {
     row(s);
