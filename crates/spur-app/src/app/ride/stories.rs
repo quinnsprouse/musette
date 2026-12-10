@@ -78,6 +78,7 @@ pub fn names() -> impl Iterator<Item = &'static str> {
         .iter()
         .map(|story| story.name)
         .chain(super::placed_stories::names())
+        .chain(super::offer_stories::names())
         .chain(super::motion_stories::names())
 }
 
@@ -86,5 +87,6 @@ pub fn playground<S: 'static>(playground: Playground<S>) -> Playground<S> {
         let make = move || fixture_with(story.script, story.second, board_config());
         playground.story(Story::overlay(story.name, &spec(), make))
     });
-    super::motion_stories::playground(super::placed_stories::playground(playground))
+    let placed = super::placed_stories::playground(playground);
+    super::motion_stories::playground(super::offer_stories::playground(placed))
 }

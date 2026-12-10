@@ -4,11 +4,13 @@ use super::bits::{
 };
 use super::digits::{Look, countdown as digits};
 use super::moves::Moves;
+use super::notice::notice as update_notice;
 use super::slots;
 use super::words;
 use crate::tokens::{self, PillInk};
 use crate::ui::icons;
 use rune::{El, Icon, el, icon, row};
+use spur_core::Version;
 use spur_core::ride::{Nudge, NudgeDirection};
 use std::f32::consts::FRAC_PI_2;
 
@@ -120,8 +122,13 @@ fn note_words(note: &str, ink: PillInk) -> El {
     .truncate()
 }
 
-// why: each part with the room before it; the lead carries the chip's padding on both sides, so its neighbours sit that much closer.
-fn content(face: &Face, ink: PillInk, moves: &Moves) -> (Option<El>, Vec<El>) {
+// why: each part with the room before it; the lead carries the chip's padding on both sides, so its neighbours sit that much closer. The update notice comes last, whatever the pill shows before it.
+fn content(
+    face: &Face,
+    notice: Option<Version>,
+    ink: PillInk,
+    moves: &Moves,
+) -> (Option<El>, Vec<El>) {
     let mut parts: Vec<(El, f32)> = Vec::new();
     let mark = moving_mark(face.mark, tokens::PILL_ICON, ink, moves);
     let has_mark = mark.is_some();
@@ -161,22 +168,27 @@ fn content(face: &Face, ink: PillInk, moves: &Moves) -> (Option<El>, Vec<El>) {
             tokens::PILL_GAP,
         ));
     }
-    if let Some(note) = face.note {
-        let gap = if parts.is_empty() {
+    let room = |parts: &[(El, f32)]| {
+        if parts.is_empty() {
             after_lead
         } else {
             tokens::PILL_GAP
-        };
-        parts.push((divider(tokens::PILL_DIVIDER, ink), gap));
+        }
+    };
+    if let Some(note) = face.note {
+        parts.push((divider(tokens::PILL_DIVIDER, ink), room(&parts)));
         parts.push((note_words(note, ink), tokens::PILL_GAP));
+    }
+    if let Some(version) = notice {
+        parts.push((update_notice(version, ink, moves), room(&parts)));
     }
     let rest = parts.into_iter().map(|(part, gap)| part.ml(gap)).collect();
     (mark, rest)
 }
 
 // why: the quiet pill: the effort icon, the countdown, a hairline, then power and heart rate in fixed slots. The mark travels on its own as the bar folds back; what follows it arrives a beat later.
-pub fn pill_row(face: &Face, ink: PillInk, moves: &Moves) -> El {
-    let (mark, rest) = content(face, ink, moves);
+pub fn pill_row(face: &Face, notice: Option<Version>, ink: PillInk, moves: &Moves) -> El {
+    let (mark, rest) = content(face, notice, ink, moves);
     let (arrive, delay) = moves.pill_enter();
     let rest = row()
         .key("pill-rest")
@@ -188,7 +200,7 @@ pub fn pill_row(face: &Face, ink: PillInk, moves: &Moves) -> El {
         .key("pill-face")
         .h(tokens::PILL_HEIGHT)
         .pl(tokens::PILL_PAD_X)
-        .pr(tokens::PILL_PAD_RIGHT)
+        .pr(notice.map_or(tokens::PILL_PAD_RIGHT, |_| tokens::NOTICE_PAD_RIGHT))
         .items_center()
         .children(mark)
         .child(rest)

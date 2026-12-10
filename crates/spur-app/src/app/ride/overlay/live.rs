@@ -17,6 +17,7 @@ impl Overlay {
             plan: self.ride.plan(),
             spot: self.spot,
             sensors: self.sensors,
+            update: self.offered(),
             offset_s,
         }
     }
@@ -42,7 +43,7 @@ impl Overlay {
         }
     }
 
-    fn publish_menu(&mut self, now_ms: u64) {
+    pub(super) fn publish_menu(&mut self, now_ms: u64) {
         let Some(item) = self.menu.clone() else {
             return;
         };

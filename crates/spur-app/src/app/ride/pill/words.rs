@@ -1,4 +1,5 @@
 use rune::LocalTime;
+use spur_core::Version;
 use spur_core::clock_text::{ClockParts, clock, clock_of_day_short, clock_parts, time_left};
 use spur_core::ride::{NextBlock, NumbersOnly, TargetView, WorkoutView};
 use spur_core::workout::{BlockKind, NumbersOnlyReason};
@@ -20,6 +21,19 @@ pub const FREE_RIDE: &str = "Free ride";
 pub const SEPARATOR: &str = " · ";
 // why: a thin space between a time's digits and its smaller "h" or "m", set at the unit's size so it stays small.
 pub const UNIT_SPACE: &str = "\u{2009}";
+// why: the update notice's two actions, named as they are drawn.
+pub const UPDATE: &str = "Update";
+pub const LATER: &str = "Later";
+
+// why: what the pill says of a newer version, in the app's own name: "Musette 0.5.0 is ready".
+pub fn update_ready(version: Version) -> String {
+    format!("{} {version} is ready", crate::TITLE)
+}
+
+// why: the menu's row for the same version, which says what choosing it does.
+pub fn update_to(version: Version) -> String {
+    format!("Update {} to {version}", crate::TITLE)
+}
 
 pub fn numbers_only(why: &NumbersOnly) -> &'static str {
     match why {

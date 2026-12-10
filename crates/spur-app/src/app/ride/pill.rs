@@ -6,6 +6,7 @@ mod digits;
 mod hint;
 mod link;
 pub mod moves;
+mod notice;
 pub mod numerals;
 mod quiet;
 mod readings;
@@ -25,6 +26,7 @@ use super::panel::{Column, Row};
 use crate::tokens;
 use moves::Moves;
 use rune::{Cx, Drag, El, Tx, col, el, row};
+use spur_core::Version;
 
 // why: the content is laid out in a holder as wide as the panel and pinned to it, so it stays where the glass lives (its leading edge, middle or trailing edge) while the glass's edges spring around it; the holder rides the glass's left edge on the same spring in the opposite direction, so the two cancel. What leaves is held in place there and both are on screen together.
 fn holder(content: El, moves: &Moves, glass_left: f32, height: f32) -> El {
@@ -97,7 +99,13 @@ fn layers(radius: f32, ink: tokens::PillInk) -> [El; 2] {
 }
 
 // why: the glass carries an opaque dark fill that only headless renders draw (on macOS the material replaces it), so white text reads in both. A press squeezes it, a drag carries it, and the finish swells it once.
-fn glass(face: &Face, stance: &Stance, moves: &Moves, cx: &Cx<Overlay>) -> El {
+fn glass(
+    face: &Face,
+    notice: Option<Version>,
+    stance: &Stance,
+    moves: &Moves,
+    cx: &Cx<Overlay>,
+) -> El {
     let ink = tokens::pill_ink();
     let (content, key, height, radius) = match &face.bar {
         Some(sheet) => (
@@ -107,7 +115,7 @@ fn glass(face: &Face, stance: &Stance, moves: &Moves, cx: &Cx<Overlay>) -> El {
             tokens::BAR_RADIUS,
         ),
         None => (
-            quiet::pill_row(face, ink, moves),
+            quiet::pill_row(face, notice, ink, moves),
             "pill-face",
             tokens::PILL_HEIGHT,
             tokens::PILL_RADIUS,
@@ -180,7 +188,7 @@ pub fn view(s: &Overlay, cx: &mut Cx<Overlay>) -> El {
     if face.hidden {
         return panel;
     }
-    let glass = glass(&face, &Stance::of(s, &face), &moves, cx);
+    let glass = glass(&face, s.notice(), &Stance::of(s, &face), &moves, cx);
     let hint = s.hint().map(|hint| hint::line(&hint, &moves));
     // why: the line sits on the side of the glass the film is on: under a pill along the top of the screen, over one along the bottom.
     match s.spot().row() {

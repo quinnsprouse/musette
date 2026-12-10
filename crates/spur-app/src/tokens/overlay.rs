@@ -5,6 +5,7 @@ mod hint;
 mod ink;
 mod morph;
 mod motion;
+mod notice;
 mod numeric;
 mod tuning;
 
@@ -15,6 +16,7 @@ pub use hint::*;
 pub use ink::*;
 pub use morph::*;
 pub use motion::*;
+pub use notice::*;
 pub use numeric::*;
 pub use tuning::*;
 

@@ -121,3 +121,26 @@ pub const FOUND: Script = Script {
         (3, heart(104, 60)),
     ],
 };
+
+fn nudge_blocks() -> Vec<Block> {
+    vec![Block::warm_up(60, 450, 650), Block::steady(600, 1000)]
+}
+
+// why: a rider who sags under the target for a dozen seconds and comes back, so the nudge chip comes and goes within one story.
+pub const SAG: Script = Script {
+    name: "sag",
+    title: "Threshold",
+    cannot_follow: None,
+    blocks: nudge_blocks,
+    cues: &[
+        (0, Cue::Zwift(true)),
+        (0, Cue::Choose),
+        (0, power(140, 60)),
+        (0, heart(131, 200)),
+        (0, cadence(89, 200)),
+        (2, Cue::Log(LogLine::WorkoutStarted)),
+        (60, power(246, 40)),
+        (100, power(219, 12)),
+        (112, power(246, 60)),
+    ],
+};

@@ -90,6 +90,8 @@ pub struct State {
     opens: Jobs<Result<(), Failure>>,
     // why: the wall clock counts the hours a Mac sleeps and Instant doesn't, so a laptop that sleeps each night still checks daily. A clock that was set back counts as due.
     checked: Option<SystemTime>,
+    // why: set by each check that answered, until `report` has handed its answer on; the pill offers a version again each time the checker reports it.
+    answered: bool,
 }
 impl State {
     pub fn new(waker: Waker) -> Self {
@@ -101,6 +103,7 @@ impl State {
             reads: Jobs::new(waker.clone()),
             opens: Jobs::new(waker),
             checked: None,
+            answered: false,
         }
     }
     pub fn source(&mut self, source: Arc<dyn Transport>) {
@@ -152,6 +155,11 @@ impl State {
         self.opens.start((), move |_| Some(source.open(&url)));
         self.close();
     }
+    // why: what the last check found, once for each check: the newer version, or none. `app::poll` hands it to the overlay, which offers it in the pill and the menu.
+    pub fn report(&mut self) -> Option<Option<Version>> {
+        let newer = self.available.as_ref().map(|release| release.version);
+        std::mem::take(&mut self.answered).then_some(newer)
+    }
     pub fn is_busy(&self) -> bool {
         self.reads.is_busy() || self.opens.is_busy()
     }
@@ -195,6 +203,7 @@ impl State {
                     .parse::<Version>()
                     .unwrap_or(Version(0, 0, 0));
                 self.available = (release.version > current).then_some(release);
+                self.answered = true;
                 self.load = if self.available.is_some() {
                     Load::Available
                 } else {

@@ -1,21 +1,22 @@
+use super::offer_stories::STORY_VERSION;
 use super::overlay::Overlay;
 use super::panel::{Spot, sized, spec};
 use super::pill::rides::{CHANGE, EFFORTS, FINISH, SHORT};
-use super::replay::{Cue, REPLAY_EPOCH_MS, Replay, Script};
-use super::scripts::{DEMO, cadence, heart, power};
+use super::replay::{REPLAY_EPOCH_MS, Replay, Script};
+use super::scripts::{DEMO, NUMBERS, SAG};
 use super::stories::board_config;
 use crate::tokens;
 use rune::{Play, Playground, Story};
-use spur_core::ride::{BarRequest, Event, LogLine, OverlayRequest};
-use spur_core::workout::Block;
+use spur_core::ride::{BarRequest, Event, OverlayRequest};
 use std::time::Duration;
 
-// why: one thing that happens to the ride during a motion story: the script played on to a second, the rider's bar hotkey, or the hide shortcut.
+// why: one thing that happens to the overlay during a motion story: the script played on to a second, the rider's bar hotkey, the hide shortcut, or the update checker offering a version (true) and the rider's Later (false).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     To(u32),
     Bar(bool),
     Hide(bool),
+    Offer(bool),
 }
 
 // why: a motion story plays a real change on the overlay's own view and state, from a scripted ride frozen at `start`, each step at its time in milliseconds after the story opens; R replays it and a recording plays it.
@@ -42,29 +43,6 @@ const fn moving(
         steps,
     }
 }
-
-fn nudge_blocks() -> Vec<Block> {
-    vec![Block::warm_up(60, 450, 650), Block::steady(600, 1000)]
-}
-
-// why: a rider who sags under the target for a dozen seconds and comes back, so the nudge chip comes and goes within one story.
-pub const SAG: Script = Script {
-    name: "sag",
-    title: "Threshold",
-    cannot_follow: None,
-    blocks: nudge_blocks,
-    cues: &[
-        (0, Cue::Zwift(true)),
-        (0, Cue::Choose),
-        (0, power(140, 60)),
-        (0, heart(131, 200)),
-        (0, cadence(89, 200)),
-        (2, Cue::Log(LogLine::WorkoutStarted)),
-        (60, power(246, 40)),
-        (100, power(219, 12)),
-        (112, power(246, 60)),
-    ],
-};
 
 const OPEN_CLOSE: &[(u16, Step)] = &[(500, Step::Bar(true)), (2500, Step::Bar(false))];
 
@@ -194,6 +172,20 @@ pub const MOVING: &[Moving] = &[
         Spot::TopCentre,
         &[(500, Step::To(570)), (3500, Step::To(590))],
     ),
+    moving(
+        "Overlay/Motion/Update offered and put away",
+        &NUMBERS,
+        20,
+        Spot::TopCentre,
+        &[(500, Step::Offer(true)), (2500, Step::Offer(false))],
+    ),
+    moving(
+        "Overlay/Motion/Update steps aside for a workout",
+        &DEMO,
+        1,
+        Spot::TopCentre,
+        &[(0, Step::Offer(true)), (1500, Step::To(4))],
+    ),
 ];
 
 fn ms(second: u32) -> u64 {
@@ -232,6 +224,12 @@ pub fn apply(overlay: &mut Overlay, step: Step) {
             };
             overlay.apply(Event::Overlay { request, at_ms });
             overlay.settle(at_ms);
+        }
+        Step::Offer(true) => {
+            overlay.offer(Some(STORY_VERSION));
+        }
+        Step::Offer(false) => {
+            overlay.put_away();
         }
     }
 }

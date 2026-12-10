@@ -50,9 +50,9 @@ impl Overlay {
         self.hint = Hint::Away;
     }
 
-    // why: the line is drawn only where a click does something: never on a held pill, a hidden one, or one still looking for Zwift.
+    // why: the line is drawn only where a click does something: never on a held pill, a hidden one, or one still looking for Zwift. A pill that offers an update says nothing either: under Update and Later, "Click to open" would read as what those do.
     pub fn hint(&self) -> Option<HintLine> {
-        let showing = self.hint == Hint::Up && self.carry.is_none();
+        let showing = self.hint == Hint::Up && self.carry.is_none() && self.notice().is_none();
         let can = menu::available(Control::Bar, &self.menu_input(0));
         (showing && can).then(|| HintLine {
             words: if self.snapshot.bar.is_open() {

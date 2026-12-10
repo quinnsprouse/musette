@@ -106,7 +106,18 @@ fn launched(s: &mut State) {
 
 pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     let updated = s.update.poll(tx);
+    offer_update(s);
     s.screens.poll(tx) || updated
+}
+
+// why: the checker stays the owner of what is available; each time a check answers, the overlay is told the newer version or that there is none. Tests, scenes and measurement runs have no overlay, and there the answer is left with the checker.
+fn offer_update(s: &mut State) {
+    let Some(link) = &s.ride else {
+        return;
+    };
+    if let Some(found) = s.update.report() {
+        ride::offer_update(&link.overlay, found);
+    }
 }
 
 // why: an accessory app has no Dock icon and Rune brings nothing back for one, so launching Musette again opens its window here.

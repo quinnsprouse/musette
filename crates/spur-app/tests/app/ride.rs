@@ -8,6 +8,7 @@ mod hint;
 mod live;
 mod log;
 mod motion;
+mod offer;
 mod pill;
 mod reach;
 mod replay;

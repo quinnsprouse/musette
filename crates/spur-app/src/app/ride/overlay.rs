@@ -25,6 +25,7 @@ mod hint;
 mod live;
 mod measure;
 mod motion_seam;
+mod offer;
 mod reach;
 mod roll;
 
@@ -34,6 +35,7 @@ pub use follow::{Logged, Picked, WORKOUTS_WAIT_MS};
 use hint::Hint;
 pub use hint::{CLICK_TO_CLOSE, CLICK_TO_OPEN, HintLine};
 pub use measure::MEASURE_RIDE;
+use offer::Offer;
 use reach::Pointer;
 
 pub type MenuItemLink = Arc<OnMain<StatusItem>>;
@@ -80,6 +82,7 @@ pub struct Overlay {
     rest_until: Option<f64>,
     pointer: Pointer,
     hint: Hint,
+    offer: Offer,
     // why: when the next measurement report is due on Rune's clock; None on every launch but `cargo xtask ride`'s.
     report_at: Option<f64>,
 }
@@ -115,6 +118,7 @@ impl Overlay {
             rest_until: None,
             pointer: Pointer::default(),
             hint: Hint::default(),
+            offer: Offer::default(),
             report_at: None,
         }
     }

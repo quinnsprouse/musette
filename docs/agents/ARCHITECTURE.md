@@ -162,6 +162,8 @@ The app reads the feed that `updates` in `app.json` names ([Shipping](SHIPPING.m
 
 A check the person asked for shows its result in the dialog, and a failure there has Try again. A check nobody asked for shows the sidebar row when it finds a newer version. Its failure goes to `crate::log` and changes nothing on screen.
 
+The pill offers the newer version too. `update::State` stays the owner of what is available. Each check that answers is handed on once through `report`, and `app::poll` passes it to the overlay through `ride::offer_update`: the newer version, or none. The overlay keeps only which version is on offer and whether the rider has put the notice away, so Later lasts until the next check reports the version again, and nothing is saved. Update in the pill and the menu row both call `download_update`, which reaches `update::State::download` on the window's handle, the same one a drag saves the spot through. A browser that does not open raises the dialog's failure in the Workouts window.
+
 The app opens the release's download address in the browser. It never downloads or runs an update.
 
 ## The overlay
@@ -170,7 +172,7 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 
 | File | Holds |
 | --- | --- |
-| `mod.rs` | The doors everything else uses: `send`, `reading`, `apply_settings`, `choose_plan`, and `offer_workouts` |
+| `mod.rs` | The doors everything else uses: `send`, `reading`, `apply_settings`, `choose_plan`, `offer_workouts`, and `offer_update` |
 | `launch.rs` | `launch`, which tells a plain launch, `--replay`, `--bench`, and everything else apart, and `workouts_folder` |
 | `overlay.rs` | `Overlay`, which owns the `Ride` |
 | `follow.rs` in `overlay/` | Which workout the ride follows: the one Zwift's log starts, found by the number on its start line or by its name, or the rider's own choice. It also reads the log, and on a live launch holds the first read for up to `WORKOUTS_WAIT_MS` until the workouts have loaded |
@@ -190,6 +192,8 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `carry.rs` | The arithmetic of a drag: `Carry`, where a held pill is and which spot it would land in, and `Settle`, the strip's sampled spring to another row |
 | `carry.rs` in `overlay/` | What `Overlay` does with a press: a press that stays within `CLICK_SLOP` is a click and does what `Control::Bar` does; past it, a drag: pick up, follow the pointer, put down, save the spot, and step the settle |
 | `hint.rs` in `overlay/` | `Hint`, whether the line under a rested-on pill is up, and `HintLine`, what it says: what a click does now and the keycaps `keycaps.rs` makes from the control's chord. `crates/spur-app/src/app/ride/pill/hint.rs` draws it |
+| `offer.rs` in `overlay/` | `Offer`, the newer version the checker reported and whether the rider has put its notice away; `notice`, which shows it only on a pill in view with no workout running; and what Update and Later do |
+| `notice.rs` in `pill/` | The notice in the quiet pill: the version that is ready and its two actions, each a button of its own inside the glass, so a press on one never reaches the pill's click or drag. Its values are in `tokens/overlay/notice.rs` |
 | `landing.rs` | `Landing`, the click-through strip that outlines the nearest spot while the pill is held, and `Mover`, the handles a drag moves |
 | `sources.rs` | `install`, which puts the panel up with the saved settings and starts the log, Zwift, and screen watches |
 | `live.rs` | Bluetooth: started once, joined when Zwift starts, let go when it quits |
@@ -197,13 +201,14 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `translate.rs` | Bluetooth packets to ride events |
 | `log.rs` | Zwift's log lines to ride events |
 | `journal.rs` | The ride journal's lines, for comparing a ride with a recording of Zwift |
-| `menu.rs` | The menu-bar menu and `CHORDS`, the global shortcuts |
+| `menu.rs` | The menu-bar menu and `CHORDS`, the global shortcuts. While a newer version is known the menu has the row `UPDATE_ROW`, which does what Update in the pill does. `status.rs` in `menu/` writes the two status lines at its top |
 | `controls.rs` | What a menu row or shortcut does |
 | `shell.rs` | Puts up the menu-bar item and registers the shortcuts |
 | `workout_file/` | A Zwift `.zwo` file to a `Plan` |
 | `replay.rs`, `scripts.rs` | Scripted rides for `--replay` and the stories |
 | `stories.rs` | The overlay's Playground stories, which `look` renders |
 | `placed_stories.rs` | The stories for the bottom spots, a held pill, and the landing outline |
+| `offer_stories.rs` | The `Overlay/Update/…` stories: the pill offering `STORY_VERSION` in each state that shows the notice |
 | `motion_stories.rs` | The `Overlay/Motion/…` stories, each a scripted change that R replays and `cargo xtask motion` records as filmstrips |
 | `bench/` | The test bench for `--bench`: its own window, with the overlay on a stage and a deck of rows below; its clock, timeline, moments, keys and pokes. Also the `Overlay/Test bench` story |
 
@@ -211,6 +216,7 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 - The panel never follows the pointer. Sideways travel is an offset inside the strip, and only a change of row moves the window, stepped from `poll` on the same spring the offset uses.
 - The saved settings reach the overlay when it is made, before its first frame. The saved workout reaches it once the Workouts list has loaded, through `service::publish`.
 - The rider never has to choose a workout. Zwift's log names the workout it is about to start and prints a number for it on the start line, and the overlay follows that workout from any source offered through `offer_workouts`. The number is asked first through `find_id`, because several of Zwift's own workouts share a name; then the name, which matches whatever its case and spacing, as `name_key` decides. A choice made by hand after the name leads until Zwift names another workout. A workout no source has shows numbers only with `NumbersOnlyReason::NotFound`, even over a choice saved from an earlier ride, and one of Zwift's with a block the decoder refuses shows numbers only with `NumbersOnlyReason::Unsupported`. Add a source of workouts by implementing `Finder` and offering it under its own name; the ride code stays as it is.
+- The update notice never takes room from a workout. It shows while the pill waits for Zwift, has no workout to follow, or has finished one, and steps aside when a workout starts, is paused, or cannot be timed. The open bar never draws it. The menu row stays for as long as a newer version is known.
 - Headless runs don't draw overlays, so each state of the pill is a story.
 - The overlay is on screen for hours, so what it costs at rest is checked: see [The overlay during a ride](PERFORMANCE.md#the-overlay-during-a-ride).
 - Motion never holds information back: the face changes at the same moment it always did, and only how it gets there animates. `Overlay::settle` records the `Morph` with the new face.

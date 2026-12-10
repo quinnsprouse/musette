@@ -68,6 +68,7 @@ pub fn input<'a>(snapshot: &'a Snapshot, plan: &'a Plan) -> MenuInput<'a> {
         plan,
         spot: Spot::TopCentre,
         sensors: SensorsState::Joined,
+        update: None,
         offset_s: 0,
     }
 }

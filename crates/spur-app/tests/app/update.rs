@@ -183,3 +183,47 @@ fn notes_are_bounded_and_future_fields_are_accepted() {
         assert!(release.notes.ends_with('…'));
     }
 }
+
+// why: the pill offers a version each time the checker reports it, so every check that answers is handed on once and a check that failed is not.
+#[test]
+fn each_check_that_answers_is_reported_once_for_the_pill() {
+    let fake = Fake::new([
+        feed("999.0.0"),
+        feed("999.0.0"),
+        Err(Failure::Offline),
+        feed(spur::VERSION),
+    ]);
+    let mut rt = start(fake, false);
+    let newer = Some(spur_core::Version(999, 0, 0));
+    assert_eq!(rt.state.update.report(), Some(newer));
+    assert_eq!(rt.state.update.report(), None, "handed on once");
+    for (found, check) in [
+        (Some(newer), "the same version, found again"),
+        (None, "a check that failed says nothing"),
+        (Some(None), "nothing newer any more"),
+    ] {
+        rt.update(|s, _| s.update.check(false));
+        settle(&mut rt);
+        assert_eq!(rt.state.update.report(), found, "{check}");
+    }
+}
+
+// why: the pill and the menu row ask for the download with no dialog open, and a browser that fails to open then raises the dialog as it does for the dialog's own button.
+#[test]
+fn a_download_asked_for_outside_the_dialog_opens_the_browser() {
+    let fake = Fake::new([feed("999.0.0")]);
+    let mut rt = start(fake.clone(), false);
+    rt.update(|s, _| s.update.download());
+    settle(&mut rt);
+    assert!(!rt.state.update.open);
+    let opened = fake.opened.lock().map(|urls| urls.clone()).ok();
+    assert_eq!(
+        opened.as_deref(),
+        Some(&["https://example.com/app.zip".to_owned()][..])
+    );
+    fake.browser_fails.store(true, Ordering::Relaxed);
+    rt.update(|s, _| s.update.download());
+    settle(&mut rt);
+    assert_eq!(rt.state.update.load, Load::Failed(Failure::Unopened));
+    assert!(rt.state.update.open);
+}

@@ -14,6 +14,7 @@ mod log;
 mod menu;
 mod motion;
 mod motion_stories;
+mod offer_stories;
 mod overlay;
 mod panel;
 mod pill;
@@ -29,7 +30,8 @@ pub mod workout_file;
 
 pub use carry::{Carry, Settle, bounded, nearest};
 pub use controls::{
-    SETTINGS_ACTION, Targets, choose_source, chosen, move_pill, open_settings, press,
+    SETTINGS_ACTION, Targets, choose_source, chosen, download_update, move_pill, open_settings,
+    press,
 };
 pub use face::{
     CONNECTED, DONE, Face, Lead, Mark, Number, PAUSED, RECONNECTING, Time, Tone, WAITING,
@@ -48,10 +50,12 @@ pub use log::{
     note_for,
 };
 pub use menu::{
-    CHORDS, Choice, Control, MenuInput, SensorsState, available, choice, describe, status,
+    CHORDS, Choice, Control, MenuInput, SensorsState, UPDATE_ROW, available, choice, describe,
+    status,
 };
 pub use motion::{Knob, Morph, Shape, Slow, Tuning, Turn};
 pub use motion_stories::{MOVING, Moving, Step, times};
+pub use offer_stories::{OFFERED, Offered, STORY_VERSION};
 pub use overlay::{
     CLICK_TO_CLOSE, CLICK_TO_OPEN, HintLine, LOG_POLL, Logged, MEASURE_RIDE, MenuItemLink, Overlay,
     Picked, WORKOUTS_WAIT_MS, poll,
@@ -145,4 +149,9 @@ pub fn choose_plan(handle: &Handle, plan: spur_core::workout::Plan, picked: Pick
 // why: the seam for a source of workouts: it offers what it can find by name, under a name of its own, each time its list changes. The overlay looks there for the workout Zwift's log names.
 pub fn offer_workouts(handle: &Handle, origin: &'static str, finder: std::sync::Arc<dyn Finder>) {
     handle.update_if(move |s, tx| s.offer_workouts(origin, finder, tx));
+}
+
+// why: the seam for the update checker: the newer version it found, or none, each time a check answers. The pill offers it with Update and Later while no workout is running, and the menu keeps a row for it.
+pub fn offer_update(handle: &Handle, version: Option<spur_core::Version>) {
+    handle.update_if(move |s, tx| s.offer_update(version, tx));
 }

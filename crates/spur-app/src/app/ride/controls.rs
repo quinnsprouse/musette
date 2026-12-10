@@ -50,6 +50,15 @@ pub fn open_settings(window: &AppHandle<State>) {
     window.open();
 }
 
+// why: Update, from the pill or the menu, asks the app's own checker, the same door its dialog's Download uses, so there is one way a download starts.
+pub fn download_update(window: &AppHandle<State>) {
+    window.update(|s, _| s.update.download());
+}
+
+fn update(handle: &Handle) {
+    handle.update_if(|s: &mut Overlay, tx| s.update_now(tx));
+}
+
 pub struct Targets {
     pub overlay: Handle,
     pub window: AppHandle<State>,
@@ -63,6 +72,7 @@ pub fn chosen(id: &str, targets: &Targets) {
         Some(Choice::Spot(spot)) => move_pill(&targets.window, spot),
         Some(Choice::Scan) => live::scan(targets.sensors.as_ref(), &targets.overlay, true),
         Some(Choice::StopScan) => live::scan(targets.sensors.as_ref(), &targets.overlay, false),
+        Some(Choice::Update) => update(&targets.overlay),
         Some(Choice::Settings) => open_settings(&targets.window),
         Some(Choice::Quit) => targets.window.quit(),
         None => log::event("menu", format_args!("no row has the id {id}")),

@@ -3,5 +3,9 @@
   "identifier": "dev.musette.desktop",
   "version": "0.4.0",
   "minimum_macos": "26.0",
-  "category": "public.app-category.productivity"
+  "category": "public.app-category.productivity",
+  "updates": {
+    "feed": "https://github.com/quinnsprouse/musette/releases/latest/download/latest.json",
+    "download": "https://github.com/quinnsprouse/musette/releases/download/v{version}/Musette.dmg"
+  }
 }
