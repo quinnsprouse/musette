@@ -1,7 +1,7 @@
 {
   "name": "Musette",
   "identifier": "dev.musette.desktop",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "minimum_macos": "26.0",
   "category": "public.app-category.productivity",
   "updates": {
