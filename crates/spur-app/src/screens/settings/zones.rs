@@ -124,7 +124,7 @@ fn power(s: &app::State, ink: SettingsInk) -> El {
     let panels = [
         Some(parts::panel([ftp_row(s, ftp, ink), follow_row(s, ink)], ink)),
         problem,
-        Some(parts::panel(rows, ink)),
+        Some(parts::panel(rows, ink).key("power-zones")),
     ];
     parts::section(
         "Power",

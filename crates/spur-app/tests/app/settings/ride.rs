@@ -60,13 +60,18 @@ fn overlay_choices_apply_at_once_and_survive_a_relaunch() {
     click(&mut rt, "position-0");
     click(&mut rt, "nudge");
     click(&mut rt, "smooth-power");
+    click(&mut rt, "open-bar");
+    click(&mut rt, "heart-tag");
+    assert!(!OPEN_BAR.get(&rt.state.preferences).is_on());
+    assert!(HEART_TAG.get(&rt.state.preferences).is_on());
     assert_eq!(rt.state.preferences.get(POSITION), Position::TopLeft);
     assert_eq!(rt.state.preferences.get(POWER_SHOWN), Power::ThreeSecond);
     drop(rt);
     let rt = launch(folder.storage(), WINDOW);
     let settings = ride_settings(&rt.state.preferences);
     assert_eq!(settings.spot, Position::TopLeft.spot());
-    assert!(!settings.config.nudge);
+    assert!(!settings.config.nudge && !settings.config.auto_open_bar);
+    assert!(HEART_TAG.get(&rt.state.preferences).is_on());
     assert_eq!(settings.config.power_shown, PowerShown::ThreeSecond);
 }
 

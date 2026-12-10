@@ -41,7 +41,9 @@ pub(super) fn section(
                 .min_w(0.0)
                 .truncate(),
         );
+    // why: a card of news can arrive above the sections, and a message between a section's panels; a name of its own keeps each section, and what is typed in it, where it was.
     col()
+        .key(title.to_lowercase().replace(' ', "-"))
         .w_full()
         .gap(metrics::SECTION_GAP)
         .child(head)
@@ -119,6 +121,7 @@ pub(super) fn message(text: impl Into<String>, ink: SettingsInk) -> El {
         tokens::WEIGHT_MEDIUM,
         ink.text,
     )
+    .key("problem")
     .w_full()
     .px(metrics::PANEL_PAD)
     .wrap()

@@ -29,13 +29,19 @@ fn stamped(at_s: u64, line: &str) -> String {
     )
 }
 
-// why: a made-up log in Zwift's format, dated and stamped in UTC from `from_s`. The reader stamps each line's arrival with the real clock, so the lines are written as old as the test needs them against that clock.
+// why: a made-up log in Zwift's format, dated and stamped in UTC from `from_s`. The reader stamps each line's arrival with the real clock, so the lines are written as old as the test needs them against that clock. The opening line gives the time it was written, as Zwift's does: a log that claimed to open at midnight would put an afternoon's lines a day back.
 fn log(from_s: u64, lines: &[(u64, &str)]) -> String {
     let days = i64::try_from(from_s / 86_400).unwrap_or_default();
     let date = CivilDate::from_days_since_epoch(days);
     assert!(date.is_some());
     let (year, month, day) = date.map_or((0, 0, 0), |date| (date.year(), date.month(), date.day()));
-    let opened = format!("Log Time: 0:00:00 {year:04}-{month:02}-{day:02}");
+    let of_day = from_s % 86_400;
+    let opened = format!(
+        "Log Time: {}:{:02}:{:02} {year:04}-{month:02}-{day:02}",
+        of_day / 3_600,
+        of_day % 3_600 / 60,
+        of_day % 60
+    );
     let mut text = stamped(from_s, &opened);
     for (after_s, line) in lines {
         text.push_str(&stamped(from_s.saturating_add(*after_s), line));
