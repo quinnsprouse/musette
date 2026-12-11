@@ -106,7 +106,7 @@ impl Position {
     pub fn label(self) -> &'static str {
         match self {
             Position::TopLeft => "Top left",
-            Position::TopCentre => "Top centre",
+            Position::TopCentre => "Top center",
             Position::TopRight => "Top right",
             Position::BottomLeft => "Bottom left",
             Position::BottomRight => "Bottom right",
@@ -184,10 +184,15 @@ pub fn save_learned_ftp(s: &mut State, ftp: Ftp) {
     }
 }
 
-// why: None until the chosen way has the numbers it needs.
+// why: Zwift keeps a rider's maximum heart rate on its servers and never writes it to this Mac, so until one is typed the zones stand on a common adult maximum, and Settings says it is an estimate.
+pub const ESTIMATED_MAX_HR: u32 = 185;
+
+// why: None until the chosen way has the numbers it needs; the maximum heart rate always has one, typed or estimated.
 pub fn heart_zones(preferences: &Preferences) -> Option<HrZones> {
     let scheme = match preferences.get(HEART_ZONES_FROM) {
-        HeartFrom::MaxHeartRate => HrScheme::MaxHeartRate(preferences.get(MAX_HR)?),
+        HeartFrom::MaxHeartRate => {
+            HrScheme::MaxHeartRate(preferences.get(MAX_HR).unwrap_or(ESTIMATED_MAX_HR))
+        }
         HeartFrom::Threshold => HrScheme::Threshold(preferences.get(THRESHOLD_HR)?),
         HeartFrom::Custom => HrScheme::Custom(preferences.get(HEART_FLOORS)?),
     };

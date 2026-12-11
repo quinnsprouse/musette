@@ -254,10 +254,17 @@ impl Moves<'_> {
             .springs(pair(tokens::HINT_ENTER, tokens::HINT_EXIT))
     }
 
-    // why: hiding pulls the glass a touch smaller toward the screen's edge at its spot, soft, quickly; it comes back the same way.
-    pub fn hide(&self) -> Transition {
+    // why: the glass comes from behind the screen's edge at its spot and goes back there: down from the top along the top of the screen, up from the foot along the bottom. `height` is the glass's own, so a bar starts as far out of view as a pill does.
+    pub fn hide(&self, height: f32) -> Transition {
+        let reach = tokens::PILL_TOP + height + tokens::EDGE_CLEAR;
+        let from = match self.spot.row() {
+            Row::Top => -reach,
+            Row::Bottom => reach,
+        };
         let edge = Vec2::new(self.anchor_x(), self.anchor_y());
-        soft(tokens::HIDE_SCALE, edge, tokens::HIDE_BLUR).springs(pair(tokens::SHOW, tokens::HIDE))
+        Transition::offset(0.0, from)
+            .combined(soft(tokens::HIDE_SCALE, edge, tokens::HIDE_BLUR))
+            .springs(pair(tokens::SHOW, tokens::HIDE))
     }
 
     // why: the glass swells once as the finish lands, about the corner it rests at.

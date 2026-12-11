@@ -37,14 +37,22 @@ fn the_whole_menu_for_a_hidden_overlay_mid_workout() {
             "Show overlay",
             "Open bar",
             "Next block",
-            "Clock one second ahead",
-            "Clock one second back",
-            "The countdown is right",
+            "Move clock forward 1 second",
+            "Move clock back 1 second",
+            "Confirm countdown",
             "Position",
-            "Scan for sensors · only once Zwift is riding",
+            "Scan for sensors · after Zwift has paired",
+            "Check for updates…",
             "Settings…",
             "Quit Musette",
         ]
+    );
+    let version = format!("{} {}", spur::TITLE, spur::VERSION);
+    assert!(
+        entries
+            .iter()
+            .any(|entry| matches!(entry, MenuEntry::Header(line) if *line == version)),
+        "the menu says which version is running"
     );
     let bar = entries.iter().find_map(|entry| match entry {
         MenuEntry::Item(item) if item.id == "bar" => Some(item.enabled),
@@ -85,6 +93,7 @@ fn every_row_resolves_to_what_it_does_and_the_spot_is_ticked() {
         assert!(choice(id).is_some(), "{id}");
     }
     assert_eq!(choice("next"), Some(Choice::Control(Control::Next)));
+    assert_eq!(choice("check-updates"), Some(Choice::Check));
     assert_eq!(choice("nothing"), None);
 }
 
@@ -145,4 +154,21 @@ fn every_chord_parses_is_distinct_and_needs_control_and_option() {
         assert!(again.clone().all(|(_, other, _)| other != chord), "{chord}");
     }
     assert_eq!(CHORDS.len(), 8);
+}
+
+#[test]
+fn a_known_version_takes_the_place_of_the_check_for_one() {
+    let snapshot = Case::new(3).zwift().snapshot();
+    let plan = Plan::None;
+    let rows = |update| {
+        titles(&describe(&MenuInput {
+            update,
+            ..input(&snapshot, &plan)
+        }))
+    };
+    let check = text("Check for updates…");
+    assert!(rows(None).contains(&check));
+    let known = rows(Some(spur_core::Version(9, 0, 0)));
+    assert!(!known.contains(&check));
+    assert!(known.iter().any(|title| title.contains("9.0.0")));
 }

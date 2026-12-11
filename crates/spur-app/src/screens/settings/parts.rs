@@ -6,18 +6,21 @@ use crate::{
 use rune::{El, LiveRegion, col, row};
 
 mod controls;
-pub(super) use controls::{Choices, Unit, button, choice, choices, number_field, switch, value};
+pub(super) use controls::{
+    Choices, Unit, button, choice, choices, number_field, switch, switch_unavailable, value,
+};
 
 // why: the parts of the settings board, drawn in its own colours and sizes: the section, its panels and their rows here, the controls in `controls.rs`.
 
 pub(super) fn section(
     title: &str,
-    note: &str,
+    note_text: &str,
     panels: impl IntoIterator<Item = El>,
     ink: SettingsInk,
 ) -> El {
+    // why: a section whose title says it all has no note, and then draws none.
     let note = label(
-        note,
+        note_text,
         tokens::TEXT_SETTINGS_NOTE,
         tokens::WEIGHT_MEDIUM,
         ink.secondary,
@@ -35,12 +38,12 @@ pub(super) fn section(
             )
             .role("heading"),
         )
-        .child(
+        .children((!note_text.is_empty()).then(|| {
             note.pb(metrics::NOTE_LIFT)
                 .grow(1.0)
                 .min_w(0.0)
-                .truncate(),
-        );
+                .truncate()
+        }));
     // why: a card of news can arrive above the sections, and a message between a section's panels; a name of its own keeps each section, and what is typed in it, where it was.
     col()
         .key(title.to_lowercase().replace(' ', "-"))

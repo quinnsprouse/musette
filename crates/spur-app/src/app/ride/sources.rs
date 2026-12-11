@@ -172,8 +172,8 @@ pub fn install<S: 'static>(
         }
         Launch::Spur | Launch::UnknownReplay(_) | Launch::Bench => return None,
     };
+    // why: the panel is made down. The overlay raises it itself, a beat after launch, so the pill is seen arriving (`presence.rs` in `overlay/`).
     let handle = app.overlay(configured(settings.spot, state.screen()), state);
-    handle.show();
     let sensors = live
         .then(|| live::start_sensors(&handle, running))
         .flatten();

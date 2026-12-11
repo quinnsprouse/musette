@@ -1,10 +1,10 @@
 mod overlay;
 
 pub use overlay::{
-    FTP, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, LEARNED_FTP, MAX_HR, NUDGE,
-    OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Switch, SwitchPref, THRESHOLD_HR,
-    apply_to_overlay, ftp, heart_zones, learned_ftp, own_ftp, ride_settings, save_learned_ftp,
-    set_position,
+    ESTIMATED_MAX_HR, FTP, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, LEARNED_FTP,
+    MAX_HR, NUDGE, OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Switch, SwitchPref,
+    THRESHOLD_HR, apply_to_overlay, ftp, heart_zones, learned_ftp, own_ftp, ride_settings,
+    save_learned_ftp, set_position,
 };
 
 use super::Storage;

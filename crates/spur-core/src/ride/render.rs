@@ -90,7 +90,7 @@ impl Ride {
             cadence: self.cadence.shown(now),
             bar,
             nudge,
-            hidden: self.hidden,
+            hidden: self.away(now),
         }
     }
 

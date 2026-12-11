@@ -55,14 +55,15 @@ impl Overlay {
         self.offer.version()
     }
 
-    // why: what the pill itself says of a newer version now; None during a workout, on a hidden pill, and once the rider has put the notice away.
+    // why: what the pill itself says of a newer version now; None during a workout, on a hidden pill, once the rider has put the notice away, and in a launch's peek, which is gone before two buttons could be read and pressed.
     pub fn notice(&self) -> Option<Notice> {
         let showing = match self.offer {
             Offer::Showing(version) => Some(Notice::Ready(version)),
             Offer::Installing(version) => Some(Notice::Updating(version)),
             Offer::Nothing | Offer::PutAway(_) => None,
         };
-        showing.filter(|_| !self.snapshot.hidden && idle(&self.snapshot.phase))
+        let peeking = self.ride.peeking();
+        showing.filter(|_| !self.snapshot.hidden && !peeking && idle(&self.snapshot.phase))
     }
 
     // why: the one place the offer changes. The menu gains or loses its row at once, and a notice that comes or goes on a face that did not change is a change within the pill, so the glass takes its in-place spring.

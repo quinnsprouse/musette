@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- The disk image's window, 660 x 400 points: "One long drag." A stage profile on the app's dark
+     canvas. The app (centre 170,176) is the start town, the Applications folder (centre 490,176)
+     the summit finish, and the seven power zones are the climb, each with its icon.
+     Finder draws each name on the grey tag under its icon (#77777d): black in Light appearance
+     and white in Dark both read on that grey at about 4.5:1.
+     docs/agents/ASSETS.md says how to render this file and lay the window out again. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Open Runde"; font-weight: 700; src: url("../fonts/OpenRunde-Bold.otf"); }
+  html, body { margin: 0; background: #0b0b0c; }
+  svg { display: block; }
+  .line { font-family: "Open Runde", system-ui, sans-serif; font-weight: 700; font-size: 28px; fill: #fff; }
+</style>
+</head>
+<body>
+<svg width="660" height="400" viewBox="0 0 660 400">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="290" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#232327"/>
+      <stop offset="1" stop-color="#121214"/>
+    </linearGradient>
+    <linearGradient id="g1" x1="0" y1="290" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3B9EFF"/><stop offset="1" stop-color="#3B9EFF" stop-opacity="0.6"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="290" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#35DCEB"/><stop offset="1" stop-color="#35DCEB" stop-opacity="0.6"/></linearGradient>
+    <linearGradient id="g3" x1="0" y1="290" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#56EB9B"/><stop offset="1" stop-color="#56EB9B" stop-opacity="0.6"/></linearGradient>
+    <linearGradient id="g4" x1="0" y1="290" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF8B3E"/><stop offset="1" stop-color="#FF8B3E" stop-opacity="0.6"/></linearGradient>
+    <linearGradient id="g5" x1="0" y1="290" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6369"/><stop offset="1" stop-color="#FF6369" stop-opacity="0.6"/></linearGradient>
+    <linearGradient id="g6" x1="0" y1="290" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F65CB6"/><stop offset="1" stop-color="#F65CB6" stop-opacity="0.6"/></linearGradient>
+    <linearGradient id="g7" x1="0" y1="290" x2="0" y2="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8F63E6"/><stop offset="1" stop-color="#8F63E6" stop-opacity="0.6"/></linearGradient>
+    <symbol id="z-recovery" viewBox="0 0 24 24" overflow="visible">
+      <path d="M4.5 9h15l-1.55 12.35a2 2 0 0 1-1.98 1.75H8.03a2 2 0 0 1-1.98-1.75z" fill="#3B9EFF"/>
+      <path d="M4.95 12.6h14.1l-.63 5H5.58z" fill="#A8D2FF"/>
+      <rect x="5.9" y=".9" width="12.2" height="4.7" rx="1.8" fill="#A8D2FF"/>
+      <rect x="2.8" y="4.1" width="18.4" height="3.9" rx="1.7" fill="#A8D2FF"/>
+    </symbol>
+    <symbol id="z-endurance" viewBox="0 0 24 24" overflow="visible">
+      <path d="M12 12c-1.6-2.6-2.6-4.9-4.8-4.9a4.9 4.9 0 0 0 0 9.8c2.2 0 3.2-2.3 4.8-4.9zM12 12c1.6 2.6 2.6 4.9 4.8 4.9a4.9 4.9 0 0 0 0-9.8c-2.2 0-3.2 2.3-4.8 4.9z" fill="none" stroke="#35DCEB" stroke-width="4.6" stroke-linejoin="round"/>
+      <path d="M9.38 8.08C10.3 8.99 11.04 10.44 12 12C12.96 13.56 13.7 15.01 14.62 15.92" fill="none" stroke="#B8F3F8" stroke-width="4.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="z-tempo" viewBox="0 0 24 24" overflow="visible">
+      <path d="M7.79 2.93Q8.3 1.2 10.1 1.2L11.1 1.2Q12.9 1.2 13.41 2.93L18.89 21.67Q19.4 23.4 17.6 23.4L3.6 23.4Q1.8 23.4 2.31 21.67z" fill="#56EB9B"/>
+      <path d="M10.6 19.4L20.2 3.4" fill="none" stroke="#C8F9DE" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="13.06" y="7.9" width="6.6" height="3.8" rx="1.3" transform="rotate(31 16.36 9.8)" fill="#C8F9DE"/>
+    </symbol>
+    <symbol id="z-sweetspot" viewBox="0 0 24 24" overflow="visible">
+      <g transform="rotate(-32 12 12)">
+        <path d="M8 12L1.9 7.2v9.6z" fill="#FFC085" stroke="#FFC085" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M16 12l6.1-4.8v9.6z" fill="#FFC085" stroke="#FFC085" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="7.2" fill="#FF8B3E"/>
+        <path d="M8.3 5.82A7.2 7.2 0 0 1 10.7 4.92L10.7 19.08A7.2 7.2 0 0 1 8.3 18.18z" fill="#FFC085"/>
+        <path d="M13.3 4.92A7.2 7.2 0 0 1 15.7 5.82L15.7 18.18A7.2 7.2 0 0 1 13.3 19.08z" fill="#FFC085"/>
+      </g>
+    </symbol>
+    <symbol id="z-threshold" viewBox="0 0 24 24" overflow="visible">
+      <path d="M19.5 4.5C19.5 10.5 21 10.029 21 15C21 19.971 16.971 24 12 24C7.029 24 3 19.971 3 15C3 8.25 10.5 7.5 9 0C14.25 0 14.25 7.5 15 11.25C15 8.25 17.25 5.25 19.5 4.5Z" fill="#FF6369"/>
+      <path d="M16.5 16.06V17.143C16.5 19.273 14.485 21 12 21C9.515 21 7.5 19.273 7.5 17.143C7.5 15.06 9.056 12.532 9.926 11.28C10.158 10.947 10.658 11.039 10.779 11.426C11.128 12.545 11.762 14.453 12.434 15.875C12.614 16.256 13.028 16.463 13.438 16.37C14.389 16.154 15.091 15.841 15.785 15.582C16.203 15.426 16.5 15.614 16.5 16.06Z" fill="#FFC53D"/>
+    </symbol>
+    <symbol id="z-vo2" viewBox="0 0 24 24" overflow="visible">
+      <path d="M10.3 9.2c0-2-1.7-3-3.3-2C3.3 9.4.6 13.8.6 18.6c0 2.8 1.8 4.8 4.4 4.8 3.1 0 5.3-1.6 5.3-4.7V9.2z" fill="#F65CB6"/>
+      <path d="M13.7 9.2c0-2 1.7-3 3.3-2 3.7 2.2 6.4 6.6 6.4 11.4 0 2.8-1.8 4.8-4.4 4.8-3.1 0-5.3-1.6-5.3-4.7V9.2z" fill="#F65CB6"/>
+      <path d="M12 1.6v8.2M12 9.8l-3.8 3.4M12 9.8l3.8 3.4" fill="none" stroke="#FDBAE1" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="z-anaerobic" viewBox="0 0 24 24" overflow="visible">
+      <path d="M17.95 11.61c2.9-.3 4.2-3.4 .6-5.6" fill="none" stroke="#C9BEFF" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="9.0" cy="15.6" r="7.6" fill="#8F63E6"/>
+      <rect x="13.97" y="10.28" width="5.4" height="3.8" rx="1.3" transform="rotate(66 16.67 12.18)" fill="#8F63E6"/>
+      <path d="M4.63 14.51A4.50 4.50 0 0 1 7.46 11.37" fill="none" stroke="#C9BEFF" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M16.50 0.86L17.71 3.65L19.40 3.29L18.95 4.89L21.94 5.95L18.77 6.67L18.67 8.27L17.29 7.65L15.83 9.67L15.64 7.16L14.04 6.92L14.93 5.53L12.87 3.40L15.84 3.88z" fill="#FFC53D" stroke="#FFC53D" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M17.46 3.75L17.53 4.97L18.22 5.06L17.83 5.60L18.81 6.41L17.52 6.24L17.26 6.83L16.83 6.41L16.01 6.97L16.28 6.00L15.71 5.69L16.23 5.29L15.75 4.21L16.80 4.80z" fill="#FFE9A8" stroke="#FFE9A8" stroke-width="0.5" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+
+  <rect width="660" height="400" fill="#0b0b0c"/>
+  <text class="line" x="36" y="60">One long drag.</text>
+
+  <!-- the valley road in and the descent beyond the summit -->
+  <path d="M0 361 C60 359 110 356 169 354 V400 H0Z" fill="url(#ground)"/>
+  <path d="M491 292 C520 296 560 316 600 326 S645 334 660 336 V400 H491Z" fill="url(#ground)"/>
+
+  <!-- the climb: one band for each power zone, each steeper than the last -->
+  <path d="M171 353.95 L214.71 351.83 V400 H171Z" fill="url(#g1)"/>
+  <path d="M216.71 351.69 L260.43 347.45 V400 H216.71Z" fill="url(#g2)"/>
+  <path d="M262.43 347.21 L306.14 340.86 V400 H262.43Z" fill="url(#g3)"/>
+  <path d="M308.14 340.52 L351.86 332.05 V400 H308.14Z" fill="url(#g4)"/>
+  <path d="M353.86 331.61 L397.57 321.03 V400 H353.86Z" fill="url(#g5)"/>
+  <path d="M399.57 320.5 L443.29 307.79 V400 H399.57Z" fill="url(#g6)"/>
+  <path d="M445.29 307.16 L489 292.34 V400 H445.29Z" fill="url(#g7)"/>
+
+  <!-- the road -->
+  <path d="M0 361 C60 359 110 356 170 354" fill="none" stroke="#4a4a50" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M490 292 C520 296 560 316 600 326 S645 334 660 336" fill="none" stroke="#4a4a50" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M170 354 L215.71 351.79 L261.43 347.36 L307.14 340.71 L352.86 331.86 L398.57 320.79 L444.29 307.5 L490 292" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- the zones, strung out up the climb -->
+  <use href="#z-recovery" x="183.86" y="326.89" width="18" height="18"/>
+  <use href="#z-endurance" x="229.57" y="323.57" width="18" height="18"/>
+  <use href="#z-tempo" x="275.29" y="318.04" width="18" height="18"/>
+  <use href="#z-sweetspot" x="321" y="310.29" width="18" height="18"/>
+  <use href="#z-threshold" x="366.71" y="300.32" width="18" height="18"/>
+  <use href="#z-vo2" x="412.43" y="288.14" width="18" height="18"/>
+  <use href="#z-anaerobic" x="458.14" y="273.75" width="18" height="18"/>
+
+  <!-- the tags Finder's names fall on -->
+  <rect x="112" y="245" width="116" height="30" rx="9" fill="#77777d"/>
+  <rect x="428" y="245" width="124" height="30" rx="9" fill="#77777d"/>
+  <circle cx="170" cy="354" r="5.5" fill="#fff" stroke="#0b0b0c" stroke-width="2.5"/>
+  <circle cx="490" cy="292" r="5.5" fill="#fff" stroke="#0b0b0c" stroke-width="2.5"/>
+</svg>
+</body>
+</html>

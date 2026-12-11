@@ -179,11 +179,16 @@ fn main() {
     let shell = link.is_some();
     // why: arguments and measurement modes must never start network work.
     let updates = args.is_empty() && !measuring && spur::UPDATE_FEED.is_some();
-    let app = if updates || shell {
+    // why: only a live launch lets Settings ask macOS whether Musette opens at login; outside the signed app macOS has nothing to answer with and the switch says so.
+    let login = launch.starts_sources();
+    let app = if updates || shell || login {
         app.init(move || {
             let mut s = spur::app::State::new(storage);
             if updates {
                 s.update.enable();
+            }
+            if login {
+                s.login.enable();
             }
             s.ride = link;
             s

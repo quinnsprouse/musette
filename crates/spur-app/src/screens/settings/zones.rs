@@ -64,7 +64,7 @@ fn source(preferences: &app::Preferences) -> &'static str {
     if app::learned_ftp(preferences).is_some() {
         "from Zwift"
     } else {
-        "until Zwift sets a target"
+        "until your first Zwift workout"
     }
 }
 
@@ -91,16 +91,15 @@ fn ftp_row(s: &app::State, ftp: Ftp, ink: SettingsInk) -> El {
     .on_input_change(|s: &mut app::State, _| typed_ftp(s));
     parts::line(metrics::ROW, metrics::PANEL_PAD_CONTROL)
         .child(parts::name("FTP", ink))
-        .child(parts::note("your own", ink))
         .child(field)
 }
 
 fn follow_row(s: &app::State, ink: SettingsInk) -> El {
     let follows = s.screens.settings.follows_zwift();
-    let switch = parts::switch("follow-zwift", "Keep in step with Zwift", follows, ink)
+    let switch = parts::switch("follow-zwift", "Use Zwift's FTP", follows, ink)
         .on_press(move |s: &mut app::State| follow_zwift(s, !follows));
     parts::line(metrics::ROW, metrics::PANEL_PAD)
-        .child(parts::name("Keep in step with Zwift", ink))
+        .child(parts::name("Use Zwift's FTP", ink))
         .child(switch)
 }
 
@@ -111,7 +110,7 @@ fn power(s: &app::State, ink: SettingsInk) -> El {
     let problem = wrong.then(|| {
         parts::message(
             format!(
-                "Type whole watts from {MIN_FTP} to {MAX_FTP}. Zones use {} W until then.",
+                "Enter a whole number from {MIN_FTP} to {MAX_FTP} W. Zones use {} W until then.",
                 ftp.watts()
             ),
             ink,
@@ -128,7 +127,7 @@ fn power(s: &app::State, ink: SettingsInk) -> El {
     ];
     parts::section(
         "Power",
-        "Zones follow your FTP. A block's target picks its icon.",
+        "Based on your FTP. Workout blocks use these icons.",
         panels.into_iter().flatten(),
         ink,
     )

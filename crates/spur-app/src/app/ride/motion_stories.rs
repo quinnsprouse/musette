@@ -1,23 +1,15 @@
-use super::offer_stories::STORY_VERSION;
 use super::overlay::Overlay;
 use super::panel::{Spot, sized, spec};
 use super::pill::rides::{CHANGE, EFFORTS, FINISH, SHORT};
 use super::replay::{REPLAY_EPOCH_MS, Replay, Script};
-use super::scripts::{DEMO, NUMBERS, SAG};
+use super::scripts::{DEMO, FOUND, NUMBERS, SAG, WAITING};
 use super::stories::board_config;
 use crate::tokens;
 use rune::{Play, Playground, Story};
-use spur_core::ride::{BarRequest, Event, OverlayRequest};
 use std::time::Duration;
 
-// why: one thing that happens to the overlay during a motion story: the script played on to a second, the rider's bar hotkey, the hide shortcut, or the update checker offering a version (true) and the rider's Later (false).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Step {
-    To(u32),
-    Bar(bool),
-    Hide(bool),
-    Offer(bool),
-}
+mod step;
+pub use step::{Step, apply};
 
 // why: a motion story plays a real change on the overlay's own view and state, from a scripted ride frozen at `start`, each step at its time in milliseconds after the story opens; R replays it and a recording plays it.
 pub struct Moving {
@@ -45,6 +37,8 @@ const fn moving(
 }
 
 const OPEN_CLOSE: &[(u16, Step)] = &[(500, Step::Bar(true)), (2500, Step::Bar(false))];
+// why: Musette opened with Zwift closed: the pill comes in, and a few seconds on, past the peek's end, it has gone.
+const LAUNCH: &[(u16, Step)] = &[(500, Step::Peek), (3500, Step::To(3))];
 
 pub const MOVING: &[Moving] = &[
     moving(
@@ -159,11 +153,32 @@ pub const MOVING: &[Moving] = &[
         &[(500, Step::To(100)), (2000, Step::To(122))],
     ),
     moving(
-        "Overlay/Motion/Reconnecting",
+        "Overlay/Motion/Zwift closes",
         &DEMO,
         429,
         Spot::TopCentre,
         &[(500, Step::To(430))],
+    ),
+    moving(
+        "Overlay/Motion/Zwift opens",
+        &FOUND,
+        2,
+        Spot::TopCentre,
+        &[(500, Step::To(3)), (2500, Step::To(5))],
+    ),
+    moving(
+        "Overlay/Motion/Launch peek",
+        &WAITING,
+        0,
+        Spot::TopCentre,
+        LAUNCH,
+    ),
+    moving(
+        "Overlay/Motion/Launch peek, bottom right",
+        &WAITING,
+        0,
+        Spot::BottomRight,
+        LAUNCH,
     ),
     moving(
         "Overlay/Motion/Finish",
@@ -199,39 +214,6 @@ fn made(story: &Moving) -> Overlay {
     overlay.set_spot(story.spot);
     overlay.tick(ms(story.start));
     overlay
-}
-
-pub fn apply(overlay: &mut Overlay, step: Step) {
-    let at_ms = overlay.taken_ms();
-    match step {
-        Step::To(second) => {
-            overlay.tick(ms(second));
-        }
-        Step::Bar(open) => {
-            let request = if open {
-                BarRequest::Open
-            } else {
-                BarRequest::Close
-            };
-            overlay.apply(Event::Bar { request, at_ms });
-            overlay.settle(at_ms);
-        }
-        Step::Hide(hide) => {
-            let request = if hide {
-                OverlayRequest::Hide
-            } else {
-                OverlayRequest::Show
-            };
-            overlay.apply(Event::Overlay { request, at_ms });
-            overlay.settle(at_ms);
-        }
-        Step::Offer(true) => {
-            overlay.offer(Some(STORY_VERSION));
-        }
-        Step::Offer(false) => {
-            overlay.put_away();
-        }
-    }
 }
 
 // why: a step on the stage's clock is not input, so it asks for its motion, as the overlay's own timer commits have it.

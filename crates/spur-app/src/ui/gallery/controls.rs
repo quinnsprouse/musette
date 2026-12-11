@@ -32,7 +32,7 @@ fn icon_segments<S: 'static>(p: Palette) -> El {
 fn word_segments<S: 'static>(p: Palette) -> El {
     segmented(
         [
-            text_segment("gallery-word-on", "Centre", true, idle::<S>(), p),
+            text_segment("gallery-word-on", "Center", true, idle::<S>(), p),
             text_segment("gallery-word", "Right", false, idle::<S>(), p),
         ],
         p,

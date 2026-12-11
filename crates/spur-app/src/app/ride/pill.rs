@@ -146,7 +146,7 @@ fn glass(
         .press_scale(stance.press)
         .offset(stance.carried_x, 0.0)
         .offset_motion(tokens::SETTLE)
-        .transition(moves.hide())
+        .transition(moves.hide(height))
         .children(layers(radius, ink))
         .child(holder(content, moves, glass_left, height));
     let glass = match moves.done_bump(stance.finish) {
@@ -184,7 +184,8 @@ pub fn view(s: &Overlay, cx: &mut Cx<Overlay>) -> El {
         Row::Top => panel.justify_start(),
         Row::Bottom => panel.justify_end(),
     };
-    if face.hidden {
+    // why: nothing is drawn while the panel's own window is down, so the glass arrives on a window that is up.
+    if face.hidden || !s.drawn() {
         return panel;
     }
     let glass = glass(&face, s.notice(), &Stance::of(s, &face), &moves, cx);

@@ -8,10 +8,26 @@ use rune::{Color, El, TextEdit, el, row, text_input};
 // why: the board's controls, each built without what pressing it does; the section that places one adds that.
 
 pub(in crate::screens::settings) fn switch(key: &str, name: &str, on: bool, ink: SettingsInk) -> El {
-    let (track, knob, left) = if on {
-        (ink.text, ink.knob_on, metrics::KNOB_ON)
+    let (track, knob) = if on {
+        (ink.text, ink.knob_on)
     } else {
-        (ink.switch_off, ink.text, metrics::SWITCH_PAD)
+        (ink.switch_off, ink.text)
+    };
+    focusable(toggle(key, name, on, (track, knob)), ink)
+}
+
+// why: a switch that can't be turned now: off, its knob faint, with no press and no place in the focus order. The row's note says why.
+pub(in crate::screens::settings) fn switch_unavailable(key: &str, name: &str, ink: SettingsInk) -> El {
+    toggle(key, name, false, (ink.switch_off, ink.disabled))
+        .motion(tokens::MOTION_SMALL)
+        .disabled(true)
+}
+
+fn toggle(key: &str, name: &str, on: bool, (track, knob): (Color, Color)) -> El {
+    let left = if on {
+        metrics::KNOB_ON
+    } else {
+        metrics::SWITCH_PAD
     };
     let knob = el()
         .key(format!("{key}-knob"))
@@ -20,7 +36,11 @@ pub(in crate::screens::settings) fn switch(key: &str, name: &str, on: bool, ink:
         .radius(metrics::KNOB_RADIUS)
         .fill(knob)
         .motion(tokens::MOTION_SMALL);
-    focusable(row().key(key).role("switch").label(name).checked(on), ink)
+    row()
+        .key(key)
+        .role("switch")
+        .label(name)
+        .checked(on)
         .size(metrics::SWITCH.0, metrics::SWITCH.1)
         .radius(metrics::SWITCH_RADIUS)
         .fill(track)

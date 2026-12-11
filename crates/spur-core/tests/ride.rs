@@ -12,6 +12,8 @@ mod learn;
 mod next;
 #[path = "ride/numbers.rs"]
 mod numbers;
+#[path = "ride/presence.rs"]
+mod presence;
 #[path = "ride/property.rs"]
 mod property;
 #[path = "ride/stop.rs"]

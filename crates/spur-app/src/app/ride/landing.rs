@@ -169,5 +169,5 @@ pub fn attach<S: 'static>(app: &mut App<S>, link: &Link) {
     let screen = super::sources::screen();
     let mover = Mover::install(app, screen, link.overlay.clone(), link.window.clone());
     link.overlay
-        .update_if(move |s: &mut Overlay, _| s.attach_mover(mover));
+        .update_if(move |s: &mut Overlay, tx| s.attach_mover(mover, tx));
 }

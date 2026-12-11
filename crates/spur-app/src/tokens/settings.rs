@@ -35,6 +35,8 @@ pub struct SettingsInk {
     pub hover: Color,
     pub switch_off: Color,
     pub knob_on: Color,
+    // why: the knob of a switch that can't be turned now.
+    pub disabled: Color,
     pub small_pill: Color,
     // why: the heart-rate scale is five greys, Z1 to Z5, because colour belongs to power.
     pub scale: [Color; 5],
@@ -60,6 +62,7 @@ pub fn settings_ink(contrast: Contrast) -> SettingsInk {
         hover: tint(WHITE, 0x0F),
         switch_off: tint(WHITE, 0x24),
         knob_on: rgb(0x1C_1C1E),
+        disabled: tint(WHITE, 0x59),
         small_pill: tint(WHITE, 0x59),
         scale: [
             tint(WHITE, 0x2E),

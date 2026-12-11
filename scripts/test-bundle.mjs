@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   appleIssued,
   diskImageArgs,
+  diskImageWindow,
   ENTITLEMENTS,
   imageSignArgs,
   infoPlist,
@@ -71,6 +72,10 @@ assert.equal(image[0], "create");
 assert.deepEqual(image.slice(image.indexOf("-volname"), image.indexOf("-volname") + 2), ["-volname", "Musette"]);
 assert.equal(image.at(-1), "/tmp/Musette-0.1.0.dmg");
 assert.deepEqual(image.slice(image.indexOf("-format"), image.indexOf("-format") + 2), ["-format", "ULMO"]);
+for (const [from, to] of diskImageWindow()) {
+  assert.ok(existsSync(join(root, from)), `${from} is missing`);
+  assert.ok(to.startsWith("."), `${to} must be hidden in the disk image's window`);
+}
 assert.equal(imageSignArgs("-"), undefined);
 assert.ok(imageSignArgs("Developer ID Application: Example (ABCDE12345)").includes("--timestamp"));
 assert.ok(!imageSignArgs("Musette Local Signing").includes("--timestamp"));

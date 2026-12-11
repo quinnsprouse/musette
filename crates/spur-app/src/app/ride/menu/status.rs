@@ -30,10 +30,7 @@ pub fn status(input: &MenuInput<'_>) -> (String, String) {
     let text = |line: &str| line.to_owned();
     match &input.snapshot.phase {
         Phase::WaitingForZwift => (text("Waiting for Zwift"), chosen()),
-        Phase::Reconnecting => (
-            text("Zwift has closed"),
-            text("Waiting for it to open again"),
-        ),
+        Phase::Reconnecting => (text("Zwift closed"), text("Waiting for it to open again")),
         Phase::Connected => (text("Zwift connected"), chosen()),
         Phase::NumbersOnly(NumbersOnly::NoPlan) => (chosen(), text("Live numbers only")),
         Phase::NumbersOnly(NumbersOnly::NotStarted) => (chosen(), text("Not started")),
@@ -90,7 +87,7 @@ impl Default for Status {
         Status {
             connected: false,
             title: "Waiting for Zwift".to_owned(),
-            detail: "The overlay starts when Zwift does.".to_owned(),
+            detail: "Connects when Zwift opens.".to_owned(),
         }
     }
 }
@@ -121,7 +118,7 @@ pub fn card(input: &MenuInput<'_>) -> Status {
         Phase::WaitingForZwift => Status::default(),
         Phase::Reconnecting => Status {
             connected: false,
-            title: "Zwift has closed".to_owned(),
+            title: "Zwift closed".to_owned(),
             detail: "Waiting for it to open again.".to_owned(),
         },
         Phase::Connected
@@ -131,7 +128,7 @@ pub fn card(input: &MenuInput<'_>) -> Status {
         | Phase::Finished(_)
         | Phase::FreeRide(_) => Status {
             connected: true,
-            title: "Zwift is connected".to_owned(),
+            title: "Zwift connected".to_owned(),
             detail: following(input),
         },
     }

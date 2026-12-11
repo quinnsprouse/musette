@@ -1,7 +1,9 @@
 use super::{State, Tab, follow_zwift};
 use crate::app::{
     self, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, MAX_HR, Route, Scene, Switch,
-    THRESHOLD_HR, ride::Status,
+    THRESHOLD_HR,
+    login::{self, Ask},
+    ride::Status,
 };
 use crate::tokens::{BOARD_FTP_WATTS, BOARD_MAX_HEART_RATE};
 
@@ -15,6 +17,9 @@ pub(super) const SCENES: &[Scene] = &[
     ("settings/contrast", contrast),
     ("settings/overlay", overlay),
     ("settings/overlay-waiting", overlay_waiting),
+    ("settings/overlay-login-on", overlay_login_on),
+    ("settings/overlay-login-refused", overlay_login_refused),
+    ("settings/overlay-login-unavailable", overlay_login_unavailable),
 ];
 
 // why: made-up numbers in the shape a rider types them; the FTP and the maximum are the board's.
@@ -81,18 +86,43 @@ fn contrast(s: &mut app::State) {
     s.increase_contrast = true;
 }
 
-fn overlay(s: &mut app::State) {
+// why: the Overlay tab mid-ride, with Zwift there and a workout under way.
+fn riding(s: &mut app::State) {
     showing(s, Tab::Overlay);
     HEART_TAG.set(&mut s.preferences, Switch::On);
     s.zwift = Status {
         connected: true,
-        title: "Zwift is connected".to_owned(),
+        title: "Zwift connected".to_owned(),
         detail: "Threshold 5 \u{d7} 4, block 4 of 5".to_owned(),
     };
+}
+
+// why: the signed app, where macOS answers; Musette is not among the login items until the rider turns the switch on.
+fn overlay(s: &mut app::State) {
+    riding(s);
+    s.login.preview(Ask::Read, login::Status::Off);
 }
 
 // why: a launch before Zwift is open.
 fn overlay_waiting(s: &mut app::State) {
     zones_waiting(s);
     s.screens.settings.tab = Tab::Overlay;
+    s.login.preview(Ask::Read, login::Status::Off);
+}
+
+fn overlay_login_on(s: &mut app::State) {
+    riding(s);
+    s.login.preview(Ask::Change(true), login::Status::On);
+}
+
+// why: the rider turned the switch on and macOS holds Musette back until they allow it in System Settings.
+fn overlay_login_refused(s: &mut app::State) {
+    riding(s);
+    s.login
+        .preview(Ask::Change(true), login::Status::NeedsApproval);
+}
+
+// why: an unsigned run, a replay or a test, where nothing stands in for macOS and the switch can't be turned.
+fn overlay_login_unavailable(s: &mut app::State) {
+    riding(s);
 }

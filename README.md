@@ -35,6 +35,8 @@ You never choose a workout in Musette. The overlay follows the workout you start
 
 You never type your FTP either. Zwift sets each target as a share of it, so Musette works it out from the targets, from the first one Zwift sets, and keeps it for the next ride. If you type your own in Settings, yours is used until you clear it.
 
+Your maximum heart rate is the one number Zwift keeps to itself: it stays on Zwift's servers and is never written to this Mac. Until you enter yours in Settings, the heart-rate zones use an estimate of 185 beats a minute, and Settings says so.
+
 The window is Settings: FTP, heart-rate zones, and the overlay's options. Open it from the menu-bar menu, or launch Musette again.
 
 ## Shortcuts

@@ -73,12 +73,13 @@ fn an_ftp_out_of_range_or_emptied_is_kept_unsaved_with_a_message() {
         assert_eq!(rt.state.preferences.get(FTP), Some(245));
         assert!(!rt.state.screens.settings.follows_zwift());
         assert!(
-            tree(&rt).contains("Type whole watts from 50 to 1000. Zones use 245 W until then.")
+            tree(&rt)
+                .contains("Enter a whole number from 50 to 1000 W. Zones use 245 W until then.")
         );
     }
     typed(&mut rt, FTP_FIELD, "250");
     assert_eq!(rt.state.preferences.get(FTP), Some(250));
-    assert!(!tree(&rt).contains("Type whole watts"));
+    assert!(!tree(&rt).contains("Enter a whole number from 50"));
 }
 
 #[test]
@@ -89,7 +90,7 @@ fn with_nothing_learned_the_ftp_is_automatic_and_starts_at_the_default() {
     assert_eq!(settings.config.ftp, Ftp::default());
     let shown = tree(&rt);
     assert!(
-        shown.contains("FTP, 200 W, until Zwift sets a target"),
+        shown.contains("FTP, 200 W, until your first Zwift workout"),
         "{shown}"
     );
     assert!(!shown.contains("Type whole"), "{shown}");
@@ -133,9 +134,15 @@ fn the_rider_s_own_ftp_wins_over_what_zwift_showed_until_the_switch_is_back_on()
 #[test]
 fn heart_rate_zones_follow_the_max_heart_rate() {
     let mut rt = scene("settings/zones-waiting");
-    assert_eq!(heart_zones(&rt.state.preferences), None);
+    assert_eq!(rt.state.preferences.get(MAX_HR), None);
+    assert_eq!(
+        heart_zones(&rt.state.preferences).map(|zones| zones.floor(HrZone::Z2)),
+        Some(111),
+        "with none typed the zones stand on the estimate of 185"
+    );
+    assert!(tree(&rt).contains("an estimate is in use until you enter yours"));
     assert!(
-        !tree(&rt).contains("Type whole beats"),
+        !tree(&rt).contains("Enter a whole number from 30"),
         "an empty field is waiting, not wrong"
     );
     typed(&mut rt, MAX_HR_FIELD, "190");
@@ -147,7 +154,7 @@ fn heart_rate_zones_follow_the_max_heart_rate() {
     assert!(shown.contains("Z5 All out, 171 and up bpm"), "{shown}");
     typed(&mut rt, MAX_HR_FIELD, "19");
     assert_eq!(rt.state.preferences.get(MAX_HR), Some(190));
-    assert!(tree(&rt).contains("Type whole beats a minute from 30 to 250."));
+    assert!(tree(&rt).contains("Enter a whole number from 30 to 250 bpm."));
 }
 
 #[test]

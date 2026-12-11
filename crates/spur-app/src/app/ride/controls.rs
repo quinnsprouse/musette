@@ -9,24 +9,9 @@ use crate::log;
 use rune::AppHandle;
 use spur_core::ride::Sensor;
 
-// why: a menu row or a shortcut. Hiding the overlay also hides the panel itself, so nothing is left over the film.
+// why: a menu row or a shortcut.
 pub fn press(handle: &Handle, control: Control) {
-    let panel = handle.clone();
-    handle.update_if(move |s: &mut Overlay, tx| {
-        let changed = s.press(control, tx);
-        if control == Control::Overlay {
-            show_or_hide(&panel, s.snapshot().hidden);
-        }
-        changed
-    });
-}
-
-fn show_or_hide(panel: &Handle, hidden: bool) {
-    if hidden {
-        panel.hide();
-    } else {
-        panel.show();
-    }
+    handle.update_if(move |s: &mut Overlay, tx| s.press(control, tx));
 }
 
 // why: a Position row goes through the app's state, the same door as Settings' picker, so the choice is saved and moves the pill in one step.
@@ -48,6 +33,12 @@ pub fn install_update(window: &AppHandle<State>) {
     window.update(|s, _| app::install_update(s));
 }
 
+// why: the menu's Check for Updates opens Settings on the card that says how the check went, since the pill has no place for an answer of "up to date".
+fn check_updates(window: &AppHandle<State>) {
+    window.update(app::update::requested);
+    window.open();
+}
+
 fn update(handle: &Handle) {
     handle.update_if(|s: &mut Overlay, tx| s.update_now(tx));
 }
@@ -66,6 +57,7 @@ pub fn chosen(id: &str, targets: &Targets) {
         Some(Choice::Scan) => live::scan(targets.sensors.as_ref(), &targets.overlay, true),
         Some(Choice::StopScan) => live::scan(targets.sensors.as_ref(), &targets.overlay, false),
         Some(Choice::Update) => update(&targets.overlay),
+        Some(Choice::Check) => check_updates(&targets.window),
         Some(Choice::Settings) => open_settings(&targets.window),
         Some(Choice::Quit) => targets.window.quit(),
         None => log::event("menu", format_args!("no row has the id {id}")),

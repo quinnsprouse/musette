@@ -69,6 +69,8 @@ pub enum BarRequest {
 pub enum OverlayRequest {
     Hide,
     Show,
+    // why: not the rider's choice of either: the app was opened, and the pill shows itself for a moment.
+    Peek,
 }
 
 // why: every time is milliseconds on the one wall clock the caller passes in; a log line's own stamp is whole seconds on that clock.

@@ -28,6 +28,7 @@ mod live;
 mod measure;
 mod motion_seam;
 mod offer;
+mod presence;
 mod reach;
 mod roll;
 
@@ -92,6 +93,10 @@ pub struct Overlay {
     offer: Offer,
     // why: when the next measurement report is due on Rune's clock; None on every launch but `cargo xtask ride`'s.
     report_at: Option<f64>,
+    // why: whether the panel's own window is up, when a launch brings the pill in, and when a window that just came up may draw its glass; a story, a test and the bench have no window, and there it is always up.
+    raised: bool,
+    launch_at: Option<u64>,
+    reveal_at: Option<u64>,
 }
 
 impl Overlay {
@@ -129,6 +134,9 @@ impl Overlay {
             hint: Hint::default(),
             offer: Offer::default(),
             report_at: None,
+            raised: true,
+            launch_at: None,
+            reveal_at: None,
         }
     }
 
@@ -232,11 +240,12 @@ impl Overlay {
                 self.ride.apply(event);
             }
         }
+        let revealed = self.keep_peek(now_ms);
         let polled = matches!(self.log, Some((_, LogPace::Polled)));
         if polled || self.log_more || self.follow.waits().is_some() {
             self.read_batch(now_ms);
         }
-        self.settle(now_ms)
+        self.settle(now_ms) || revealed
     }
 
     pub fn settle(&mut self, now_ms: u64) -> bool {
@@ -250,6 +259,7 @@ impl Overlay {
         self.snapshot = snapshot;
         self.taken_ms = now_ms;
         self.after_settle(now_ms);
+        self.keep_panel(now_ms);
         self.tell_ftp();
         self.tell_status(now_ms);
         changed

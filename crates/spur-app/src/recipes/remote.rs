@@ -66,7 +66,7 @@ impl Failure {
     pub fn message(self) -> String {
         match self {
             Failure::Offline => "Connect to the internet, then try again.".into(),
-            Failure::TimedOut => "The server didn't answer in time. Try again in a moment.".into(),
+            Failure::TimedOut => "The server didn't respond in time. Try again in a moment.".into(),
             Failure::Unavailable(code) => {
                 format!("The server is having trouble (error {code}). Try again in a moment.")
             }

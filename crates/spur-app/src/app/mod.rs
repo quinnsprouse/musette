@@ -1,4 +1,5 @@
 mod actions;
+pub mod login;
 mod preferences;
 pub mod ride;
 mod scenes;
@@ -11,10 +12,10 @@ pub use crate::gated;
 pub use crate::screens::Route;
 pub use actions::{Action, Menu, Scope, actions, menu_items};
 pub use preferences::{
-    APPEARANCE, Appearance, FTP, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM, HeartFrom, LEARNED_FTP,
-    MAX_HR, NUDGE, OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Pref, Preferences, Switch,
-    SwitchPref, THRESHOLD_HR, apply_to_overlay, ftp, heart_zones, learned_ftp, own_ftp,
-    ride_settings, save_learned_ftp, set_position,
+    APPEARANCE, Appearance, ESTIMATED_MAX_HR, FTP, HEART_FLOORS, HEART_TAG, HEART_ZONES_FROM,
+    HeartFrom, LEARNED_FTP, MAX_HR, NUDGE, OPEN_BAR, POSITION, POWER_SHOWN, Position, Power, Pref,
+    Preferences, Switch, SwitchPref, THRESHOLD_HR, apply_to_overlay, ftp, heart_zones, learned_ftp,
+    own_ftp, ride_settings, save_learned_ftp, set_position,
 };
 pub use scenes::{Scene, scenes};
 pub use screen::{Routed, Screen};
@@ -32,6 +33,7 @@ type Wake = Arc<OnceLock<Waker>>;
 
 pub struct State {
     pub update: update::State,
+    pub login: login::State,
     pub workouts: workouts::State,
     pub route: Route,
     pub screens: Screens,
@@ -56,6 +58,7 @@ impl State {
     fn with(storage: Storage, preferences: Preferences, screens: Screens, wake: Wake) -> State {
         State {
             update: update::State::new(forward(&wake)),
+            login: login::State::default(),
             workouts: workouts::State::new(&storage, forward(&wake)),
             route: Route::HOME,
             screens,
@@ -119,6 +122,13 @@ pub fn poll(s: &mut State, _: f64, tx: &mut Tx) -> bool {
     s.screens.poll(tx) || updated || offered
 }
 
+// why: the rider can take Musette out of their login items in System Settings, so the switch is checked against macOS each time the window comes forward, which opening Settings does.
+pub fn focused(s: &mut State, focused: bool, _: &mut Tx) {
+    if focused {
+        s.login.refresh();
+    }
+}
+
 // why: the checker stays the owner of what is available and of an install; the overlay is told each thing once. A check that answered offers the newer version or takes the offer back, and an install's steps change what the pill says, until the last one quits the app so the new version opens. Tests, scenes and measurement runs have no overlay, and there the answers are left with the checker.
 fn offer_update(s: &mut State) {
     let Some(link) = &s.ride else {
@@ -148,6 +158,7 @@ pub fn reopen(s: &mut State, _: bool, _: &mut Tx) -> bool {
         return false;
     };
     link.window.open();
+    ride::peek(&link.overlay);
     true
 }
 

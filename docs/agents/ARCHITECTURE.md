@@ -3,7 +3,7 @@
 | Crate | Owns | May depend on |
 | --- | --- | --- |
 | `spur-core` | Deterministic domain types: zones, workouts, the ride, sensor bytes, Zwift's log lines, and time as text | Nothing |
-| `spur-platform` | Native calls Rune does not expose and any unsafe code: file watches, Bluetooth, the menu-bar item, and the panel | AppKit, Core Bluetooth |
+| `spur-platform` | Native calls Rune does not expose and any unsafe code: file watches, Bluetooth, the menu-bar item, the panel, and the login item | AppKit, Core Bluetooth, ServiceManagement |
 | `spur-app` | The app's frame, screens, the overlay, recipes, shared controls, and tokens | Rune, serde, both crates above |
 
 ### Core modules
@@ -38,6 +38,7 @@ Everything here runs on the main thread and reports through callbacks.
 | `journal` | `Journal`, one ride's journal file, written a line at a time |
 | `on_main` | `OnMain`, which holds a value that may be touched only on the main thread |
 | `files` | `list` and `read`, the bounded folder and file reads that an app-wide feature runs inside a job. Unlike the rest, they block and are called from a worker |
+| `login` | `status` and `set`, which ask macOS through `SMAppService` whether the app opens when the person logs in, and `in_bundle`, without which neither asks anything. Each waits for the system's answer, so the app calls them only when Settings comes forward or its switch is pressed |
 | `xtask` | Checks and tooling, never shipped | Its own tools |
 
 ## Layout
@@ -54,6 +55,7 @@ Paths are under `crates/spur-app/`.
 | `src/app/mod.rs` | The frame's root `State`, init, setup, poll, key, and view |
 | `src/app/update/` | App-wide update state, transport, and scenes. The home screen draws what it has to say |
 | `src/app/workouts/` | The workouts the overlay can follow, read on a worker with no screen of their own. See [Reads and writes](#reads-and-writes) |
+| `src/app/login/` | Whether Musette opens at login, as macOS holds it, with no screen of its own. See [Open at login](#open-at-login) |
 | `src/app/screen.rs` | The `Screen` trait |
 | `src/app/actions.rs` | Actions, the menu bar, and `gated!` |
 | `src/app/preferences.rs` | Preference keys and the values shared by two screens |
@@ -138,6 +140,7 @@ Keep every call to the crate in the transport because `blocking-io` doesn't reco
 A preference controls the app's setup, such as its appearance or the FTP. The app works without a preference, so it only logs a failed write. Data is anything a person made or would miss, such as a saved list they built. Even one small list goes through its screen's store and write path, because only that path can show a failed save and offer a retry.
 
 - The owner of a preference declares its typed key with `Pref::new`. Read and write it with `s.preferences.get` and `s.preferences.set`. Keys shared by two screens, or by a screen and the frame, live in `app/preferences.rs`, as `APPEARANCE` does, and the overlay's settings in `app/preferences/overlay.rs`. A screen declares a key only it uses in its own `mod.rs`.
+- Whether Musette opens at login is not a preference. macOS keeps it, and `app/login/` asks for it ([Open at login](#open-at-login)).
 - The key string is the stored name. Renaming a key or changing its type resets the preference to its default for everyone who saved it. A saved key that nothing declares any more is ignored, as the `workout` key of earlier versions is.
 
 ## Actions and keys
@@ -154,7 +157,7 @@ A screen lists its own `ACTIONS` through `app::gated!`. Settings lists none, bec
 A feature that belongs to no screen lives in its own folder under `app/`, with its state on `app::State`. `app/update/` is the model. Copy its shape:
 
 - **State and work.** `update::State` owns a `Jobs` for each kind of work, and `app::poll` polls it beside the screens. A call that blocks or starts a process lives in `spur-platform`, because `blocking-io` covers all of `app/`.
-- **On screen.** The feature draws nothing itself. The home screen reads its state and shows it in the screen's own style: Settings puts a chip in its title band when a newer version is waiting, and a card at the top of the page while `update.open` is true (`screens/settings/update.rs`). The card is part of the page, so nothing is modal and the tabs stay in reach.
+- **On screen.** The feature draws nothing itself. The home screen reads its state and shows it in the screen's own style: Settings puts a chip in its title band when a newer version is waiting, and a card at the top of the page while `update.open` is true (`screens/settings/update.rs`). The card's mark follows the check: an arrow while there is something to fetch, a tick when the app is up to date, an exclamation mark when the check failed. The card is part of the page, so nothing is modal and the tabs stay in reach.
 - **Actions and scenes.** `actions()` in `app/actions.rs` and `scenes()` in `app/scenes.rs` each add the feature's list after the screens'.
 
 ### Updates
@@ -175,6 +178,16 @@ Update installs the version in place. The pill, the menu row and the card's butt
 | `HandedOver` | The feed has no archive, or the install failed any other way | The download address opens in the browser, as it did before 0.6.0, and the notice is put away |
 
 The work is `install` in the `update` module of `spur-platform`, reached through `Transport::install` so tests replace it. It downloads the archive to a new folder in the temporary folder, reads the list of entries and stops at a link or a path that leaves the folder, unpacks it, and then checks the app inside. That app must have the running app's identifier, a Developer ID signature from the running app's team, a notarization macOS accepts, and the version the feed named. Only then is the running bundle renamed aside and the new one renamed into its place. Nothing from the feed or the archive is ever part of a shell command. A copy that is unsigned, signed ad hoc, or run by macOS from a translocated folder can't replace itself, so there Update opens the download address.
+
+### Open at login
+
+Settings' Overlay tab ends with the switch "Open Musette at login", off until the rider turns it on. `app/login/` holds its state, `login::State`, and Settings draws it (`screens/settings/overlay.rs`).
+
+- macOS keeps the answer, not the preferences: the rider can also take Musette out under Login Items in System Settings. `login::State` saves nothing and shows what macOS last answered. It asks each time the window comes forward (`app::focused`) and after each change, and only on a live launch, which `main.rs` decides with `enable`. It asks nothing at launch, when a Mac that is still logging in answers slowly.
+- The switch shows macOS's answer, never the press. `set` asks for the change and then reads the status. A change macOS did not make leaves the switch as it was, and the row's note says what the rider can do: allow Musette under Login Items for `Status::NeedsApproval`, or add or remove it there for a `Problem`. Nothing is a dialog.
+- `Service` is the seam. `Live` calls `status` and `set` in `spur-platform`'s `login`, which ask `SMAppService` only inside an app bundle. A test gives `State::service` a fake, and a scene calls `State::preview`, so neither reaches the real list.
+- With no service, as in a replay, a test or a measurement run, or with one that answers `Status::Unavailable`, as `cargo run` does, the switch is drawn unavailable and its note says it needs the signed app. `can_change` decides both the look and whether a press does anything.
+- A launch at login is a plain launch: macOS starts the app with no arguments, so `main.rs` runs it windowless and as an accessory, with the menu-bar item and no Settings window; the pill peeks as it does at any launch.
 
 ## The overlay
 
@@ -206,13 +219,15 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `offer.rs` in `overlay/` | `Offer`, the newer version the checker reported and what the rider did about it; `Notice`, what the pill says of it, shown only on a pill in view with no workout running; and what Update and Later do |
 | `notice.rs` in `pill/` | The notice in the quiet pill: the version that is ready and its two actions, each a button of its own inside the glass, so a press on one never reaches the pill's click or drag; or one line that says the app is updating. Its values are in `tokens/overlay/notice.rs` |
 | `landing.rs` | `Landing`, the click-through strip that outlines the nearest spot while the pill is held, and `Mover`, the handles a drag moves |
-| `sources.rs` | `install`, which puts the panel up with the saved settings and starts the log, Zwift, and screen watches |
+| `sources.rs` | `install`, which makes the panel with the saved settings, its window down, and starts the log, Zwift, and screen watches |
+| `presence.rs` in `spur-core`'s `ride/` | `Presence`, who decides whether the pill is in view: it follows Zwift until the rider hides or shows it, and a peek keeps it in view for `PEEK_MS` |
+| `presence.rs` in `overlay/` | The panel's window, which is up only while the pill is in view: the launch's peek, `peek` for a second launch, and the beat between the window coming up and the glass entering it |
 | `live.rs` | Bluetooth: started once, joined when Zwift starts, let go when it quits |
 | `feeds.rs` | `Feeds`, which picks one source for each number and counts malformed packets |
 | `translate.rs` | Bluetooth packets to ride events |
 | `log.rs` | Zwift's log lines to ride events |
 | `journal.rs` | The ride journal's lines, for comparing a ride with a recording of Zwift |
-| `menu.rs` | The menu-bar menu and `CHORDS`, the global shortcuts. While a newer version is known the menu has the row `UPDATE_ROW`, which does what Update in the pill does. `status.rs` in `menu/` writes the two status lines at its top |
+| `menu.rs` | The menu-bar menu and `CHORDS`, the global shortcuts. While a newer version is known the menu has the row `UPDATE_ROW`, which does what Update in the pill does; with none known, a build that has an update feed offers Check for Updates… there, which opens Settings on the update card. The app's name and version sit above Quit. `status.rs` in `menu/` writes the two status lines at its top |
 | `controls.rs` | What a menu row or shortcut does |
 | `shell.rs` | Puts up the menu-bar item and registers the shortcuts |
 | `workout_file/` | A Zwift `.zwo` file to a `Plan` |
@@ -220,7 +235,7 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 | `stories.rs` | The overlay's Playground stories, which `look` renders |
 | `placed_stories.rs` | The stories for the bottom spots, a held pill, and the landing outline |
 | `offer_stories.rs` | The `Overlay/Update/…` stories: the pill offering `STORY_VERSION` in each state that shows the notice, and `UPDATING`, the pill while the app installs it |
-| `motion_stories.rs` | The `Overlay/Motion/…` stories, each a scripted change that R replays and `cargo xtask motion` records as filmstrips |
+| `motion_stories.rs` | The `Overlay/Motion/…` stories, each a scripted change that R replays and `cargo xtask motion` records as filmstrips; `step.rs` in `motion_stories/` holds what a step does |
 | `bench/` | The test bench for `--bench`: its own window, with the overlay on a stage and a deck of rows below; its clock, timeline, moments, keys and pokes. Also the `Overlay/Test bench` story |
 
 - Settings, the menu, and a drag change the pill's position through one function, `app::set_position`, which saves the preference and moves the pill.
@@ -228,7 +243,9 @@ The overlay is the pill over the film. It is an app-wide feature in `app/ride/`,
 - The saved settings reach the overlay when it is made, before its first frame.
 - The rider never has to choose a workout. Zwift's log names the workout it is about to start and prints a number for it on the start line, and the overlay follows that workout from any source offered through `offer_workouts`. The number is asked first through `find_id`, because several of Zwift's own workouts share a name; then the name, which matches whatever its case and spacing, as `name_key` decides. A workout no source has shows numbers only with `NumbersOnlyReason::NotFound`, and one of Zwift's with a block the decoder refuses shows numbers only with `NumbersOnlyReason::Unsupported`. Add a source of workouts by implementing `Finder` and offering it under its own name; the ride code stays as it is.
 - The rider never has to type an FTP. Zwift keeps it on its servers, so nothing on the Mac states it, but every target Zwift sets is a share of it, to the nearest `TARGET_STEP_WATTS`, and the workout says which share. `FtpLearner` takes each target as a stretch of FTPs that could have given it and answers with the FTP the most targets allow. A trainer matched to a separate power meter is sent nudged numbers, which show as targets off those steps; after `NUDGED_AFTER` of them the targets are set aside, they stop counting as evidence of a skipped block, and each steady block's target is read from the power the rider held through it. `Ride::ftp` is the FTP in use, `Config::learn_ftp` is off when the rider typed their own in Settings, which then always wins, and the answer is saved as `LEARNED_FTP` so the next launch starts from it.
-- The update notice never takes room from a workout. It shows while the pill waits for Zwift, has no workout to follow, or has finished one, and steps aside when a workout starts, is paused, or cannot be timed. The open bar never draws it. The menu row stays for as long as a newer version is known.
+- The pill is in view only while it has something to show. With Zwift closed it is away and its window is down, so nothing of Musette lies over the rider's other work. Opening Zwift brings it and closing Zwift takes it. Opening Musette, at launch or again while it runs, brings it for `PEEK_MS` so the launch is seen to have worked, since there is no Dock icon; a pill the pointer rests on or holds stays for as long as it does. The rider's Hide or Show from the menu or the shortcut wins until Zwift next opens or closes. The `Snapshot`'s `hidden` is the one answer, and the menu's row reads it.
+- The glass comes from behind the screen's edge at its spot and goes back there (`Moves::hide`). Rune shows a window with its motion settled, so the window comes up empty and the glass enters `RISE_BEAT_MS` later; on the way out the window fades for as long as the glass takes to leave. A story's fixture shows its pill as a rider who asked for it would, so the stories with Zwift closed still draw one.
+- The update notice never takes room from a workout, and never shows in a launch's peek. It shows while a pill the rider asked for waits for Zwift, has no workout to follow, or has finished one, and steps aside when a workout starts, is paused, or cannot be timed. The open bar never draws it. The menu row stays for as long as a newer version is known.
 - Headless runs don't draw overlays, so each state of the pill is a story.
 - The overlay is on screen for hours, so what it costs at rest is checked: see [The overlay during a ride](PERFORMANCE.md#the-overlay-during-a-ride).
 - Motion never holds information back: the face changes at the same moment it always did, and only how it gets there animates. `Overlay::settle` records the `Morph` with the new face.

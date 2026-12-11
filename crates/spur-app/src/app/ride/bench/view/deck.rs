@@ -154,7 +154,7 @@ pub(super) fn workout(bench: &Bench, p: Palette) -> El {
 fn spot_name(spot: Spot) -> &'static str {
     match spot {
         Spot::TopLeft => "Left",
-        Spot::TopCentre => "Centre",
+        Spot::TopCentre => "Center",
         Spot::TopRight => "Right",
         Spot::BottomLeft => "Low left",
         Spot::BottomRight => "Low right",

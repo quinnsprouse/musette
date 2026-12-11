@@ -87,12 +87,19 @@ export function imageSignArgs(identity, issuer = "") {
   return ["--force", "--sign", identity, ...timestamp];
 }
 
+// why: Finder reads a disk image's window from two hidden files: the picture behind the icons, and its own record of the window's size, the icons' places and where that picture is. Finder finds the picture by the volume's name, so the record in assets/disk-image works only for an image named as the one it was made on. docs/agents/ASSETS.md says how to make both again.
+export const diskImageWindow = () => [
+  ["assets/disk-image/background.tiff", ".background/background.tiff"],
+  ["assets/disk-image/DS_Store", ".DS_Store"],
+];
+
 function diskImage(config, app, output, identity, issuer) {
   const folder = join(output, "image");
   rmSync(folder, { recursive: true, force: true });
-  mkdirSync(folder);
+  mkdirSync(join(folder, ".background"), { recursive: true });
   run("ditto", [app, join(folder, basename(app))]);
   symlinkSync("/Applications", join(folder, "Applications"));
+  for (const [from, to] of diskImageWindow()) cpSync(join(root, from), join(folder, to));
   const image = join(output, `${config.name}-${config.version}.dmg`);
   run("hdiutil", diskImageArgs(config.name, folder, image));
   rmSync(folder, { recursive: true, force: true });

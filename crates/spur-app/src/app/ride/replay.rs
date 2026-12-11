@@ -1,5 +1,5 @@
 use super::overlay::Overlay;
-use spur_core::ride::{BarRequest, Config, Event, LogLine, RiderAction, Sensor};
+use spur_core::ride::{BarRequest, Config, Event, LogLine, OverlayRequest, RiderAction, Sensor};
 use spur_core::workout::{Block, NumbersOnlyReason, Plan, Workout};
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -141,7 +141,7 @@ impl Replay {
     }
 }
 
-// why: the overlay as the script leaves it `second` seconds in, frozen there: a story's fixture.
+// why: the overlay as the script leaves it `second` seconds in, frozen there: a story's fixture. Its pill is one the rider asked to see, so a story with Zwift closed draws the pill it is about.
 pub fn fixture(script: &Script, second: u32) -> Overlay {
     fixture_with(script, second, Config::default())
 }
@@ -153,6 +153,10 @@ pub fn fixture_with(script: &Script, second: u32, config: Config) -> Overlay {
     for event in replay.due(now) {
         overlay.apply(event);
     }
+    overlay.apply(Event::Overlay {
+        request: OverlayRequest::Show,
+        at_ms: now,
+    });
     overlay.settle(now);
     overlay
 }

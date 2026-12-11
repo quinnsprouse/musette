@@ -64,11 +64,11 @@ impl Failure {
     pub fn message(self) -> &'static str {
         match self {
             Self::Offline => "Connect to the internet, then try again.",
-            Self::TimedOut => "The server didn't answer in time. Try again in a moment.",
+            Self::TimedOut => "The server didn't respond in time. Try again in a moment.",
             Self::Unavailable => "The server is having trouble. Try again in a moment.",
             Self::Refused => "The request was refused. Try again later.",
-            Self::TooLarge => "The update feed was too large. Try again later.",
-            Self::Unreadable => "The update feed couldn't be read. Try again later.",
+            Self::TooLarge => "The update details were too large. Try again later.",
+            Self::Unreadable => "The update details couldn't be read. Try again later.",
             Self::Interrupted => "The check stopped unexpectedly. Try again.",
             Self::Unopened => "Your browser didn't open. Try again.",
             Self::Uninstalled => "Download it from the website instead.",

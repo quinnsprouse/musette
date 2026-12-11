@@ -58,6 +58,7 @@ pub fn app(storage: Storage) -> App<State> {
     let app = App::new(spec())
         .init(move || State::new(storage))
         .color_scheme(ColorScheme::Dark)
+        .on_focus(app::focused)
         .chrome(Chrome {
             full_size_content: true,
             traffic_lights: Some(screens::settings::TRAFFIC_LIGHTS),

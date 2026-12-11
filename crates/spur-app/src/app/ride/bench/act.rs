@@ -5,7 +5,7 @@ use super::workouts::WORKOUTS;
 use crate::app::ride::menu::{Control, available};
 use crate::app::ride::overlay::Overlay;
 use crate::app::ride::panel::Spot;
-use spur_core::ride::{BarRequest, Event, OverlayRequest, Sensor};
+use spur_core::ride::{BarRequest, Event, OverlayRequest, Presence, Sensor};
 
 // why: a trainer target this far above the plan's is plainly not the plan's, well past the ride's tolerance for rounding.
 pub const OFF_TARGET_WATTS: u32 = 100;
@@ -37,19 +37,20 @@ fn ms(second: u32) -> u64 {
     u64::from(second).saturating_mul(1_000)
 }
 
-// why: the ride rebuilt from its script at `second`; a hidden pill stays hidden, as it would on the panel.
+// why: the ride rebuilt from its script at `second`; a pill the rider hid or showed stays so, as it would on the panel.
 fn go(o: &mut Overlay, second: u32, wall_ms: u64) {
-    let hidden = o.snapshot().hidden;
+    let request = match o.ride().presence() {
+        Presence::Following => None,
+        Presence::Shown => Some(OverlayRequest::Show),
+        Presence::Hidden => Some(OverlayRequest::Hide),
+    };
     let Some(bench) = o.bench_mut() else {
         return;
     };
     let mut ride = bench.rebuild(second, wall_ms);
-    if hidden {
+    if let Some(request) = request {
         let at_ms = bench.now(wall_ms);
-        ride.apply(Event::Overlay {
-            request: OverlayRequest::Hide,
-            at_ms,
-        });
+        ride.apply(Event::Overlay { request, at_ms });
     }
     o.set_ride(ride);
 }

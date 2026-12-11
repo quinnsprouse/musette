@@ -6,6 +6,7 @@ mod effort;
 mod event;
 mod learn;
 mod next;
+mod presence;
 mod render;
 mod rules;
 mod sensors;
@@ -20,10 +21,12 @@ pub use config::{
 };
 pub use effort::EFFORT_SETTLE_MS;
 pub use event::{BarRequest, Event, LogLine, OverlayRequest, PerSensor, RiderAction, Sensor, Trim};
+pub use presence::Presence;
 pub use rules::{
     BAR_AFTER_START_MS, BAR_BEFORE_END_MS, CONNECTED_MS, EARLY_QUIT_MS, FINISH_BAR_MS,
     FREE_RIDE_AFTER_MS, LEARN_GUARD_MS, LEARN_SETTLE_MS, LONG_BLOCK_INVERT_MS, NUDGE_AFTER_MS,
-    NUDGE_OFF_PERMILLE, SHORT_BLOCK_INVERT_MS, SPLIT_WINDOW_MS, TARGET_NOTICE_TOLERANCE_WATTS,
+    NUDGE_OFF_PERMILLE, PEEK_MS, SHORT_BLOCK_INVERT_MS, SPLIT_WINDOW_MS,
+    TARGET_NOTICE_TOLERANCE_WATTS,
 };
 pub use sensors::{FRESH_MS, HELD_MS, MAX_POWER_SAMPLES, POWER_MEMORY_MS, Shown, THREE_SECOND_MS};
 pub use snapshot::{
@@ -89,7 +92,9 @@ pub struct Ride {
     zwift: ZwiftLink,
     // why: when Zwift was found while the pill said only that it was looking; the pill says so for a moment before it goes on.
     found_at: Option<u64>,
-    hidden: bool,
+    presence: Presence,
+    // why: until when a launch keeps the pill in view with Zwift closed.
+    peek_until: Option<u64>,
 }
 
 impl Ride {
@@ -111,7 +116,8 @@ impl Ride {
             bar: None,
             zwift: ZwiftLink::Never,
             found_at: None,
-            hidden: false,
+            presence: Presence::Following,
+            peek_until: None,
         }
     }
 
@@ -149,15 +155,11 @@ impl Ride {
             Event::ZwiftDisconnected { .. } => {
                 if self.zwift == ZwiftLink::Connected {
                     self.zwift = ZwiftLink::Lost;
+                    self.follow_zwift();
                 }
             }
             Event::Bar { request, at_ms } => self.ask_bar(request, at_ms),
-            Event::Overlay { request, .. } => {
-                self.hidden = match request {
-                    OverlayRequest::Hide => true,
-                    OverlayRequest::Show => false,
-                };
-            }
+            Event::Overlay { request, at_ms } => self.ask_overlay(request, at_ms),
         }
     }
 
@@ -165,6 +167,9 @@ impl Ride {
     fn connect(&mut self, at: u64) {
         if self.looking() {
             self.found_at = Some(at);
+        }
+        if self.zwift != ZwiftLink::Connected {
+            self.follow_zwift();
         }
         self.zwift = ZwiftLink::Connected;
     }

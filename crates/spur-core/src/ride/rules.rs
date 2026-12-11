@@ -19,6 +19,9 @@ pub const SPLIT_WINDOW_MS: u64 = 3_000;
 // why: finding Zwift is said once, for this long, before the pill goes on to the numbers; only ever outside a workout, where nothing on the pill is timed.
 pub const CONNECTED_MS: u64 = 1_800;
 
+// why: how long a launch keeps the pill in view with Zwift closed: long enough to see it arrive and read its one line, short enough that it is gone before the rider turns to anything else.
+pub const PEEK_MS: u64 = 2_600;
+
 // why: provisional; covers a watt of rounding between Zwift's FTP sums and ours, with room to spare.
 pub const TARGET_NOTICE_TOLERANCE_WATTS: u32 = 5;
 

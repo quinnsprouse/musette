@@ -20,6 +20,8 @@
     "pin-filled": "Hugeicons Stroke Rounded, PinIcon, filled",
     "settings": "Hugeicons Stroke Rounded, Settings02Icon",
     "update": "Drawn for Spur",
+    "update-done": "Drawn for Musette: the update mark's ring with a tick, for an app that is up to date",
+    "update-problem": "Drawn for Musette: the update mark's ring with an exclamation mark, for a check that failed",
     "effort-anaerobic-1-tint": "Drawn for Musette, one colour layer of a two-tone icon",
     "effort-anaerobic-2-base": "Drawn for Musette, one colour layer of a two-tone icon",
     "effort-anaerobic-3-tint": "Drawn for Musette, one colour layer of a two-tone icon",

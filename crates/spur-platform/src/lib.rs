@@ -3,6 +3,7 @@ pub mod files;
 pub mod follow;
 pub mod glass;
 pub mod journal;
+pub mod login;
 mod observe;
 pub mod on_main;
 pub mod panel;

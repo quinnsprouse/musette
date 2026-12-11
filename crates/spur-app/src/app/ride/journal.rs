@@ -178,7 +178,12 @@ pub fn showing(snapshot: &Snapshot) -> Entry {
 // why: what a ride event adds to the journal, on its own time; readings are written by the overlay, which knows when they settled.
 pub fn entry_for(event: &Event) -> Option<(u64, Entry)> {
     let entry = match event {
-        Event::Reading { .. } | Event::Bar { .. } => return None,
+        Event::Reading { .. }
+        | Event::Bar { .. }
+        | Event::Overlay {
+            request: OverlayRequest::Peek,
+            ..
+        } => return None,
         Event::SensorDropped { sensor, .. } => Entry::Dropped {
             sensor: sensor_name(*sensor),
         },

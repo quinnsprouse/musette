@@ -17,7 +17,7 @@
 | `probe.rs` | `ProbeKeys` and `performance.json` name scenes and keys the app has |
 | `recipes.rs` | Each story's controls work, and each recipe does what it shows |
 | `layout.rs` | Settings lines up with the shell |
-| `settings.rs` | Settings is the whole window, and preferences apply and persist |
+| `settings.rs` | Settings is the whole window, preferences apply and persist, and the Open at login switch shows what a fake of macOS's login items answers |
 | `storage.rs` | Files go in the storage folder, and memory storage writes none |
 | `workouts/` | The workouts read with no screen: Zwift's folder and the workouts Zwift ships, as the overlay is offered them |
 | `crates/spur-core/tests/` | Zones, workouts, the ride and the sensor and log decoders |

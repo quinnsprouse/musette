@@ -73,11 +73,19 @@ pub const REPLACE_LEAVE_BLUR: f32 = 4.0;
 // why: a reading turning grey when it is held, and back, and the profile's current block moving on.
 pub const TONE_COLOUR: Spring = Spring::new(0.4, 0.0);
 
-// why: hiding is quick and nearly still: a touch smaller toward the top edge where the pill lives, soft, gone. It comes back the same way, a little slower.
-pub const HIDE_SCALE: f32 = 0.96;
-pub const HIDE_BLUR: f32 = 3.0;
-pub const HIDE: Spring = Spring::new(0.2, 0.0);
-pub const SHOW: Spring = Spring::new(0.3, 0.0);
+// why: the pill lives at the screen's edge and comes from it. It slides out from behind the edge at its spot, a touch small and soft, and lands with a little bounce, the one flourish it has, so opening Musette is seen to have worked. It goes back the same way, quicker and with no bounce, as exits do.
+pub const HIDE_SCALE: f32 = 0.9;
+pub const HIDE_BLUR: f32 = 4.0;
+pub const HIDE: Spring = Spring::new(0.3, 0.0);
+pub const SHOW: Spring = Spring::new(0.6, 0.3);
+// why: how far past its own height the glass starts, so its shadow is behind the edge too.
+pub const EDGE_CLEAR: f32 = 12.0;
+// why: the panel's window fades out for as long as the glass takes to leave, and goes when it has; nothing of Musette is left over the rider's other work.
+pub const PANEL_LEAVE_S: f32 = 0.3;
+// why: a launch waits this long before the pill comes in, so it arrives on a screen that has finished drawing the app's start.
+pub const LAUNCH_BEAT_MS: u64 = 250;
+// why: Rune shows a window with its motion already settled, so the window comes up empty and the glass enters this long after, a few frames, on a window that is drawing.
+pub const RISE_BEAT_MS: u64 = 80;
 
 // why: where content anchors its scale, in units of its own size: the side of the glass that does not move.
 pub const ANCHOR_START: f32 = 0.0;

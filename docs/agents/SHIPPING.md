@@ -2,7 +2,7 @@
 
 `app.json` holds the app's display name, identifier, version, minimum macOS version, and category. `build.rs` uses the name and identifier for `spur::TITLE` and `spur::IDENTIFIER`. `version-match` requires the workspace version to match `app.json`. The executable stays `spur`, the package name the code imports, whatever `app.json` calls the app.
 
-`cargo xtask bundle` builds the `dist` profile into a signed `target/bundle/<Name>.app`, a zip, and a disk image, with the app icon and license notices for the fonts, icons, and app. The disk image, `<Name>-<version>.dmg`, holds the app beside a link to Applications. It is the file a person downloads; the zip is for notarizing and the update feed.
+`cargo xtask bundle` builds the `dist` profile into a signed `target/bundle/<Name>.app`, a zip, and a disk image, with the app icon and license notices for the fonts, icons, and app. The disk image, `<Name>-<version>.dmg`, holds the app beside a link to Applications, in a window Finder lays out from [the files in `assets/disk-image/`](ASSETS.md#disk-image-window). It is the file a person downloads; the zip is for notarizing and the update feed.
 
 - It builds for this Mac's architecture only. An Apple silicon build is not a universal binary, so don't claim Intel support without building and testing that target.
 - Without `SPUR_SIGN_IDENTITY`, the bundle is signed ad hoc for use on this Mac, with no hardened runtime and no entitlements, and the disk image is unsigned. macOS forgets the Bluetooth and Documents permissions each time an ad hoc build changes. On another Mac, Gatekeeper blocks the first open of an ad hoc build until the person chooses Open Anyway in System Settings, under Privacy & Security.

@@ -132,7 +132,7 @@ fn positions(s: &app::State, ink: SettingsInk) -> El {
         .children(cards);
     parts::section(
         "Position",
-        "Or drag the pill. It snaps to these five spots.",
+        "You can also drag the pill.",
         [cards],
         ink,
     )
@@ -147,16 +147,29 @@ fn habit(s: &app::State, key: &str, title: &str, detail: &str, pref: SwitchPref,
 }
 
 fn smoothing(s: &app::State, ink: SettingsInk) -> El {
-    let title = "Smooth power over three seconds";
+    let title = "Smooth power over 3 seconds";
     let smooth = s.preferences.get(POWER_SHOWN) == Power::ThreeSecond;
     let switch = parts::switch("smooth-power", title, smooth, ink)
         .on_press(move |s: &mut app::State| smooth_power(s, !smooth));
     parts::habit(
         title,
-        "Shows the average in place of each reading",
+        "A rolling average instead of instant power",
         switch,
         ink,
     )
+}
+
+// why: the one switch macOS keeps, not the preferences: it shows what macOS last answered and asks macOS for each change. Where nothing can be asked, as in an unsigned run, it is drawn unavailable and its note says why.
+fn login(s: &app::State, ink: SettingsInk) -> El {
+    let title = app::login::TITLE;
+    let on = s.login.is_on();
+    let switch = if s.login.can_change() {
+        parts::switch("open-at-login", title, on, ink)
+            .on_press(move |s: &mut app::State| s.login.set(!on))
+    } else {
+        parts::switch_unavailable("open-at-login", title, ink)
+    };
+    parts::habit(title, s.login.note(), switch, ink)
 }
 
 fn shortcut(name: &str, control: Control, ink: SettingsInk) -> El {
@@ -186,8 +199,8 @@ fn habits(s: &app::State, ink: SettingsInk) -> El {
             habit(
                 s,
                 "heart-tag",
-                "Heart-rate zone in the bar",
-                "Adds Z1 to Z5 beside your heart rate",
+                "Show heart-rate zone in the bar",
+                "Z1 to Z5 beside your heart rate",
                 HEART_TAG,
                 ink,
             ),
@@ -204,8 +217,8 @@ fn habits(s: &app::State, ink: SettingsInk) -> El {
     );
     parts::section(
         "Habits",
-        "One switch each. The timings are not yours to tune.",
-        [switches, shortcuts],
+        "",
+        [switches, shortcuts, parts::panel([login(s, ink)], ink)],
         ink,
     )
 }

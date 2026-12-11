@@ -85,16 +85,18 @@ pub enum Choice {
     Scan,
     StopScan,
     Update,
+    Check,
     Settings,
     Quit,
 }
 
 pub const UPDATE_ROW: &str = "update";
+const CHECK_ROW: &str = "check-updates";
 
 fn spot_row(spot: Spot) -> (&'static str, &'static str) {
     match spot {
         Spot::TopLeft => ("spot-top-left", "Top left"),
-        Spot::TopCentre => ("spot-top-centre", "Top centre"),
+        Spot::TopCentre => ("spot-top-centre", "Top center"),
         Spot::TopRight => ("spot-top-right", "Top right"),
         Spot::BottomLeft => ("spot-bottom-left", "Bottom left"),
         Spot::BottomRight => ("spot-bottom-right", "Bottom right"),
@@ -113,6 +115,7 @@ pub fn choice(id: &str) -> Option<Choice> {
         "scan" => Some(Choice::Scan),
         "stop-scan" => Some(Choice::StopScan),
         UPDATE_ROW => Some(Choice::Update),
+        CHECK_ROW => Some(Choice::Check),
         "settings" => Some(Choice::Settings),
         "quit" => Some(Choice::Quit),
         _ => spot()
@@ -161,26 +164,24 @@ pub fn available(control: Control, input: &MenuInput<'_>) -> bool {
 fn scan_row(sensors: SensorsState) -> MenuItem {
     match sensors {
         SensorsState::Scanning => MenuItem::new("stop-scan", "Stop scanning"),
-        SensorsState::Joined => {
-            MenuItem::new("scan", "Scan for sensors · only once Zwift is riding")
-        }
+        SensorsState::Joined => MenuItem::new("scan", "Scan for sensors · after Zwift has paired"),
         SensorsState::Released => {
-            MenuItem::new("scan", "Scan for sensors · once Zwift is riding").enabled(false)
+            MenuItem::new("scan", "Scan for sensors · open Zwift first").enabled(false)
         }
         SensorsState::Unavailable => {
-            MenuItem::new("scan", "Scan for sensors · needs the signed app").enabled(false)
+            MenuItem::new("scan", "Scan for sensors · Bluetooth unavailable").enabled(false)
         }
     }
 }
 
 fn floor(input: &MenuInput<'_>) -> Vec<MenuEntry> {
     [
-        (Control::Start, "Start workout now"),
+        (Control::Start, "Start workout"),
         (Control::Next, "Next block"),
         (Control::Previous, "Previous block"),
-        (Control::Ahead, "Clock one second ahead"),
-        (Control::Back, "Clock one second back"),
-        (Control::Confirm, "The countdown is right"),
+        (Control::Ahead, "Move clock forward 1 second"),
+        (Control::Back, "Move clock back 1 second"),
+        (Control::Confirm, "Confirm countdown"),
     ]
     .into_iter()
     .filter(|(control, _)| available(*control, input))
@@ -228,14 +229,16 @@ pub fn describe(input: &MenuInput<'_>) -> Vec<MenuEntry> {
         MenuEntry::Item(scan_row(input.sensors)),
         MenuEntry::Separator,
     ]);
-    // why: the row stays for as long as a newer version is known, during a workout and after Later, so the pill's notice is never the only way to update.
-    entries.extend(
-        input
-            .update
-            .map(|version| MenuEntry::Item(MenuItem::new(UPDATE_ROW, &words::update_to(version)))),
-    );
+    // why: the row stays for as long as a newer version is known, during a workout and after Later, so the pill's notice is never the only way to update. With none known, the same place offers to look for one, in a build that has somewhere to look.
+    let update = match input.update {
+        Some(version) => Some(MenuItem::new(UPDATE_ROW, &words::update_to(version))),
+        None => crate::UPDATE_FEED.map(|_| MenuItem::new(CHECK_ROW, "Check for updates…")),
+    };
+    entries.extend(update.map(MenuEntry::Item));
     entries.extend([
         MenuEntry::Item(MenuItem::new("settings", "Settings…").key(",", &[Modifier::Command])),
+        MenuEntry::Separator,
+        MenuEntry::Header(format!("{} {}", crate::TITLE, crate::VERSION)),
         MenuEntry::Item(MenuItem::new("quit", "Quit Musette").key("q", &[Modifier::Command])),
     ]);
     entries

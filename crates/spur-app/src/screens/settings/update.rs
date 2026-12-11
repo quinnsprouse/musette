@@ -7,7 +7,16 @@ use crate::{
     tokens::{self, SettingsInk},
     ui::{icons, label},
 };
-use rune::{El, LiveRegion, ScrollSpec, col, icon, row};
+use rune::{El, Icon, LiveRegion, ScrollSpec, col, icon, row};
+
+// why: the card's mark says how the check went before its words are read: a tick for up to date, an exclamation mark for a check that failed, the arrow while there is something to fetch.
+fn mark(update: &State) -> &'static Icon {
+    match update.load {
+        Load::Current => &icons::UPDATE_DONE,
+        Load::Failed(_) => &icons::UPDATE_PROBLEM,
+        Load::Idle | Load::Checking | Load::Available | Load::Installing => &icons::UPDATE,
+    }
+}
 
 fn title(update: &State) -> String {
     let newer = update.newer().filter(|_| update.load == Load::Available);
@@ -32,12 +41,12 @@ fn detail(update: &State) -> Option<String> {
             let release = update.available.as_ref()?;
             let notes = release.notes.trim();
             Some(if notes.is_empty() {
-                format!("{} installs it and opens again.", crate::TITLE)
+                format!("{} will install the update and reopen.", crate::TITLE)
             } else {
                 notes.to_owned()
             })
         }
-        Load::Installing => Some(format!("{} opens again when it's done.", crate::TITLE)),
+        Load::Installing => Some(format!("{} will reopen when it's done.", crate::TITLE)),
         Load::Idle | Load::Checking => None,
     }
 }
@@ -103,7 +112,7 @@ pub(super) fn news(update: &State, ink: SettingsInk) -> Option<El> {
         .gap(metrics::ROW_GAP)
         .items_center()
         .child(
-            icon(&icons::UPDATE, metrics::STATUS_MARK)
+            icon(mark(update), metrics::STATUS_MARK)
                 .color(ink.text)
                 .a11y_hidden(),
         )

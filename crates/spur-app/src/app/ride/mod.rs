@@ -156,6 +156,11 @@ pub fn offer_update(handle: &Handle, version: Option<spur_core::Version>) {
     handle.update_if(move |s, tx| s.offer_update(version, tx));
 }
 
+// why: Musette was opened again while it runs. With no Dock icon the pill is how that is seen to have worked, so it comes into view for a moment, as it does at launch.
+pub fn peek(handle: &Handle) {
+    handle.update_if(|s, tx| s.peek(tx));
+}
+
 pub fn update_began(handle: &Handle) {
     handle.update_if(|s, tx| s.update_began(tx));
 }

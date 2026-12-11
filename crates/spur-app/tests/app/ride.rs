@@ -10,6 +10,7 @@ mod log;
 mod motion;
 mod offer;
 mod pill;
+mod presence;
 mod reach;
 mod replay;
 mod rest;

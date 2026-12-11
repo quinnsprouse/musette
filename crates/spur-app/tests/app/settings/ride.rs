@@ -82,16 +82,16 @@ fn the_overlay_tab_says_what_the_overlay_told_the_window() {
     show(&mut rt, Tab::Overlay);
     let shown =
         |rt: &rune::Runtime<crate::support::State>| format!("{:?}", rt.accessibility_json());
-    assert!(shown(&rt).contains("Waiting for Zwift. The overlay starts when Zwift does."));
+    assert!(shown(&rt).contains("Waiting for Zwift. Connects when Zwift opens."));
     rt.update(|s, _| {
         s.zwift = Status {
             connected: true,
-            title: "Zwift is connected".to_owned(),
+            title: "Zwift connected".to_owned(),
             detail: "Sweet Spot Builder, block 2 of 9".to_owned(),
         };
     });
     settle(&mut rt);
-    assert!(shown(&rt).contains("Zwift is connected. Sweet Spot Builder, block 2 of 9"));
+    assert!(shown(&rt).contains("Zwift connected. Sweet Spot Builder, block 2 of 9"));
 }
 
 // why: the menu's Position rows and Settings' picker share `set_position`, so a spot chosen from the menu is saved too and the two always agree.

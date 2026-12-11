@@ -5,7 +5,7 @@ use super::{
     zones::span,
 };
 use crate::{
-    app::{self, HEART_ZONES_FROM, HeartFrom},
+    app::{self, ESTIMATED_MAX_HR, HEART_ZONES_FROM, HeartFrom},
     tokens::{self, SettingsInk},
     ui::label,
 };
@@ -103,6 +103,24 @@ fn waiting(words: &str, ink: SettingsInk) -> El {
     ))
 }
 
+fn estimated(s: &app::State) -> bool {
+    s.preferences.get(HEART_ZONES_FROM) == HeartFrom::MaxHeartRate
+        && s.preferences.get(app::MAX_HR).is_none()
+}
+
+fn estimate() -> String {
+    format!("using {ESTIMATED_MAX_HR} until you enter yours")
+}
+
+// why: the field's spoken name carries the note beside it, which is drawn for the eye only.
+fn max_name(s: &app::State) -> &'static str {
+    if estimated(s) {
+        "Max heart rate, an estimate is in use until you enter yours"
+    } else {
+        "Max heart rate"
+    }
+}
+
 fn one_number(s: &app::State, from: HeartFrom, ink: SettingsInk) -> El {
     let settings = &s.screens.settings;
     let (name, field) = if from == HeartFrom::Threshold {
@@ -113,13 +131,16 @@ fn one_number(s: &app::State, from: HeartFrom, ink: SettingsInk) -> El {
         ("Threshold heart rate", field)
     } else {
         let text = settings.max_hr_text();
-        let field = parts::number_field(MAX_HR_FIELD, text, "Max heart rate", Unit::Bpm, ink)
+        let field = parts::number_field(MAX_HR_FIELD, text, max_name(s), Unit::Bpm, ink)
             .on_edit(|s: &mut app::State| s.screens.settings.max_hr_field())
             .on_input_change(|s: &mut app::State, _| typed_max_hr(s));
         ("Max heart rate", field)
     };
+    // why: with no maximum typed the zones below stand on the estimate, so the row says which number they use and how to replace it.
+    let note = estimated(s).then(|| parts::note(estimate(), ink));
     parts::line(metrics::ROW, metrics::PANEL_PAD_CONTROL)
         .child(parts::name(name, ink))
+        .children(note)
         .child(field)
 }
 
@@ -161,7 +182,7 @@ fn custom(settings: &State, ink: SettingsInk) -> Vec<El> {
 // why: a number that was typed and refused gets a message; an empty field is only waiting.
 fn problem(s: &app::State, from: HeartFrom) -> Option<String> {
     let settings = &s.screens.settings;
-    let one = format!("Type whole beats a minute from {MIN_HEART_RATE} to {MAX_HEART_RATE}.");
+    let one = format!("Enter a whole number from {MIN_HEART_RATE} to {MAX_HEART_RATE} bpm.");
     let empty = |text: &rune::TextEdit| text.text.trim().is_empty();
     match from {
         HeartFrom::MaxHeartRate => {
@@ -172,7 +193,7 @@ fn problem(s: &app::State, from: HeartFrom) -> Option<String> {
         .then_some(one),
         HeartFrom::Custom => settings.typed_floors().is_none().then(|| {
             format!(
-                "Type each zone's start from {MIN_HEART_RATE} to {MAX_HEART_RATE}, each above the last."
+                "Enter each zone's start from {MIN_HEART_RATE} to {MAX_HEART_RATE} bpm, in increasing order."
             )
         }),
     }
@@ -187,13 +208,13 @@ pub(super) fn heart_rate(s: &app::State, ink: SettingsInk) -> El {
         rows.push(one_number(s, from, ink));
         rows.push(match app::heart_zones(&s.preferences) {
             Some(zones) => scale(zones, ink),
-            None => waiting("Your five zones show here once it is typed.", ink),
+            None => waiting("Enter your threshold heart rate to see your zones.", ink),
         });
     }
     let problem = problem(s, from).map(|text| parts::message(text, ink));
     parts::section(
         "Heart rate",
-        "A small tag beside your heart rate. It never adds a colour.",
+        "Shown beside your heart rate in the bar.",
         [parts::panel(rows, ink)].into_iter().chain(problem),
         ink,
     )

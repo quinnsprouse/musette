@@ -12,7 +12,13 @@ impl Overlay {
         let ride = self.ride.next_change(now_ms);
         let replay = self.replay.as_ref().and_then(Replay::next_at);
         let scripted = self.bench.as_ref().and_then(Bench::next_at);
-        let due = ride.into_iter().chain(replay).chain(scripted).min();
+        let launch = self.presence_due();
+        let due = ride
+            .into_iter()
+            .chain(replay)
+            .chain(scripted)
+            .chain(launch)
+            .min();
         let mut wait = due.map(|due| Duration::from_millis(due.saturating_sub(now_ms)));
         let log = match &self.log {
             Some(_) if self.log_more => Some(Duration::ZERO),

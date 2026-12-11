@@ -12,9 +12,10 @@ fn dragged(drag: &Drag) -> bool {
 }
 
 impl Overlay {
-    pub fn attach_mover(&mut self, mover: Mover) -> bool {
+    pub fn attach_mover(&mut self, mover: Mover, tx: &mut Tx) -> bool {
         self.mover = Some(mover);
         self.reach();
+        self.launched(tx);
         false
     }
 

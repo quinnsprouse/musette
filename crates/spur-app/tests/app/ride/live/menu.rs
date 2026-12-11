@@ -189,10 +189,7 @@ fn when_zwift_closes_the_bar_row_is_off() {
     let (controls, lines) = shown(&case);
     assert_eq!(
         lines,
-        (
-            text("Zwift has closed"),
-            text("Waiting for it to open again")
-        )
+        (text("Zwift closed"), text("Waiting for it to open again"))
     );
     assert!(!controls.contains(&Control::Bar));
 }
