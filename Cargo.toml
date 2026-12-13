@@ -75,6 +75,17 @@ wildcard_enum_match_arm = "deny"
 [profile.release]
 debug = "line-tables-only"
 
+# why: one codegen unit per local crate lets LLVM share more code in the release
+# benchmark. The shipped dist profile already uses a single unit for every crate.
+[profile.release.package.spur]
+codegen-units = 1
+
+[profile.release.package.spur-core]
+codegen-units = 1
+
+[profile.release.package.spur-platform]
+codegen-units = 1
+
 # why: the shipped app is built with every crate optimised as one, and its drawing code for speed: optimising all of it for size ran the interface's own code 34 % (`s`) to 3.4 times (`z`) slower. It ends on a panic instead of unwinding, which leaves out the unwinding tables and landing pads. On the Mac nothing recovers from a panic: the one Rune catches is wgpu's lost Vulkan device, and Rune draws here with its own Metal backend (docs/agents/PERFORMANCE.md, Binary size).
 [profile.dist]
 inherits = "release"
