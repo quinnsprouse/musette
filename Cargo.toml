@@ -4,7 +4,7 @@ default-members = ["crates/spur-app"]
 resolver = "3"
 
 [workspace.package]
-version = "0.7.1"
+version = "0.7.2"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -94,6 +94,10 @@ codegen-units = 1
 strip = "symbols"
 debug = false
 panic = "abort"
+
+# why: the app also has a release package override. Keep the symbol policy explicit on its shipping target.
+[profile.dist.package.spur]
+strip = "symbols"
 
 # why: these crates never run while the overlay draws: the shader compiler and wgpu, which Rune links but its own Metal backend does not call, the image and media decoders, text editing and spelling, the clipboard, and the workout file parser. Built for size they make the shipped binary 1.4 MB smaller, with no change in the CPU time of the headless contrast test (docs/agents/PERFORMANCE.md, Binary size). They are set on `dist` alone: on `release`, which has no link-time optimisation across crates, the same tables made the binary 3 MB larger. A crate that runs on a frame, on a wake, or once a second of a ride stays out of this list.
 [profile.dist.package.naga]

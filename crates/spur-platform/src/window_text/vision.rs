@@ -7,8 +7,8 @@ use objc2_vision::{
     VNImageRequestHandler, VNRecognizeTextRequest, VNRequest, VNRequestTextRecognitionLevel,
 };
 
-const WIDTH: f64 = 0.67;
-const HEIGHT: f64 = 0.36;
+const HEAD: (f64, f64) = (0.67, 0.36);
+const SIDEBAR: (f64, f64) = (0.244, 0.77);
 const MIN_HEIGHT: f32 = 0.012;
 const MIN_CONFIDENCE: f32 = 0.55;
 const MAX_LINES: usize = 96;
@@ -20,7 +20,7 @@ pub(super) struct Frame(pub(super) CFRetained<CGImage>);
 unsafe impl Send for Frame {}
 
 impl Frame {
-    pub(super) fn read(self) -> Result<Vec<Label>, Failure> {
+    pub(super) fn read(self, profile: bool) -> Result<Vec<Label>, Failure> {
         autoreleasepool(|_| {
             // SAFETY: the image lives through the synchronous request. The empty dictionary has no options of an incorrect type.
             let handler = unsafe {
@@ -30,7 +30,7 @@ impl Frame {
                     &NSDictionary::new(),
                 )
             };
-            recognize(&handler)
+            recognize(&handler, profile)
         })
     }
 }
@@ -49,17 +49,50 @@ pub fn replay(bytes: &[u8]) -> Result<Vec<Label>, Failure> {
             &NSData::with_bytes(bytes),
             &NSDictionary::new(),
         );
-        recognize(&handler)
+        recognize(&handler, true)
     })
 }
 
-fn recognize(handler: &VNImageRequestHandler) -> Result<Vec<Label>, Failure> {
+// why: keep the original crop for the clock and watts. Only an open bar without a plan needs the longer list at the left of that same frame. An unreadable list must never cost the countdown.
+fn recognize(handler: &VNImageRequestHandler, profile: bool) -> Result<Vec<Label>, Failure> {
+    let mut head = region(handler, HEAD)?;
+    head.retain(|word| {
+        word.center_y <= 0.32
+            && word.center_x <= 0.66
+            && (word.center_x >= 0.28
+                || word
+                    .text
+                    .trim()
+                    .to_ascii_lowercase()
+                    .starts_with("finish in "))
+    });
+    if profile && let Ok(side) = region(handler, SIDEBAR) {
+        let room = MAX_LINES.saturating_sub(head.len());
+        head.extend(
+            side.into_iter()
+                .filter(|word| {
+                    !word
+                        .text
+                        .trim()
+                        .to_ascii_lowercase()
+                        .starts_with("finish in ")
+                })
+                .take(room),
+        );
+    }
+    Ok(head)
+}
+
+fn region(
+    handler: &VNImageRequestHandler,
+    (width, height): (f64, f64),
+) -> Result<Vec<Label>, Failure> {
     let request = VNRecognizeTextRequest::new();
     request.setRecognitionLevel(VNRequestTextRecognitionLevel::Accurate);
     request.setUsesLanguageCorrection(false);
     request.setRecognitionLanguages(&NSArray::from_slice(&[&*NSString::from_str("en-US")]));
     request.setMinimumTextHeight(MIN_HEIGHT);
-    let region = CGRect::new(CGPoint::new(0.0, 1.0 - HEIGHT), CGSize::new(WIDTH, HEIGHT));
+    let region = CGRect::new(CGPoint::new(0.0, 1.0 - height), CGSize::new(width, height));
     // SAFETY: the region is a non-empty rectangle within the unit image.
     unsafe { request.setRegionOfInterest(region) };
     let requests = NSArray::<VNRequest>::from_slice(&[&request]);
@@ -77,16 +110,13 @@ fn recognize(handler: &VNImageRequestHandler) -> Result<Vec<Label>, Failure> {
             }
             // SAFETY: this observation belongs to the completed request. Vision reports a normalized box within its region, measured up from the bottom.
             let rect = unsafe { observation.boundingBox() };
-            let center_x = (rect.origin.x + rect.size.width / 2.0) * WIDTH;
-            let center_y = (1.0 - rect.origin.y - rect.size.height / 2.0) * HEIGHT;
-            if center_x > 0.66 || center_y > 0.32 {
-                return None;
-            }
+            let center_x = (rect.origin.x + rect.size.width / 2.0) * width;
+            let center_y = (1.0 - rect.origin.y - rect.size.height / 2.0) * height;
             Some(Label {
                 text: word.string().to_string(),
                 center_x,
                 center_y,
-                height: rect.size.height * HEIGHT,
+                height: rect.size.height * height,
             })
         })
         .collect())

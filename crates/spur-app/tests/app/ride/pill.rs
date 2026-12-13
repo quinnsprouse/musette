@@ -149,6 +149,47 @@ fn every_overlay_story_draws_its_pill_and_the_words_its_snapshot_gives() {
 }
 
 #[test]
+fn synced_rides_show_the_name_before_a_frame_and_hide_missing_power_on_pause() {
+    let name = open("Overlay/Synced/Name only");
+    assert!(drawn(&name, "Ericsson +2"));
+    assert!(rect(&name, "pill-lead").is_none());
+    let pause = open("Overlay/Synced/Paused");
+    assert!(drawn(&pause, "1:08"));
+    assert!(drawn(&pause, "Target 86 W"));
+    assert!(rect(&pause, "pill-power").is_none());
+}
+
+#[test]
+fn synced_rides_draw_the_observed_countdown_and_keep_live_and_target_watts_separate() {
+    let active = open("Overlay/Synced/Live watts");
+    assert!(drawn(&active, "0:18"));
+    assert!(drawn(&active, "178"));
+    assert!(drawn(&active, "Target 171 W"));
+    let back = open("Overlay/Synced/Bluetooth returns");
+    assert!(drawn(&back, "0"));
+    assert!(!drawn(&back, "178"));
+    assert_eq!(width(&active, "pill"), width(&back, "pill"));
+    let bar = open("Overlay/Synced/Bar");
+    assert!(drawn(&bar, "Ericsson +2"));
+    assert!(drawn(&bar, "0:18"));
+    assert!(leads(&bar, "178"));
+    assert!(drawn(&bar, "64:19 left"));
+}
+
+#[test]
+fn synced_bar_draws_the_verified_range_and_highlights_the_active_block() {
+    let bar = open("Overlay/Synced/Workout profile");
+    assert!(drawn(&bar, "Block 16 of 32"));
+    assert!(drawn(&bar, "Ericsson +2"));
+    assert!(drawn(&bar, "2:09"));
+    assert!(leads(&bar, "90 / 76 W"));
+    assert!(leads(&bar, "82"));
+    assert!(drawn(&bar, "Blocks 8–22 · 49:10 left"));
+    assert!(rect(&bar, "bar-profile").is_some());
+    assert!(rect(&open("Overlay/Synced/Bar"), "bar-profile").is_none());
+}
+
+#[test]
 fn the_waiting_pill_is_one_line_with_no_numbers() {
     let rt = open("Overlay/Zwift/Waiting for Zwift");
     assert!(drawn(&rt, "Waiting for Zwift"));

@@ -196,6 +196,33 @@ fn of_finish(finish: &Finished, plan: &Plan) -> Sheet {
     }
 }
 
+fn visible_range(profile: &spur_core::zwift_hud::Profile) -> String {
+    if let Some((at, _)) = profile.position {
+        let first = usize::from(at).saturating_sub(profile.current);
+        let last = first.saturating_add(profile.blocks().count().saturating_sub(1));
+        if first > 0 {
+            return format!("Blocks {first}–{last}");
+        }
+    }
+    "In view".to_owned()
+}
+
+fn observed_tail(interval: &spur_core::zwift_hud::Interval) -> Tail {
+    let mut line = Vec::new();
+    let mut cells = Vec::new();
+    if let Some(profile) = interval.profile.as_ref() {
+        cells = super::cells::visible(profile);
+        line.push(plain(visible_range(profile)));
+    }
+    if let Some(seconds) = interval.workout_left_s {
+        if !line.is_empty() {
+            line.push(plain(words::SEPARATOR.to_owned()));
+        }
+        line.push(strong(spur_core::clock_text::time_left(u64::from(seconds))));
+    }
+    Tail { cells, line }
+}
+
 fn of_numbers(snapshot: &Snapshot, why: &NumbersOnly) -> Sheet {
     let name = match why {
         NumbersOnly::CannotFollow { name, .. } => name.to_string(),
@@ -207,36 +234,41 @@ fn of_numbers(snapshot: &Snapshot, why: &NumbersOnly) -> Sheet {
             spur_core::zwift_hud::Instruction::CoolDown => "Cooldown",
             spur_core::zwift_hud::Instruction::Interval => "Interval",
         };
-        let line = interval
-            .workout_left_s
-            .map(|seconds| vec![strong(spur_core::clock_text::time_left(u64::from(seconds)))])
-            .unwrap_or_default();
+        let title = match (
+            interval.paused,
+            interval.profile.and_then(|profile| profile.position),
+        ) {
+            (true, _) => PAUSED.to_owned(),
+            (false, Some((at, total))) => format!("Block {at} of {total}"),
+            (false, None) => activity.to_owned(),
+        };
         return Sheet {
             lead: Lead::Clock(Time::of(u64::from(interval.left_s))),
-            caption: caption(if interval.paused { PAUSED } else { activity }, name),
+            caption: caption(title, name),
             power: reading(
                 Number::of(snapshot.power),
                 words::per_target(interval.target_watts),
             ),
             heart: heart(snapshot),
             cadence: reading(Number::of(snapshot.cadence), ""),
-            tail: Tail {
-                cells: Vec::new(),
-                line,
-            },
+            tail: observed_tail(&interval),
             finish: false,
             block: None,
         };
     }
+    let line = snapshot
+        .erg_watts
+        .map(|watts| vec![strong(words::erg(watts))])
+        .unwrap_or_default();
     Sheet {
         lead: Lead::None,
-        caption: caption(name, words::numbers_only(why)),
+        caption: caption(name, words::interval_status(why, snapshot.window_state)),
         power: reading(Number::of(snapshot.power), words::WATTS),
         heart: heart(snapshot),
         cadence: reading(Number::of(snapshot.cadence), ""),
         tail: Tail {
             cells: Vec::new(),
-            line: Vec::new(),
+            line,
         },
         finish: false,
         block: None,

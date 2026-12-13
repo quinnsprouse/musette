@@ -35,9 +35,11 @@ You choose your workout in Zwift. Musette looks for its plan in Zwift's built-in
 
 ### When Zwift has the workout but Musette has no plan
 
-Some synced workouts, including TrainerRoad rides, may have no local workout file. Choose **Read Zwift window for missing intervals and watts…** from Musette’s menu bar icon. Allow Screen Recording if macOS asks and reopen Musette if prompted. Leave the workout display on in Zwift and keep its window open. A movie can cover it.
+A synced workout such as a TrainerRoad ride can appear in Zwift without a matching local workout file. Power, cadence and heart rate still work independently. If Zwift or the connected trainer reports a recent ERG command, Musette can show it with the label **ERG**. This is the resistance setting sent to the trainer. It can differ from the prescribed target and expires after 15 seconds.
 
-This option is off by default. Musette reads only Zwift’s game window on your Mac and discards each image after reading it. Choose **Stop reading Zwift window** to turn it off. The pill can show a countdown and target without a full plan. Open it to see the workout name and remaining time when available. A missing plan has no upcoming block chart.
+For the countdown and chart, choose **Read Zwift window for missing intervals and watts…** from Musette’s menu bar icon. Allow Screen Recording if macOS asks and reopen Musette if prompted. Leave the workout display on in Zwift and keep its window open. A movie can cover it.
+
+This option is off by default. Musette reads only Zwift’s game window on your Mac and discards each image after reading it. Choose **Stop reading Zwift window** to turn it off. The pill can show a countdown and target without a full plan. Open it to see the workout name and remaining time when available. The expanded bar reads the workout list at the left of the same Zwift window. It charts up to 15 adjacent blocks and highlights the current one. When the counts agree, the label below the chart gives the range, such as “Blocks 8–22”. If Musette cannot place a block confidently, it leaves out that chart or label and keeps the live readings. A full local plan still takes priority.
 
 Fresh Bluetooth power takes priority, including zero. When it is missing, Musette can use the large live wattage displayed during a workout. A pause can hide that number. Musette leaves power blank if it cannot read a current value. Targets and averages never stand in for live power.
 

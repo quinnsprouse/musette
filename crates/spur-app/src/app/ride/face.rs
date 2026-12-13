@@ -199,16 +199,18 @@ impl Face {
 
 fn note(snapshot: &Snapshot) -> Option<String> {
     match &snapshot.phase {
-        Phase::NumbersOnly(why) => Some(match (snapshot.interval, why) {
-            (Some(interval), _) => format!("Target {} W", interval.target_watts),
+        Phase::NumbersOnly(why) => Some(match (snapshot.interval, snapshot.erg_watts, why) {
+            (Some(interval), _, _) => format!("Target {} W", interval.target_watts),
+            (None, Some(watts), _) => words::erg(watts),
             (
+                None,
                 None,
                 NumbersOnly::CannotFollow {
                     name,
                     reason: NumbersOnlyReason::NotFound,
                 },
             ) => name.to_string(),
-            (None, _) => words::numbers_only(why).to_owned(),
+            (None, None, _) => words::numbers_only(why).to_owned(),
         }),
         Phase::Workout(_)
         | Phase::Paused(_)

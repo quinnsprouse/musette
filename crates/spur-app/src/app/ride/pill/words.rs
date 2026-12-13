@@ -53,6 +53,31 @@ pub fn numbers_only(why: &NumbersOnly) -> &'static str {
     }
 }
 
+pub fn interval_status(
+    why: &NumbersOnly,
+    state: spur_core::zwift_hud::WindowState,
+) -> &'static str {
+    use spur_core::zwift_hud::WindowState;
+    if !matches!(
+        why,
+        NumbersOnly::CannotFollow {
+            reason: NumbersOnlyReason::NotFound,
+            ..
+        }
+    ) {
+        return numbers_only(why);
+    }
+    match state {
+        WindowState::Unavailable => numbers_only(why),
+        WindowState::Off => "Enable intervals in menu",
+        WindowState::On => "Reading Zwift…",
+        WindowState::Permission => "Allow screen access",
+        WindowState::NoWindow => "Open Zwift’s window",
+        WindowState::NoInterval => "Show workout in Zwift",
+        WindowState::Failed => "Retry in Musette’s menu",
+    }
+}
+
 pub fn kind_name(kind: BlockKind, effort: Option<Effort>) -> &'static str {
     match kind {
         BlockKind::WarmUp => Effort::WarmUp.name(),
@@ -61,6 +86,10 @@ pub fn kind_name(kind: BlockKind, effort: Option<Effort>) -> &'static str {
         BlockKind::FreeRide => FREE_RIDE,
         BlockKind::Steady => effort.map_or(FREE_RIDE, Effort::name),
     }
+}
+
+pub fn erg(watts: u32) -> String {
+    format!("ERG {watts} {WATTS}")
 }
 
 pub fn per_target(watts: u32) -> String {

@@ -11,6 +11,8 @@ pub struct Snapshot {
     // why: the window may supply just the current block and missing live watts. Neither is a recorded sensor event or a substitute for a plan.
     pub interval: Option<crate::zwift_hud::Interval>,
     pub window_power: bool,
+    pub erg_watts: Option<u32>,
+    pub window_state: crate::zwift_hud::WindowState,
     pub power: Shown,
     pub heart_rate: Shown,
     pub heart_zone: Option<HrZone>,

@@ -23,6 +23,7 @@ impl Ride {
         all.extend(self.cadence.deadlines());
         all.push(self.effort.deadline());
         all.push(self.peek_end());
+        all.push(self.erg_deadline());
         match &self.stage {
             Stage::Workout(clock) => {
                 all.push(clock.paused_from());

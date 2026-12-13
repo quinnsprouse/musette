@@ -191,3 +191,60 @@ fn the_overlay_can_be_hidden_and_shown() {
     });
     assert!(!ride.snapshot(at(secs(2))).hidden);
 }
+
+fn started_without_file() -> Ride {
+    let mut ride = connected(config());
+    ride.apply(Event::PlanChosen {
+        plan: Plan::NumbersOnly {
+            name: Arc::from("Synced ride"),
+            reason: NumbersOnlyReason::NotFound,
+        },
+        at_ms: T0,
+    });
+    log(&mut ride, LogLine::WorkoutStarted, 1, at(secs(1)));
+    ride
+}
+
+#[test]
+fn recent_erg_is_available_without_a_file_or_screen_and_is_never_live_power() {
+    use spur_core::ride::ERG_FRESH_MS;
+    let mut ride = started_without_file();
+    let at_ms = at(secs(4));
+    log(&mut ride, LogLine::TargetSet { watts: 171 }, 4, at_ms);
+    let snapshot = ride.snapshot(at_ms);
+    assert_eq!(snapshot.erg_watts, Some(171));
+    assert_eq!(snapshot.power, Shown::Missing);
+    assert_eq!(snapshot.interval, None);
+    let expires = at_ms.saturating_add(ERG_FRESH_MS);
+    assert_eq!(ride.next_change(at_ms), Some(expires));
+    assert_eq!(ride.snapshot(expires).erg_watts, None);
+    log(&mut ride, LogLine::TargetSet { watts: 147 }, 4, expires);
+    assert_eq!(ride.snapshot(expires).erg_watts, None);
+}
+
+#[test]
+fn a_trainer_command_cannot_leak_through_a_pause_skip_or_workout_change() {
+    let mut ride = started_without_file();
+    let send = |ride: &mut Ride, second| {
+        ride.apply(Event::TrainerTarget {
+            watts: 76,
+            at_ms: at(secs(second)),
+        })
+    };
+    send(&mut ride, 3);
+    read(&mut ride, Sensor::Power, 90, at(secs(3)));
+    assert_eq!(ride.snapshot(at(secs(3))).power, Shown::Fresh(90));
+    assert_eq!(ride.snapshot(at(secs(3))).erg_watts, Some(76));
+    log(&mut ride, LogLine::PauseRequested, 4, at(secs(4)));
+    send(&mut ride, 6);
+    assert_eq!(ride.snapshot(at(secs(6))).erg_watts, None);
+    log(&mut ride, LogLine::ResumeRequested, 7, at(secs(7)));
+    send(&mut ride, 8);
+    log(&mut ride, LogLine::Skip, 9, at(secs(9)));
+    assert_eq!(ride.snapshot(at(secs(9))).erg_watts, None);
+    send(&mut ride, 10);
+    ride.apply(Event::PlanCleared {
+        at_ms: at(secs(11)),
+    });
+    assert_eq!(ride.snapshot(at(secs(11))).erg_watts, None);
+}

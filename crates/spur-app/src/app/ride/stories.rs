@@ -7,6 +7,9 @@ use rune::{Playground, Story};
 use spur_core::ride::Config;
 use spur_core::zone::{Ftp, HrZones};
 
+#[cfg(feature = "dev")]
+mod synced;
+
 // why: `recipes/` may not import core, so the overlay keeps its own story list; each story is a scripted ride frozen at one second, ridden with the boards' FTP and heart zones.
 pub struct Fixture {
     pub name: &'static str,
@@ -74,12 +77,15 @@ pub const STORIES: &[Fixture] = &[
 ];
 
 pub fn names() -> impl Iterator<Item = &'static str> {
-    STORIES
+    let names = STORIES
         .iter()
         .map(|story| story.name)
         .chain(super::placed_stories::names())
         .chain(super::offer_stories::names())
-        .chain(super::motion_stories::names())
+        .chain(super::motion_stories::names());
+    #[cfg(feature = "dev")]
+    let names = names.chain(synced::names());
+    names
 }
 
 pub fn playground<S: 'static>(playground: Playground<S>) -> Playground<S> {
@@ -87,6 +93,8 @@ pub fn playground<S: 'static>(playground: Playground<S>) -> Playground<S> {
         let make = move || fixture_with(story.script, story.second, board_config());
         playground.story(Story::overlay(story.name, &spec(), make))
     });
+    #[cfg(feature = "dev")]
+    let playground = synced::playground(playground);
     let placed = super::placed_stories::playground(playground);
     super::motion_stories::playground(super::offer_stories::playground(placed))
 }

@@ -64,3 +64,34 @@ pub fn finished(plan: &Plan, done: usize) -> Vec<Cell> {
         })
         .collect()
 }
+
+// why: a synced workout has real durations and watts for just the on-screen rows. Use the same geometry and current-block ink as a local plan, without assuming an FTP or filling unknown rows.
+pub fn visible(profile: &spur_core::zwift_hud::Profile) -> Vec<Cell> {
+    let peak = profile
+        .blocks()
+        .map(|bar| bar.watts)
+        .max()
+        .unwrap_or(1)
+        .max(1);
+    profile
+        .blocks()
+        .enumerate()
+        .map(|(index, bar)| {
+            let scaled = u32::from(bar.watts)
+                .saturating_mul(PROFILE_FULL_HEIGHT)
+                .checked_div(u32::from(peak))
+                .unwrap_or(0);
+            let level = height(scaled);
+            Cell {
+                seconds: bar.seconds,
+                start: level,
+                end: level,
+                ink: if index == profile.current {
+                    CellInk::Now
+                } else {
+                    CellInk::Other
+                },
+            }
+        })
+        .collect()
+}

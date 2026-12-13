@@ -1,3 +1,6 @@
+mod profile;
+pub use profile::{Block, Profile};
+
 // why: coordinates are fractions of the game window, measured from the upper left. The live number, requested watts and the rider's four configurable metrics can all use the same unit.
 #[derive(Clone, Copy, Debug)]
 pub struct Label<'a> {
@@ -24,6 +27,7 @@ pub struct Interval {
     pub target_watts: u32,
     pub power: Option<u32>,
     pub workout_left_s: Option<u32>,
+    pub profile: Option<Profile>,
 }
 
 const MAX_WATTS: u32 = 3_000;
@@ -124,20 +128,15 @@ pub fn read<'a>(labels: impl IntoIterator<Item = Label<'a>>) -> Option<Interval>
             watts(label.text.trim())
         }))
     };
-    let workout_left_s = unique(labels.iter().filter_map(|label| {
-        if label.center_x > 0.27 || label.center_y > target.center_y {
-            return None;
-        }
-        let text = label.text.trim().to_ascii_lowercase();
-        seconds(text.strip_prefix("finish in ")?).filter(|total| *total >= left_s)
-    }));
+    let instruction = instruction(&labels, target);
     Some(Interval {
-        instruction: instruction(&labels, target),
+        profile: profile::read(&labels, target, instruction, target_watts, left_s),
+        instruction,
         paused,
         left_s,
         target_watts,
         power,
-        workout_left_s,
+        workout_left_s: remaining(&labels, target.center_y, left_s),
     })
 }
 
@@ -157,4 +156,35 @@ fn instruction(labels: &[Label<'_>], target: &Label<'_>) -> Instruction {
             }
         })
         .unwrap_or_default()
+}
+
+fn remaining(labels: &[Label<'_>], target_y: f64, left_s: u32) -> Option<u32> {
+    unique(labels.iter().filter_map(|label| {
+        if label.center_x > 0.27 || label.center_y > target_y {
+            return None;
+        }
+        let text = label.text.trim().to_ascii_lowercase();
+        seconds(text.strip_prefix("finish in ")?).filter(|total| *total >= left_s)
+    }))
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WindowState {
+    #[default]
+    Unavailable,
+    Off,
+    On,
+    Permission,
+    NoWindow,
+    NoInterval,
+    Failed,
+}
+
+impl WindowState {
+    pub fn enabled(self) -> bool {
+        matches!(
+            self,
+            Self::On | Self::NoWindow | Self::NoInterval | Self::Failed
+        )
+    }
 }

@@ -3,6 +3,7 @@ mod clock;
 mod config;
 mod course;
 mod effort;
+mod erg;
 mod event;
 mod learn;
 mod next;
@@ -20,6 +21,7 @@ pub use config::{
     PROVISIONAL_STOP_WATTS, PowerShown, Restart, Rounding, StopRule,
 };
 pub use effort::EFFORT_SETTLE_MS;
+pub use erg::ERG_FRESH_MS;
 pub use event::{BarRequest, Event, LogLine, OverlayRequest, PerSensor, RiderAction, Sensor, Trim};
 pub use presence::Presence;
 pub use rules::{
@@ -79,6 +81,7 @@ pub struct Ride {
     learner: FtpLearner,
     plan: Plan,
     stage: Stage,
+    last_erg: Option<(u64, u32)>,
     power: PowerChannel,
     heart_rate: Channel,
     cadence: Channel,
@@ -105,6 +108,7 @@ impl Ride {
             plan: Plan::None,
             stage: Stage::Before { clock: None },
             power: PowerChannel::default(),
+            last_erg: None,
             heart_rate: Channel::default(),
             cadence: Channel::default(),
             stop: StopTracker::default(),
@@ -135,6 +139,7 @@ impl Ride {
 
     pub fn apply(&mut self, event: Event) {
         self.advance(event.at_ms());
+        self.observe_erg(&event);
         match event {
             Event::Reading {
                 sensor,

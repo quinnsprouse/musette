@@ -35,6 +35,7 @@ fn paused_while_warming_up_with_an_average_and_no_live_power() {
             left_s: 68,
             target_watts: 86,
             power: None,
+            profile: None,
             workout_left_s: Some(5289),
         })
     );
@@ -59,6 +60,7 @@ fn average_target_power_and_clock_are_distinct() {
             left_s: 66,
             target_watts: 170,
             power: Some(66),
+            profile: None,
             workout_left_s: Some(907),
         })
     );

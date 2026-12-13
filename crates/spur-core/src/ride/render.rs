@@ -86,6 +86,8 @@ impl Ride {
             phase,
             interval: None,
             window_power: false,
+            erg_watts: self.recent_erg(now),
+            window_state: crate::zwift_hud::WindowState::Unavailable,
             power: self.power.shown(now, self.config.power_shown),
             heart_rate,
             heart_zone,

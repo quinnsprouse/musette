@@ -77,6 +77,14 @@ Tests wait through the helpers in `crates/spur-app/tests/app/support.rs` and nev
 - Write a damaged file with `folder.write`. To make a save fail, make the folder read-only with `fs::set_permissions`, as `settings.rs` does. To give the workouts' reader a folder, build the storage with `Storage::with_workouts`, as `tests/app/workouts/mod.rs` does; a test never reads the real Documents folder.
 - When a test runs the real binary, set `RUNE_PREFS_DIR` to a `Folder`, as `settings.rs` does.
 
+## Synced Zwift workouts
+
+Run `cargo test -p spur --test app synced` for a mid-ride launch with an empty library. The fixture exercises the real log reader, sensor state, permission denial, retries, a late plan, stale replies and the rendered pill. Run `cargo test -p spur-core --test zwift_hud` to check how the parser tells the interval timer and live watts apart from elapsed time, the target and averages.
+
+The six Playground stories under `Overlay/Synced` work with no game, recording permission or trainer. Render one with `cargo xtask look --scene "Overlay/Synced/Live watts"`. The active pill should show 0:18, 178 live watts and a 171 W target. The paused pill should show 1:08 and an 86 W target. The Bar story shows the name and time remaining with no readable list. In the Workout profile story, block 16 of 32 is the ninth bar in the visible range of 8–22. Look for 2:09, 90 live watts, 76 target watts and 49:10 remaining. Run `cargo test -p spur-core --test zwift_profile` for repeated targets, missing rows, ambiguous highlights and inconsistent star counts.
+
+To run a private screenshot through Vision and the parser, use `cargo run -p spur --example zwift_frame -- path/to/zwift.png` from the repository root. Pass additional paths for more frames. Use the game window at its native aspect ratio. The example prints only interpreted interval fields. Keep rider screenshots and logs out of Git.
+
 ## Visual review
 
 `cargo xtask look` renders every scene that `--list-scenes` prints and every story that `--list-stories` prints. It renders each in light and dark at the sizes from `--list-sizes`: `tokens::WINDOW` and `tokens::MIN_WINDOW`. Each render writes `<slug>-<theme>-<size>.png` to `.scratch/look/`, along with its tree in a `.json` file and its log. Scenes render with `--chrome`, which paints the traffic lights and a cyan box around them where AppKit puts them. The box marks the space to keep clear. It is only in the render, so a theme can't change it. Any element over the traffic lights is a finding. Stories render only their stage.

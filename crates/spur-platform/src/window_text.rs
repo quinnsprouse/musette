@@ -73,7 +73,7 @@ fn game_window(content: &SCShareableContent, pid: i32) -> Option<Retained<SCWind
         .map(|(_, window)| window)
 }
 
-fn capture(window: &SCWindow, active: Arc<AtomicBool>, done: Callback) {
+fn capture(window: &SCWindow, active: Arc<AtomicBool>, profile: bool, done: Callback) {
     // SAFETY: the independent window came from the system list and belongs to the requested process. This API never includes the desktop or covering windows.
     let filter = unsafe {
         SCContentFilter::initWithDesktopIndependentWindow(SCContentFilter::alloc(), window)
@@ -112,7 +112,7 @@ fn capture(window: &SCWindow, active: Arc<AtomicBool>, done: Callback) {
         ));
         queue.exec_async(move || {
             if active.load(Ordering::Acquire) {
-                done(frame.read());
+                done(frame.read(profile));
             }
         });
     });
@@ -130,6 +130,7 @@ fn capture(window: &SCWindow, active: Arc<AtomicBool>, done: Callback) {
 pub fn read(
     wanted: Wanted,
     active: Arc<AtomicBool>,
+    profile: bool,
     callback: impl Fn(Answer) + Send + Sync + 'static,
 ) {
     let done: Callback = Arc::new(callback);
@@ -152,7 +153,7 @@ pub fn read(
                 return;
             };
             if let Some(window) = game_window(content, pid) {
-                capture(&window, Arc::clone(&active), Arc::clone(&done));
+                capture(&window, Arc::clone(&active), profile, Arc::clone(&done));
             } else {
                 done(Err(Failure::NoWindow));
             }
