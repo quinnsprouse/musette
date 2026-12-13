@@ -7,6 +7,11 @@ use std::sync::Arc;
 pub trait Finder: Send + Sync {
     fn find(&self, name: &str) -> Option<Plan>;
 
+    // why: a number that none of Zwift's installed workouts owns can still name a rider's file or a synced plan. A numbered namesake with a different ID is a different ride.
+    fn find_unlisted(&self, name: &str) -> Option<Plan> {
+        self.find(name)
+    }
+
     // why: only Zwift's own workouts carry the number its log prints, so a source without numbers finds nothing by one.
     fn find_id(&self, _id: &str) -> Option<Plan> {
         None
@@ -92,5 +97,17 @@ impl Library {
         self.sources
             .iter()
             .find_map(|(_, finder)| finder.find_id(id))
+    }
+
+    pub fn resolve(&self, name: Option<&str>, id: Option<&str>) -> Option<Plan> {
+        let Some(id) = id else {
+            return self.find(name?);
+        };
+        self.find_id(id).or_else(|| {
+            let name = name?;
+            self.sources
+                .iter()
+                .find_map(|(_, finder)| finder.find_unlisted(name))
+        })
     }
 }

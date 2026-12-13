@@ -9,12 +9,12 @@ pub struct Sprung {
     pub lasts: f32,
 }
 
-// why: the fade, the scale and the blur share this one: all but flat, done in half a second.
+// why: the fade, scale and blur share this spring. After 450 ms its remaining opacity change is below one 8-bit step.
 pub const NUMERIC_SOFT: Sprung = Sprung {
     mass: 1.0,
     stiffness: 344.0,
     damping: 37.0,
-    lasts: 0.5,
+    lasts: 0.45,
 };
 // why: the slide has weight: it passes its place by about an eighth of the way and comes back.
 pub const NUMERIC_SLIDE: Sprung = Sprung {
@@ -37,7 +37,7 @@ pub const NUMERIC_GAP: f32 = 38.0 / 255.0;
 
 // why: the springs are drawn as straight pieces this long, a sixtieth of a second, finer than the eye follows.
 pub const NUMERIC_STEP: f32 = 1.0 / 60.0;
-// why: a slide is over once what is left of it is under this many points, a quarter of a pixel on a Retina display; the last of a spring is drawn frames nobody can see.
-pub const NUMERIC_REST: f32 = 0.125;
+// why: once the entire remaining slide fits within three eighths of a Retina pixel, settle on the final glyph. The countdown otherwise keeps drawing after every tick at 120 Hz.
+pub const NUMERIC_REST: f32 = 0.1875;
 // why: under Reduce Motion a changed glyph only fades, this long.
 pub const NUMERIC_FADE: f32 = 0.18;

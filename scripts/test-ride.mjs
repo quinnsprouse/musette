@@ -3,20 +3,29 @@ import { readConfig } from "./lib.mjs";
 import { counts, footprintMib, judge, METRICS, overall, rates, scenarios } from "./ride-report.mjs";
 
 const log = [
-  "spur: ride: presents=10 redraws=12 turns=300 wakes=120 near=1 clock=8.004",
+  "spur: ride: presents=10 redraws=12 turns=300 wakes=120 near=1 drawn=1 clock=8.004",
   "something else the app said",
-  "spur: ride: presents=40 redraws=44 turns=900 wakes=360 near=0 clock=28.004",
+  "spur: ride: presents=40 redraws=44 turns=900 wakes=360 near=0 drawn=1 clock=28.004",
 ].join("\n");
-const last = { presents: 40, redraws: 44, turns: 900, wakes: 360, near_seconds: 1, clock: 28.004 };
+const last = {
+  presents: 40,
+  redraws: 44,
+  turns: 900,
+  wakes: 360,
+  near_seconds: 1,
+  drawn: true,
+  shown: true,
+  clock: 28.004,
+};
 assert.deepEqual(counts(log), last);
 assert.equal(counts("SPUR_DRAWN\n"), null, "a log with no ride line has no counts");
 assert.equal(
-  counts("x spur: ride: presents=1 redraws=1 turns=1 wakes=1 near=0 clock=1.000"),
+  counts("x spur: ride: presents=1 redraws=1 turns=1 wakes=1 near=0 drawn=1 clock=1.000"),
   null,
   "the line stands alone",
 );
 assert.equal(
-  counts("spur: ride: presents=1 redraws=1 turns=1 wakes=1 near=0"),
+  counts("spur: ride: presents=1 redraws=1 turns=1 wakes=1 near=0 drawn=1"),
   null,
   "a line that does not say when it was written counts for nothing",
 );
@@ -30,6 +39,18 @@ assert.throws(
   /drew no frame/,
   "a span the screen was locked for has not passed",
 );
+
+const peek = "spur: ride: presents=8 redraws=10 turns=90 wakes=8 near=0 drawn=1 clock=1.004";
+const hidden = "spur: ride: presents=15 redraws=16 turns=300 wakes=60 near=0 drawn=0 clock=8.004";
+const settled = counts([peek, hidden].join("\n"));
+const idle = { ...settled, turns: 320, clock: 28.004 };
+assert.deepEqual(rates(settled, idle, "waiting"), { frames_per_second: 0, loop_turns_per_second: 1 });
+assert.throws(() => rates(counts(hidden), idle, "waiting"), /never appeared/);
+assert.throws(() => rates(counts(peek.replace("presents=8", "presents=0")), idle, "waiting"), /never appeared/);
+assert.throws(() => rates(settled, { ...idle, drawn: true }, "waiting"), /stay hidden/);
+assert.throws(() => rates(settled, { ...idle, presents: 16 }, "waiting"), /stay hidden/);
+assert.throws(() => rates(settled, { ...idle, turns: 300 }, "waiting"), /froze or quit/);
+assert.throws(() => rates(settled, idle, "efforts"), /drew no frame/);
 
 assert.equal(footprintMib("spur [2555]: 64-bit    Footprint: 171 MB (16384 bytes per page)"), 171);
 assert.equal(footprintMib("Footprint: 2048 KB"), 2);

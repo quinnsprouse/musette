@@ -89,6 +89,33 @@ fn the_worker_matches_only_on_request_and_keeps_zwift_first() {
 }
 
 #[test]
+fn a_number_excludes_a_different_zwift_ride_even_when_the_synced_title_is_identical() {
+    use crate::ride::builtin::{archive, home, workout};
+    use spur::app::ride::Library;
+    use std::sync::Arc;
+    let packed = archive(&[("Workouts/one.xml", &workout(TITLE, "71"))]);
+    let (folder, builtin) = home("tr-shared-name", &packed);
+    assert!(install(&folder.file(RESOURCE), "").is_ok());
+    let storage = storage(&folder)
+        .with_builtin(builtin)
+        .with_trainerroad(places(&folder));
+    let mut rt = launch(storage, WINDOW);
+    let mut library = Library::default();
+    library.offer("zwift", Arc::new(on_offer(&rt).clone()));
+    let shipped = library.find_id("71");
+    assert!(shipped.is_some());
+    assert_eq!(library.resolve(Some(TITLE), None), shipped);
+    assert_eq!(library.resolve(Some(TITLE), Some("72")), None);
+    find_workout(&mut rt.state.workouts, Some(TITLE.into()));
+    settle(&mut rt);
+    library.offer("zwift", Arc::new(on_offer(&rt).clone()));
+    let partner = library.resolve(Some(TITLE), Some("72"));
+    assert!(partner.is_some_and(|p| p.workout().is_some_and(|w| w.total_ms() == 180_000)));
+    assert_eq!(library.resolve(Some(TITLE), Some("71")), shipped);
+    assert_eq!(library.resolve(Some(TITLE), None), shipped);
+}
+
+#[test]
 fn a_different_level_an_ambiguous_title_or_bad_duration_never_fills_the_chart() {
     let folder = Folder::new("tr-ambiguity");
     let path = folder.file(RESOURCE);

@@ -31,7 +31,13 @@ pub fn places(home: &Path) -> Places {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Builtin {
     ids: BTreeMap<String, Plan>,
-    names: BTreeMap<String, Plan>,
+    names: BTreeMap<String, Named>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Named {
+    plan: Plan,
+    numbered: bool,
 }
 
 impl Builtin {
@@ -69,25 +75,36 @@ impl Builtin {
             Plan::NumbersOnly { name, .. } => Arc::clone(name),
             Plan::None => return,
         };
-        let timed = plan.workout().is_some();
+        let numbered = id.is_some();
         if let Some(id) = id {
             self.ids
                 .entry(id.to_string())
                 .or_insert_with(|| plan.clone());
         }
-        let held = self
-            .names
+        let candidate = Named { plan, numbered };
+        self.names
             .entry(name_key(&name))
-            .or_insert_with(|| plan.clone());
-        if timed && held.workout().is_none() {
-            *held = plan;
-        }
+            .and_modify(|held| {
+                if candidate.plan.workout().is_some() && held.plan.workout().is_none() {
+                    *held = candidate.clone();
+                }
+            })
+            .or_insert(candidate);
     }
 }
 
 impl Finder for Builtin {
     fn find(&self, name: &str) -> Option<Plan> {
-        self.names.get(&name_key(name)).cloned()
+        self.names
+            .get(&name_key(name))
+            .map(|held| held.plan.clone())
+    }
+
+    fn find_unlisted(&self, name: &str) -> Option<Plan> {
+        self.names
+            .get(&name_key(name))
+            .filter(|held| !held.numbered)
+            .map(|held| held.plan.clone())
     }
 
     fn find_id(&self, id: &str) -> Option<Plan> {

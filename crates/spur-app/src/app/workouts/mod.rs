@@ -50,6 +50,13 @@ impl Finder for Shelves {
     fn find_id(&self, id: &str) -> Option<Plan> {
         self.own().find_id(id)
     }
+
+    fn find_unlisted(&self, name: &str) -> Option<Plan> {
+        self.folder
+            .find(name)
+            .or_else(|| self.own().find_unlisted(name))
+            .or_else(|| self.matched.find(name))
+    }
 }
 
 // why: the workouts the overlay follows, read with no screen of their own. `folder` and `own_places` are named only on a live launch (`ride::workouts_folder`, `ride::builtin_places`) and by tests that make their own; `shelves` is what the last read found, and `read` says whether any read has answered yet.
@@ -157,7 +164,7 @@ pub fn find_workout(s: &mut State, name: Option<String>) {
         if let (Some(places), Some(name)) = (places, name)
             && !cancel.is_cancelled()
             && folder.find(&name).is_none()
-            && own.workouts.find(&name).is_none()
+            && own.workouts.find_unlisted(&name).is_none()
         {
             matched.add(&places, &name);
         }

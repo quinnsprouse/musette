@@ -57,7 +57,7 @@ async function ride(scenario, env) {
     const after = counts(log);
     return {
       cpu_percent: (cpu / seconds) * 100,
-      ...rates(before, after),
+      ...rates(before, after, scenario.replay),
       footprint_mib: footprintMib(output("footprint", [String(child.pid)])),
       pointer_near: after.near_seconds > before.near_seconds,
     };

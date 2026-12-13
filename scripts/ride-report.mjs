@@ -1,5 +1,6 @@
 // why: the app prints one of these a second under SPUR_MEASURE_RIDE (crates/spur-app/src/app/ride/overlay/measure.rs); the counts are totals since launch, and the clock is the app's own, in seconds.
-const RIDE_LINE = /^spur: ride: presents=(\d+) redraws=(\d+) turns=(\d+) wakes=(\d+) near=([01]) clock=(\d+\.\d+)$/gm;
+const RIDE_LINE =
+  /^spur: ride: presents=(\d+) redraws=(\d+) turns=(\d+) wakes=(\d+) near=([01]) drawn=([01]) clock=(\d+\.\d+)$/gm;
 const UNITS = { B: 1 / 1024 / 1024, KB: 1 / 1024, MB: 1, GB: 1024 };
 
 export const METRICS = ["cpu_percent", "frames_per_second", "loop_turns_per_second", "footprint_mib"];
@@ -13,18 +14,28 @@ export function counts(log) {
   const [presents, redraws, turns, wakes] = last.slice(1, 5).map(Number);
   // why: the seconds so far in which the panel listened for the pointer.
   const near_seconds = lines.filter((line) => line[5] === "1").length;
-  return { presents, redraws, turns, wakes, near_seconds, clock: Number(last[6]) };
+  const drawn = last[6] === "1";
+  const shown = lines.some((line) => line[6] === "1" && Number(line[1]) > 0);
+  return { presents, redraws, turns, wakes, near_seconds, drawn, shown, clock: Number(last[7]) };
 }
 
-// why: the counts are divided by the app's own clock between the two reports, since the script reads them up to a second after the app wrote them. An app that stopped reporting has frozen, and a frozen app would otherwise pass as one that draws nothing. Every scenario holds a state that draws, so a span with no frame was measured with the screen locked or the display asleep, and it would pass under every ceiling.
-export function rates(before, after) {
+// why: before Zwift opens the pill peeks once, then hides. Require a real frame during that peek and a responsive, quiet panel afterwards. A locked display that never showed the pill cannot pass.
+function checkWaiting(before, after) {
+  if (!before.shown) throw new Error("The waiting pill never appeared at launch. Check the display and replay again");
+  if (before.drawn || after.drawn || after.presents !== before.presents)
+    throw new Error("The waiting pill must stay hidden after launch. Keep the pointer away and replay again");
+}
+
+// why: divide by the app's own clock. An app that stops reporting, or a visible workout that stops drawing, would otherwise pass under every ceiling.
+export function rates(before, after, replay) {
   const seconds = after.clock - before.clock;
-  if (!(seconds > 0)) throw new Error("The app printed no new ride report during the measured span; it froze or quit");
+  if (!(seconds > 0) || after.turns === before.turns) throw new Error("The app froze or quit during the measured span");
   if (after.presents < before.presents || after.turns < before.turns)
     throw new Error("The ride report's counts went backwards");
-  if (after.presents === before.presents)
+  if (replay === "waiting") checkWaiting(before, after);
+  else if (after.presents === before.presents)
     throw new Error(
-      "The app drew no frame during the measured span; unlock the screen, wake the display and measure again",
+      "The app drew no frame during the measured span. Unlock the screen, wake the display and measure again",
     );
   return {
     frames_per_second: (after.presents - before.presents) / seconds,

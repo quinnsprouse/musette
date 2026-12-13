@@ -147,7 +147,7 @@ impl Ride {
                 at_ms,
             } => self.reading(sensor, value, at_ms),
             Event::SensorDropped { sensor, at_ms } => self.drop_out(sensor, at_ms),
-            Event::PlanChosen { plan, .. } => self.choose(plan),
+            Event::PlanChosen { plan, at_ms } => self.choose(plan, at_ms),
             Event::PlanCleared { .. } => self.clear_plan(),
             Event::Rider { action, at_ms } => self.rider(action, at_ms),
             Event::Log {

@@ -51,7 +51,9 @@ Each scenario plays one replay with the real panel on screen. It takes no focus,
 | Scenario | Replay | The state it holds |
 | --- | --- | --- |
 | `steady` | `efforts` | The pill in a workout, its countdown falling a second at a time |
-| `waiting` | `waiting` | The pill before Zwift has started, which a rider may leave up all day |
+| `waiting` | `waiting` | The pill appears at launch, then stays hidden until Zwift opens |
+
+The waiting replay must present a frame while the pill is visible during startup. After it hides, the event loop must keep responding without presenting more frames. The workout replay must keep drawing throughout the measurement.
 
 | Ceiling | Measures |
 | --- | --- |

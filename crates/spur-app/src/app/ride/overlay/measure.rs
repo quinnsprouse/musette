@@ -24,12 +24,13 @@ impl Overlay {
         crate::log::event(
             "ride",
             format_args!(
-                "presents={} redraws={} turns={} wakes={} near={} clock={clock:.3}",
+                "presents={} redraws={} turns={} wakes={} near={} drawn={} clock={clock:.3}",
                 counts.presents,
                 counts.redraws,
                 counts.turns,
                 counts.wakes,
-                u8::from(self.pointer.seen)
+                u8::from(self.pointer.seen),
+                u8::from(self.drawn())
             ),
         );
         self.pointer.seen = self.pointer.heard;

@@ -1,9 +1,9 @@
 use super::clock::{Certainty, Clock, Hold};
-use super::event::{LogLine, RiderAction};
+use super::event::{BarRequest, LogLine, RiderAction};
 use super::rules::{EARLY_QUIT_MS, SPLIT_WINDOW_MS, TARGET_NOTICE_TOLERANCE_WATTS};
 use super::stop::StopTracker;
 use super::totals::Totals;
-use super::{Ride, Stage};
+use super::{BarScope, Ride, Stage};
 use crate::workout::{Plan, Workout};
 use crate::zone::TARGET_STEP_WATTS;
 use std::sync::Arc;
@@ -39,7 +39,10 @@ impl Ride {
     }
 
     // why: a plan picked after Zwift's start line keeps that start, so choosing the workout late (or again) leaves the clock where Zwift put it.
-    pub(super) fn choose(&mut self, plan: Plan) {
+    pub(super) fn choose(&mut self, plan: Plan, at_ms: u64) {
+        let resolved = matches!(self.stage, Stage::Before { clock: Some(_) })
+            && matches!(self.plan, Plan::NumbersOnly { .. })
+            && matches!(plan, Plan::Timed(_));
         self.learner.clear_partner();
         self.plan = plan;
         let clock = match &self.stage {
@@ -48,6 +51,15 @@ impl Ride {
             Stage::Done { .. } | Stage::Free => None,
         };
         self.begin(clock);
+        // why: the rider opened or closed the bar while the same running clock lacked a plan. Now an open belongs to the workout and a close to the current block. A new start clears both.
+        if resolved && let Some(choice) = self.bar.filter(|bar| bar.scope == BarScope::Elsewhere) {
+            let request = if choice.open {
+                BarRequest::Open
+            } else {
+                BarRequest::Close
+            };
+            self.ask_bar(request, at_ms);
+        }
     }
 
     pub(super) fn clear_plan(&mut self) {

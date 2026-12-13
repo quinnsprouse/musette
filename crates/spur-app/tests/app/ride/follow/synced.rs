@@ -53,6 +53,43 @@ fn start(folder: &Folder, tx: &mut Tx) -> (Overlay, Receiver<WindowRequest>) {
 }
 
 #[test]
+fn finding_a_synced_plan_keeps_the_riders_bar_choice_and_replaces_the_window_reading() {
+    use spur_core::ride::{Bar, BarOpen, BarShut};
+    for (request, expected) in [
+        (BarRequest::Open, Bar::Open(BarOpen::Asked)),
+        (BarRequest::Close, Bar::Shut(BarShut::Asked)),
+    ] {
+        let folder = Folder::new("sync-found");
+        let mut tx = Tx::default();
+        let (mut overlay, recv) = start(&folder, &mut tx);
+        let Some(frame) = next(&recv) else { return };
+        overlay.receive_window(&frame, Ok(Some(RIDING)), &mut tx);
+        overlay.take(
+            Event::Bar {
+                request,
+                at_ms: now_ms(),
+            },
+            &mut tx,
+        );
+        assert_eq!(overlay.snapshot().bar, expected);
+        overlay.offer_workouts(SOURCE, listed(&[(NAME, &super::timed(NAME))]), &mut tx);
+        let snapshot = overlay.snapshot();
+        assert_eq!(snapshot.interval, None);
+        assert_eq!(snapshot.bar, expected);
+        assert!(
+            snapshot
+                .workout()
+                .is_some_and(|v| v.block_left_shown_s.abs_diff(184) <= 3)
+        );
+        let bar = Face::with_plan(snapshot, overlay.ride().plan()).bar;
+        assert_eq!(
+            bar.map(|b| b.tail.cells.len()),
+            expected.is_open().then_some(2)
+        );
+    }
+}
+
+#[test]
 fn synced_pause_shows_real_time_and_target_with_no_plan_or_fake_power() {
     let folder = Folder::new("sync-pause");
     let mut tx = Tx::default();

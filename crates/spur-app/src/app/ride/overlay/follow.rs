@@ -42,20 +42,23 @@ pub(super) struct Follow {
 }
 
 impl Follow {
+    fn resolved(&self) -> Option<Plan> {
+        self.library
+            .resolve(self.logged.name.as_deref(), self.started.as_deref())
+    }
+
     // why: the workout Zwift starts is the one running. The number on the start line is asked first, because several of Zwift's own workouts share a name; then the name. A workout nothing has shows numbers and says which one could not be found; a number alone, with no name beside it, has nothing to say and leaves the pill as it was.
     fn plan(&self) -> Plan {
-        let started = self.started.as_deref();
-        if let Some(found) = started.and_then(|id| self.library.find_id(id)) {
+        if let Some(found) = self.resolved() {
             return found;
         }
         let Some(name) = self.logged.name.as_deref() else {
             return Plan::None;
         };
-        let cannot_find = || Plan::NumbersOnly {
+        Plan::NumbersOnly {
             name: Arc::from(name),
             reason: NumbersOnlyReason::NotFound,
-        };
-        self.library.find(name).unwrap_or_else(cannot_find)
+        }
     }
 
     fn knows_a_workout(&self) -> bool {
@@ -71,14 +74,12 @@ impl Follow {
         if self.finished || self.library.is_empty() || self.wait_until.is_some() {
             return None;
         }
-        let started = self.started.as_deref();
-        if started.is_some_and(|id| self.library.find_id(id).is_some()) {
+        if self.resolved().is_some() {
             return None;
         }
         match self.logged.name.as_deref() {
-            Some(name) if self.library.find(name).is_some() => None,
             Some(name) => Some(name_key(name)),
-            None => started.map(|id| format!("#{id}")),
+            None => self.started.as_deref().map(|id| format!("#{id}")),
         }
     }
 
