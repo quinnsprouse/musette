@@ -18,6 +18,8 @@ pub enum BlockKind {
 pub struct Target {
     pub start_permille: u32,
     pub end_permille: u32,
+    // why: partner plans can prescribe individual watts. Zwift's own files keep their usual 5 W steps.
+    pub whole_watts: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -50,6 +52,7 @@ impl Block {
         let target = Target {
             start_permille: from,
             end_permille: to,
+            whole_watts: false,
         };
         Block::new(seconds, kind, Some(target))
     }
@@ -128,8 +131,12 @@ impl Block {
     }
 
     pub fn target_watts_at(&self, into_ms: u64, ftp: Ftp) -> Option<u32> {
-        self.target_permille_at(into_ms)
-            .map(|permille| ftp.target_at(permille))
+        let share = self.target_permille_at(into_ms)?;
+        Some(if self.target?.whole_watts {
+            ftp.watts_at(share)
+        } else {
+            ftp.target_at(share)
+        })
     }
 
     pub fn start_watts(&self, ftp: Ftp) -> Option<u32> {

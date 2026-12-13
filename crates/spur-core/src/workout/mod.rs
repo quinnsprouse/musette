@@ -1,10 +1,12 @@
 mod block;
 mod profile;
+mod trainerroad;
 
 pub use block::{
     Block, BlockKind, LONG_BLOCK_SECONDS, MAX_BLOCK_SECONDS, MAX_TARGET_PERMILLE, SetPlace, Target,
 };
 pub use profile::{PROFILE_FULL_HEIGHT, ProfileBar};
+pub use trainerroad::trainerroad_workout;
 
 use std::sync::Arc;
 
@@ -91,6 +93,13 @@ impl Workout {
 
     pub fn blocks(&self) -> &[Block] {
         &self.blocks
+    }
+
+    pub fn whole_watts(&self) -> bool {
+        self.blocks
+            .first()
+            .and_then(|block| block.target)
+            .is_some_and(|target| target.whole_watts)
     }
 
     pub fn block(&self, index: usize) -> Option<&Block> {

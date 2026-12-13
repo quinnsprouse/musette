@@ -10,6 +10,25 @@ fn every_scene_keeps_the_band_and_the_page_at_every_supported_size() {
         for size in [WINDOW, MIN_WINDOW, MAX_WINDOW] {
             let mut rt = runtime(scene, false, size);
             settle(&mut rt);
+            // why: a generated screen has the starter's sidebar and inset panel. Only Settings puts its tabs across the full window.
+            if rt.state.route != spur::app::Route::Settings {
+                assert_eq!(
+                    rect(&rt, "shell"),
+                    Some([0.0, 0.0, size.0, size.1]),
+                    "{scene}"
+                );
+                assert!(
+                    rect(&rt, "title-band")
+                        .is_some_and(|[_, _, _, height]| (height - BAND).abs() < 0.5),
+                    "{scene}"
+                );
+                assert!(
+                    rect(&rt, "panel")
+                        .is_some_and(|[_, y, _, h]| y > 0.0 && (h + 2.0 * y - size.1).abs() < 0.5),
+                    "{scene}"
+                );
+                continue;
+            }
             assert_eq!(
                 rect(&rt, "title-band"),
                 Some([0.0, 0.0, size.0, BAND]),

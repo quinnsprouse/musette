@@ -1,4 +1,5 @@
 use super::ride::builtin::Places;
+use super::workouts::trainerroad;
 use rune::prefs::Prefs;
 use std::path::{Path, PathBuf};
 
@@ -12,6 +13,7 @@ pub struct Storage {
     directory: Option<PathBuf>,
     workouts: Option<PathBuf>,
     builtin: Option<Places>,
+    trainerroad: Option<trainerroad::Places>,
 }
 
 impl Storage {
@@ -25,6 +27,7 @@ impl Storage {
             directory,
             workouts: None,
             builtin: None,
+            trainerroad: None,
         }
     }
 
@@ -33,6 +36,7 @@ impl Storage {
             directory: None,
             workouts: None,
             builtin: None,
+            trainerroad: None,
         }
     }
 
@@ -41,6 +45,7 @@ impl Storage {
             directory: Some(directory.into()),
             workouts: None,
             builtin: None,
+            trainerroad: None,
         }
     }
 
@@ -77,6 +82,17 @@ impl Storage {
 
     pub fn builtin(&self) -> Option<&Places> {
         self.builtin.as_ref()
+    }
+
+    pub fn with_trainerroad(self, places: trainerroad::Places) -> Storage {
+        Storage {
+            trainerroad: Some(places),
+            ..self
+        }
+    }
+
+    pub fn trainerroad(&self) -> Option<&trainerroad::Places> {
+        self.trainerroad.as_ref()
     }
 }
 

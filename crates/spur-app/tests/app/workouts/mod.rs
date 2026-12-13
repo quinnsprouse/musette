@@ -1,5 +1,6 @@
 mod folder;
 mod shipped;
+mod trainerroad;
 
 use crate::support::{Folder, State, launch};
 use rune::Runtime;

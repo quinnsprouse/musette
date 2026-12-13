@@ -16,9 +16,11 @@ required-features = ["dev"]
 [dependencies]
 rune.workspace = true
 roxmltree.workspace = true
+rusqlite.workspace = true
 rune-kit.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+zip.workspace = true
 spur-core = { path = "../spur-core" }
 spur-platform = { path = "../spur-platform" }
 [build-dependencies]

@@ -1,5 +1,6 @@
 mod folder;
 mod shipped;
+pub mod trainerroad;
 
 pub use folder::{DOWNLOADED, EXTENSION, MAX_FILE_BYTES, MAX_FILES, MAX_FOLDERS};
 pub use shipped::{MAX_ARCHIVE_BYTES, MAX_PATCHED_BYTES, MAX_PATCHED_FILES, load_shipped};
@@ -25,6 +26,7 @@ pub const ORIGIN: &str = "zwift";
 pub struct Shelves {
     folder: Names,
     own: Builtin,
+    matched: trainerroad::Matched,
 }
 
 impl Shelves {
@@ -39,7 +41,10 @@ impl Shelves {
 
 impl Finder for Shelves {
     fn find(&self, name: &str) -> Option<Plan> {
-        self.folder.find(name).or_else(|| self.own.find(name))
+        self.folder
+            .find(name)
+            .or_else(|| self.own.find(name))
+            .or_else(|| self.matched.find(name))
     }
 
     fn find_id(&self, id: &str) -> Option<Plan> {
@@ -51,6 +56,7 @@ impl Finder for Shelves {
 pub struct State {
     folder: Option<PathBuf>,
     own_places: Option<Places>,
+    trainerroad: Option<trainerroad::Places>,
     shelves: Arc<Shelves>,
     read: bool,
     overlay: Option<ride::Handle>,
@@ -63,6 +69,7 @@ impl State {
         let mut state = State {
             folder: storage.workouts().map(PathBuf::from),
             own_places: storage.builtin().cloned(),
+            trainerroad: storage.trainerroad().cloned(),
             shelves: Arc::default(),
             read: false,
             overlay: None,
@@ -84,9 +91,9 @@ impl State {
     pub fn live(&mut self, link: &ride::Link) {
         self.overlay = Some(link.overlay.clone());
         let window = link.window.clone();
-        let again = move || {
-            window.update_if(|s, _| {
-                reload(&mut s.workouts);
+        let again = move |name: Option<String>| {
+            window.update_if(move |s, _| {
+                find_workout(&mut s.workouts, name);
                 false
             });
         };
@@ -120,9 +127,19 @@ impl State {
 
 // why: one read brings both the rider's folder and the workouts Zwift ships, so a folder that is missing or cannot be read still leaves Zwift's own on offer. A read started while another runs supersedes it. With nothing named, as in tests, scenes and checks, nothing is read.
 pub fn reload(s: &mut State) {
-    if s.folder.is_none() && s.own_places.is_none() {
+    find_workout(s, None);
+}
+
+pub fn find_workout(s: &mut State, name: Option<String>) {
+    if s.folder.is_none() && s.own_places.is_none() && s.trainerroad.is_none() {
         return;
     }
+    let places = s.trainerroad.clone();
+    let mut matched = if name.is_some() {
+        s.shelves.matched.clone()
+    } else {
+        trainerroad::Matched::default()
+    };
     let (root, own_places) = (s.folder.clone(), s.own_places.clone());
     s.loads.start((), move |cancel| {
         let own = own_places.as_ref().map(load_shipped).unwrap_or_default();
@@ -133,6 +150,17 @@ pub fn reload(s: &mut State) {
             Some(root) => folder::read(root, cancel)?,
             None => Names::default(),
         };
-        Some(Shelves { folder, own })
+        if let (Some(places), Some(name)) = (places, name)
+            && !cancel.is_cancelled()
+            && folder.find(&name).is_none()
+            && own.find(&name).is_none()
+        {
+            matched.add(&places, &name);
+        }
+        Some(Shelves {
+            folder,
+            own,
+            matched,
+        })
     });
 }

@@ -85,6 +85,7 @@ pub enum Choice {
     Spot(Spot),
     Scan,
     StopScan,
+    ReloadWorkout,
     ReadWindow,
     StopWindow,
     Access(spur_platform::apps::Access),

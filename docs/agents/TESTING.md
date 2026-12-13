@@ -79,6 +79,10 @@ Tests wait through the helpers in `crates/spur-app/tests/app/support.rs` and nev
 
 ## Synced Zwift workouts
 
+To check a locally installed TrainerRoad library without starting a ride, run `cargo run -p spur --example trainerroad_workout -- "Ericsson +2" 190 2451`. The numbers are a test FTP in watts and elapsed workout seconds. The expected point is block 16 of 32 at 76 W with 129 seconds left in the block. A final optional argument specifies the folder containing TrainerRoad.app.
+
+Run `cargo test -p spur --test app workouts::trainerroad` to build a synthetic Mac library and check the entire read, including the variant, indoor selection, corrupt inputs and Zwift overrides. Run `cargo test -p spur --test app ride::follow` for the late offer, skip, pause and manual reload. Run `cargo test -p spur-core --test trainerroad` for fractional boundaries, ramps, whole-watt targets and rejected plans.
+
 Run `cargo test -p spur --test app synced` for a mid-ride launch with an empty library. The fixture exercises the real log reader, sensor state, permission denial, retries, a late plan, stale replies and the rendered pill. Run `cargo test -p spur-core --test zwift_hud` to check how the parser tells the interval timer and live watts apart from elapsed time, the target and averages.
 
 The six Playground stories under `Overlay/Synced` work with no game, recording permission or trainer. Render one with `cargo xtask look --scene "Overlay/Synced/Live watts"`. The active pill should show 0:18, 178 live watts and a 171 W target. The paused pill should show 1:08 and an 86 W target. The Bar story shows the name and time remaining with no readable list. In the Workout profile story, block 16 of 32 is the ninth bar in the visible range of 8–22. Look for 2:09, 90 live watts, 76 target watts and 49:10 remaining. Run `cargo test -p spur-core --test zwift_profile` for repeated targets, missing rows, ambiguous highlights and inconsistent star counts.

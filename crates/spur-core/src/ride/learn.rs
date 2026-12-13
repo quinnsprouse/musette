@@ -54,12 +54,25 @@ impl Ride {
     // why: of the shares a target could be for, the one that best fits the FTP already found; with none found yet, the first.
     pub(super) fn learn_target(&mut self, watts: u32, at: u64) {
         let shares = self.shares_near(at);
+        let held = self.ftp();
+        if self
+            .plan
+            .workout()
+            .is_some_and(|workout| workout.whole_watts())
+        {
+            if let Some(share) = shares
+                .into_iter()
+                .min_by_key(|share| held.watts_at(*share).abs_diff(watts))
+            {
+                self.learner.whole_target(watts, share, held);
+            }
+            return;
+        }
         let fit = |share: &u32| {
             self.learner
                 .best()
                 .map_or(0, |ftp| ftp.target_at(*share).abs_diff(watts))
         };
-        let held = self.ftp();
         if let Some(share) = shares.iter().copied().min_by_key(fit) {
             self.learner.add_target(watts, share, held);
         }
@@ -71,7 +84,13 @@ impl Ride {
             return;
         };
         let settled = position.into_ms >= LEARN_SETTLE_MS && position.left_ms >= LEARN_GUARD_MS;
-        if position.held || !settled {
+        if position.held
+            || !settled
+            || position
+                .block
+                .target
+                .is_some_and(|target| target.whole_watts)
+        {
             return;
         }
         let held = self.ftp();

@@ -1,8 +1,20 @@
 use std::{
     fs,
     io::{Error, Read},
+    os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
+
+// why: the workout database is one small member of a much larger app resource. Let the worker seek to just that member. A link or pipe in its place must never take the worker elsewhere or stall it.
+pub fn open_regular(path: &Path, max_bytes: u64) -> Option<fs::File> {
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+        .ok()?;
+    let meta = file.metadata().ok()?;
+    (meta.is_file() && meta.len() <= max_bytes).then_some(file)
+}
 
 // why: only real folders and regular files belong in a workout search. Links can lead outside the library and opening pipes can hang a worker.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -33,7 +33,13 @@ cargo run -- --replay demo
 
 You choose your workout in Zwift. Musette looks for its plan in Zwift's built-in workouts and your local workout folders. It checks again when a missing workout starts and gives late downloads a second chance.
 
-### When Zwift has the workout but Musette has no plan
+### Synced TrainerRoad workouts
+
+For the full interval chart, put [TrainerRoad for Mac](https://www.trainerroad.com/download) in Applications on the Mac running Musette and Zwift. TrainerRoad can stay closed. Choose the workout in Zwift as usual. If the ride has already started, choose **Reload workout library** in Musette’s menu.
+
+When Zwift names a workout without a matching local plan, Musette looks up that exact variant in the installed TrainerRoad app. A match gives you the full chart and countdown without screen access. Musette reads only the app’s bundled library. It never signs in, reads your TrainerRoad account or saves the library. Custom workouts and newer, changed or ambiguous plans may be unavailable. Check that Musette’s FTP in Settings matches the FTP used for the workout if the targets differ.
+
+### When a plan is unavailable
 
 A synced workout such as a TrainerRoad ride can appear in Zwift without a matching local workout file. Power, cadence and heart rate still work independently. If Zwift or the connected trainer reports a recent ERG command, Musette can show it with the label **ERG**. This is the resistance setting sent to the trainer. It can differ from the prescribed target and expires after 15 seconds.
 

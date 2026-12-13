@@ -156,9 +156,11 @@ fn with_zwift(storage: Storage, launch: Launch<'_>) -> Storage {
         Some(folder) => storage.with_workouts(folder),
         None => storage,
     };
-    match ride::builtin_places(launch, home.as_deref()) {
-        Some(places) => storage.with_builtin(places),
-        None => storage,
+    match (ride::builtin_places(launch, home.as_deref()), home) {
+        (Some(places), Some(home)) => storage
+            .with_builtin(places)
+            .with_trainerroad(spur::app::workouts::trainerroad::Places::installed(&home)),
+        _ => storage,
     }
 }
 

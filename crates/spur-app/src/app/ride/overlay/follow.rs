@@ -19,7 +19,7 @@ pub struct Logged {
 pub const WORKOUTS_WAIT_MS: u64 = 2_000;
 
 // why: how the overlay asks for the workouts to be read again. It runs on the main thread and only starts the read; the answer comes back through `offer_workouts`.
-pub type AskForWorkouts = Arc<dyn Fn() + Send + Sync>;
+pub type AskForWorkouts = Arc<dyn Fn(Option<String>) + Send + Sync>;
 
 // why: Zwift may still be writing the file when it logs the name. Try once more after the initial read, then stop for in-memory workouts.
 const FILE_GRACE_MS: u64 = 10_000;
@@ -34,6 +34,7 @@ pub(super) struct Follow {
     finished: bool,
     library: Library,
     wait_until: Option<u64>,
+    pending: Option<std::vec::IntoIter<Told>>,
     retry: Option<u64>,
     ask: Option<AskForWorkouts>,
     asked: Vec<String>,
@@ -80,17 +81,17 @@ impl Follow {
         }
     }
 
-    fn ask_if_missing(&mut self, now: u64) {
+    fn ask_if_missing(&mut self, now: u64) -> bool {
         let Some(missing) = self.missing() else {
             self.retry = None;
-            return;
+            return false;
         };
         let Some(ask) = &self.ask else {
-            return;
+            return false;
         };
         if self.asked.contains(&missing) {
             if self.retry.is_none_or(|due| now < due) {
-                return;
+                return false;
             }
             self.retry = None;
         } else {
@@ -100,7 +101,8 @@ impl Follow {
             self.asked.push(missing);
             self.retry = Some(now.saturating_add(FILE_GRACE_MS));
         }
-        ask();
+        ask(self.logged.name.clone());
+        true
     }
 }
 
@@ -125,11 +127,10 @@ impl Overlay {
         self.follow.library.offer(origin, finder);
         self.follow.wait_until = None;
         let now = self.now();
-        self.read_batch(now);
         if self.follow.knows_a_workout() {
             self.follow_plan(now);
         }
-        self.follow.ask_if_missing(now);
+        self.read_batch(now);
         self.refresh(now, tx)
     }
 
@@ -139,12 +140,30 @@ impl Overlay {
         false
     }
 
+    // why: a rider can add the Mac app or a workout file after the automatic retry. A manual reload keeps the existing clock, sensor connection and current fallback while the worker runs.
+    pub fn reload_workout(&mut self) -> bool {
+        if let (Some(ask), Some(name)) = (&self.follow.ask, &self.follow.logged.name)
+            && !self.follow.finished
+            && matches!(
+                self.ride.plan(),
+                Plan::NumbersOnly {
+                    reason: NumbersOnlyReason::NotFound,
+                    ..
+                }
+            )
+        {
+            self.follow.retry = None;
+            ask(Some(name.clone()));
+        }
+        false
+    }
+
     // why: Zwift's game has just launched, so a workout made since the last read is found before the rider starts it. A new session of Zwift also forgets which workouts were asked for.
     pub fn zwift_launched(&mut self) -> bool {
         self.follow.asked.clear();
         self.follow.retry = None;
         if let Some(ask) = &self.follow.ask {
-            ask();
+            ask(None);
         }
         false
     }
@@ -202,12 +221,34 @@ impl Overlay {
         let Some((log, _)) = &mut self.log else {
             return;
         };
-        let read = log.read();
-        self.log_more = read.more;
-        for told in read.told {
+        let mut batch = if let Some(pending) = self.follow.pending.take() {
+            // why: a file-change notification may already have arrived during the lookup. Check for another batch even on a watched log.
+            self.log_more = true;
+            pending
+        } else {
+            let read = log.read();
+            self.log_more = read.more;
+            read.told.into_iter()
+        };
+        while let Some(told) = batch.next() {
             match told {
                 Told::Note(note) => self.noted(note, now_ms),
                 Told::Event(event) => {
+                    // why: on a mid-ride launch the rest of this bounded batch can already contain skips, trainer targets and pauses. Keep them in order until the named lookup answers or the startup wait expires.
+                    if matches!(
+                        event,
+                        Event::Log {
+                            line: LogLine::WorkoutStarted,
+                            ..
+                        }
+                    ) && self.follow.ask_if_missing(now_ms)
+                    {
+                        self.apply(event);
+                        self.follow.pending = Some(batch);
+                        self.follow.wait_until = Some(now_ms.saturating_add(WORKOUTS_WAIT_MS));
+                        self.log_more = false;
+                        return;
+                    }
                     if matches!(
                         event,
                         Event::Log {

@@ -40,6 +40,30 @@ fn shown(ride: &Ride, elapsed: u64) -> Option<u32> {
 }
 
 #[test]
+fn whole_watt_targets_require_agreement_from_two_distinct_shares() {
+    use spur_core::workout::trainerroad_workout;
+    let parsed = trainerroad_workout("Coastal", 180_000, "0,45;60,45;60,70;120,70;120,90;180,90");
+    assert!(parsed.is_some());
+    let Some(workout) = parsed else { return };
+    let setup = Config {
+        learn_ftp: true,
+        stop: None,
+        ..config()
+    };
+    let mut ride = chosen_with(setup, workout.blocks().to_vec());
+    log(&mut ride, LogLine::WorkoutStarted, 0, when(1_000));
+    target(&mut ride, 86, 6_000);
+    target(&mut ride, 86, 8_000);
+    assert_eq!(ride.learned_ftp(), None);
+    target(&mut ride, 133, 66_000);
+    assert_eq!(ride.learned_ftp(), ftp(190));
+    assert_eq!(shown(&ride, 67_000), Some(133));
+    assert_eq!(shown(&ride, 126_000), Some(171));
+    target(&mut ride, 192, 128_000);
+    assert_eq!(ride.learned_ftp(), ftp(190));
+}
+
+#[test]
 fn a_rider_who_set_their_own_ftp_keeps_it_whatever_zwift_sets() {
     let mut ride = started(blocks());
     target(&mut ride, 105, 1_000);

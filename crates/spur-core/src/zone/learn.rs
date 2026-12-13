@@ -30,12 +30,16 @@ struct Allowed {
 
 impl Allowed {
     fn of(watts: u32, permille: u32) -> Option<Allowed> {
+        Self::with_slack(watts, permille, SAMPLE_SLACK_TENTHS)
+    }
+
+    fn with_slack(watts: u32, permille: u32, slack_tenths: u32) -> Option<Allowed> {
         if permille < MIN_SAMPLE_PERMILLE {
             return None;
         }
         let tenths = u64::from(watts).saturating_mul(10);
         let share = u64::from(permille);
-        let slack = u64::from(SAMPLE_SLACK_TENTHS);
+        let slack = u64::from(slack_tenths);
         let low = tenths
             .saturating_sub(slack)
             .saturating_mul(100)
@@ -93,12 +97,38 @@ impl Held {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FtpLearner {
     targets: VecDeque<Allowed>,
+    partner: Option<(u32, Allowed)>,
     off_step: u32,
     held: Held,
     best: Option<(Ftp, usize)>,
 }
 
 impl FtpLearner {
+    pub(crate) fn clear_partner(&mut self) {
+        self.partner = None;
+    }
+
+    // why: a single ERG command can be a power-meter adjustment. Require two distinct prescriptions to agree to the nearest watt before changing the rider's FTP for a partner plan.
+    pub(crate) fn whole_target(&mut self, watts: u32, share: u32, in_use: Ftp) {
+        let Some(range) = Allowed::with_slack(watts, share, 5) else {
+            return;
+        };
+        let Some((previous, held)) = self.partner.replace((share, range)) else {
+            return;
+        };
+        if share == previous {
+            return;
+        }
+        let common = Allowed {
+            low: held.low.max(range.low),
+            high: held.high.min(range.high),
+        };
+        if common.low <= common.high {
+            self.keep(common);
+            self.best = self.most_agreed(in_use).or(self.best);
+        }
+    }
+
     pub fn best(&self) -> Option<Ftp> {
         self.best.map(|(ftp, _)| ftp)
     }

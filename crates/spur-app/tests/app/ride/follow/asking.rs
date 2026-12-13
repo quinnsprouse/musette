@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 fn counted(overlay: &mut Overlay) -> Arc<AtomicUsize> {
     let asks = Arc::new(AtomicUsize::new(0));
     let counter = Arc::clone(&asks);
-    overlay.ask_for_workouts_with(Arc::new(move || {
+    overlay.ask_for_workouts_with(Arc::new(move |_| {
         counter.fetch_add(1, Ordering::Relaxed);
     }));
     asks
@@ -17,6 +17,67 @@ fn counted(overlay: &mut Overlay) -> Arc<AtomicUsize> {
 
 fn named(name: &str) -> String {
     format!("WorkoutDatabase::SetActiveWorkout({name})")
+}
+
+#[test]
+fn the_exact_title_is_requested_and_a_manual_retry_preserves_the_clock() {
+    use spur::app::ride::{Choice, choice};
+    use spur_platform::status_item::MenuEntry;
+    use std::sync::mpsc::sync_channel;
+    let folder = Folder::new("library-retry");
+    let start = ago(120);
+    folder.write("Log.txt", &log(start, &[(0, NAME_LINE), (1, START_LINE)]));
+    let mut overlay = reading(&folder);
+    let (send, recv) = sync_channel(3);
+    overlay.ask_for_workouts_with(Arc::new(move |name| assert!(send.try_send(name).is_ok())));
+    let mut tx = Tx::default();
+    overlay.offer_workouts(SOURCE, listed(&[]), &mut tx);
+    assert_eq!(recv.try_recv().ok().flatten().as_deref(), Some(NAMED));
+    overlay.offer_workouts(SOURCE, listed(&[]), &mut tx);
+    let action = |overlay: &Overlay| {
+        overlay.menu(0).iter().any(|entry| {
+            matches!(entry, MenuEntry::Item(item) if choice(&item.id) == Some(Choice::ReloadWorkout) && item.enabled)
+        })
+    };
+    assert!(action(&overlay));
+    overlay.reload_workout();
+    assert_eq!(recv.try_recv().ok().flatten().as_deref(), Some(NAMED));
+    overlay.offer_workouts(SOURCE, listed(&[(NAMED, &timed(NAMED))]), &mut tx);
+    assert!(!action(&overlay));
+    assert!(
+        overlay
+            .snapshot()
+            .workout()
+            .is_some_and(|v| v.block_left_shown_s.abs_diff(181) <= 3)
+    );
+}
+
+#[test]
+fn a_late_partner_lookup_replays_a_skip_then_a_pause_from_the_opening_batch() {
+    let folder = Folder::new("library-pause-skip");
+    let lines = [
+        (0, NAME_LINE),
+        (1, START_LINE),
+        (6, "Trying to skip workout section"),
+        (16, "PAUSE WORKOUT REQUEST"),
+    ];
+    folder.write("Log.txt", &log(ago(60), &lines));
+    let mut overlay = reading(&folder);
+    let asks = counted(&mut overlay);
+    let mut tx = Tx::default();
+    overlay.offer_workouts(SOURCE, listed(&[]), &mut tx);
+    assert_eq!(asks.load(Ordering::Relaxed), 1);
+    overlay.offer_workouts(SOURCE, listed(&[(NAMED, &timed(NAMED))]), &mut tx);
+    assert!(matches!(
+        overlay.snapshot().phase,
+        spur_core::ride::Phase::Paused(_)
+    ));
+    assert!(
+        overlay
+            .snapshot()
+            .workout()
+            .is_some_and(|v| v.block == 1 && v.block_left_shown_s.abs_diff(589) <= 3)
+    );
 }
 
 // why: a workout made in Zwift a minute ago is in no list read before it, so naming it asks for a new read. One that is never found must not ask again each time the log or a read mentions it.

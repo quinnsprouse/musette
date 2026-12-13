@@ -6,6 +6,7 @@ use spur_platform::status_item::{MenuEntry, MenuItem};
 
 pub(super) fn choice(id: &str) -> Option<Choice> {
     match id {
+        "reload-workout" => Some(Choice::ReloadWorkout),
         "read-window" => Some(Choice::ReadWindow),
         "stop-window" => Some(Choice::StopWindow),
         "screen-access" => Some(Choice::Access(Access::ScreenRecording)),
@@ -45,8 +46,18 @@ fn sensors(input: &MenuInput<'_>) -> MenuItem {
 }
 
 pub(super) fn append(entries: &mut Vec<MenuEntry>, input: &MenuInput<'_>) {
+    use spur_core::workout::{NumbersOnlyReason, Plan};
     entries.push(MenuEntry::Item(sensors(input)));
     let action = |id, label| MenuEntry::Item(MenuItem::new(id, label));
+    if matches!(
+        input.plan,
+        Plan::NumbersOnly {
+            reason: NumbersOnlyReason::NotFound,
+            ..
+        }
+    ) {
+        entries.push(action("reload-workout", "Reload workout library"));
+    }
     match input.window {
         WindowState::Unavailable => return,
         WindowState::Off => {

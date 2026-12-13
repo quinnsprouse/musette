@@ -40,6 +40,7 @@ impl Ride {
 
     // why: a plan picked after Zwift's start line keeps that start, so choosing the workout late (or again) leaves the clock where Zwift put it.
     pub(super) fn choose(&mut self, plan: Plan) {
+        self.learner.clear_partner();
         self.plan = plan;
         let clock = match &self.stage {
             Stage::Before { clock } => *clock,
@@ -180,6 +181,13 @@ impl Ride {
     // why: a target teaches the FTP first, so the check below already knows it. A target Zwift has nudged, which shows as one off the 5 W steps, says nothing about which block it is in, and nor does any target once they are being nudged. Otherwise one that agrees with either Musette's position or Zwift's (up to a second and the margin behind) is no evidence of a skip.
     pub(super) fn check_target(&mut self, watts: u32, at: u64) {
         self.learn_target(watts, at);
+        if self
+            .plan
+            .workout()
+            .is_some_and(|workout| workout.whole_watts())
+        {
+            return;
+        }
         if self.learner.is_adjusted() || !watts.is_multiple_of(TARGET_STEP_WATTS) {
             return;
         }

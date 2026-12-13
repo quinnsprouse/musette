@@ -56,6 +56,7 @@ pub fn chosen(id: &str, targets: &Targets) {
         Some(Choice::Spot(spot)) => move_pill(&targets.window, spot),
         Some(Choice::Scan) => live::scan(targets.sensors.as_ref(), &targets.overlay, true),
         Some(Choice::StopScan) => live::scan(targets.sensors.as_ref(), &targets.overlay, false),
+        Some(Choice::ReloadWorkout) => targets.overlay.update_if(|s, _| s.reload_workout()),
         Some(Choice::ReadWindow) => read_window(targets, true),
         Some(Choice::StopWindow) => read_window(targets, false),
         Some(Choice::Access(pane)) => {
