@@ -25,7 +25,7 @@ pub const ORIGIN: &str = "zwift";
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Shelves {
     folder: Names,
-    own: Builtin,
+    own: shipped::Cached,
     matched: trainerroad::Matched,
 }
 
@@ -35,7 +35,7 @@ impl Shelves {
     }
 
     pub fn own(&self) -> &Builtin {
-        &self.own
+        &self.own.workouts
     }
 }
 
@@ -43,12 +43,12 @@ impl Finder for Shelves {
     fn find(&self, name: &str) -> Option<Plan> {
         self.folder
             .find(name)
-            .or_else(|| self.own.find(name))
+            .or_else(|| self.own().find(name))
             .or_else(|| self.matched.find(name))
     }
 
     fn find_id(&self, id: &str) -> Option<Plan> {
-        self.own.find_id(id)
+        self.own().find_id(id)
     }
 }
 
@@ -141,8 +141,12 @@ pub fn find_workout(s: &mut State, name: Option<String>) {
         trainerroad::Matched::default()
     };
     let (root, own_places) = (s.folder.clone(), s.own_places.clone());
+    let previous = s.shelves.own.clone();
     s.loads.start((), move |cancel| {
-        let own = own_places.as_ref().map(load_shipped).unwrap_or_default();
+        let own = own_places
+            .as_ref()
+            .map(|p| previous.refresh(p))
+            .unwrap_or_default();
         if cancel.is_cancelled() {
             return None;
         }
@@ -153,7 +157,7 @@ pub fn find_workout(s: &mut State, name: Option<String>) {
         if let (Some(places), Some(name)) = (places, name)
             && !cancel.is_cancelled()
             && folder.find(&name).is_none()
-            && own.find(&name).is_none()
+            && own.workouts.find(&name).is_none()
         {
             matched.add(&places, &name);
         }

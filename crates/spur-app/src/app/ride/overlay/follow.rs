@@ -35,6 +35,7 @@ pub(super) struct Follow {
     library: Library,
     wait_until: Option<u64>,
     pending: Option<std::vec::IntoIter<Told>>,
+    lookup: Option<(String, u64)>,
     retry: Option<u64>,
     ask: Option<AskForWorkouts>,
     asked: Vec<String>,
@@ -81,28 +82,30 @@ impl Follow {
         }
     }
 
-    fn ask_if_missing(&mut self, now: u64) -> bool {
+    // why: Zwift can write the name and start in separate batches. A start during an existing lookup shares its original deadline.
+    fn ask_if_missing(&mut self, now: u64) -> Option<u64> {
         let Some(missing) = self.missing() else {
             self.retry = None;
-            return false;
+            return None;
         };
-        let Some(ask) = &self.ask else {
-            return false;
-        };
+        let ask = self.ask.as_ref()?;
         if self.asked.contains(&missing) {
             if self.retry.is_none_or(|due| now < due) {
-                return false;
+                let (key, until) = self.lookup.as_ref()?;
+                return (*key == missing && now < *until).then_some(*until);
             }
             self.retry = None;
         } else {
             if self.asked.len() >= MAX_ASKED {
                 self.asked.remove(0);
             }
-            self.asked.push(missing);
+            self.asked.push(missing.clone());
             self.retry = Some(now.saturating_add(FILE_GRACE_MS));
         }
+        let until = now.saturating_add(WORKOUTS_WAIT_MS);
+        self.lookup = Some((missing, until));
         ask(self.logged.name.clone());
-        true
+        Some(until)
     }
 }
 
@@ -125,6 +128,7 @@ impl Overlay {
         tx: &mut Tx,
     ) -> bool {
         self.follow.library.offer(origin, finder);
+        self.follow.lookup = None;
         self.follow.wait_until = None;
         let now = self.now();
         if self.follow.knows_a_workout() {
@@ -161,6 +165,7 @@ impl Overlay {
     // why: Zwift's game has just launched, so a workout made since the last read is found before the rider starts it. A new session of Zwift also forgets which workouts were asked for.
     pub fn zwift_launched(&mut self) -> bool {
         self.follow.asked.clear();
+        self.follow.lookup = None;
         self.follow.retry = None;
         if let Some(ask) = &self.follow.ask {
             ask(None);
@@ -241,11 +246,11 @@ impl Overlay {
                             line: LogLine::WorkoutStarted,
                             ..
                         }
-                    ) && self.follow.ask_if_missing(now_ms)
+                    ) && let Some(until) = self.follow.ask_if_missing(now_ms)
                     {
                         self.apply(event);
                         self.follow.pending = Some(batch);
-                        self.follow.wait_until = Some(now_ms.saturating_add(WORKOUTS_WAIT_MS));
+                        self.follow.wait_until = Some(until);
                         self.log_more = false;
                         return;
                     }

@@ -5,6 +5,36 @@ use spur::app::ride::Finder;
 use spur::tokens::WINDOW;
 use spur_core::workout::Plan;
 
+#[test]
+fn a_named_lookup_reuses_zwifts_catalog_until_an_archive_or_patch_changes() {
+    use crate::support::settle;
+    use spur::app::workouts::find_workout;
+    use std::fs;
+    let first = archive(&[("Workouts/a.xml", &shipped("First", "71"))]);
+    let (folder, places) = home("cached-shipped", &first);
+    let mut rt = launch(folder.storage().with_builtin(places.clone()), WINDOW);
+    let initial = std::ptr::from_ref(on_offer(&rt).own());
+    find_workout(&mut rt.state.workouts, Some("Some missing workout".into()));
+    settle(&mut rt);
+    assert_eq!(initial, std::ptr::from_ref(on_offer(&rt).own()));
+    let patch = places.patched.join("added");
+    assert!(fs::write(&patch, shipped("Downloaded", "72")).is_ok());
+    find_workout(&mut rt.state.workouts, Some("Downloaded".into()));
+    settle(&mut rt);
+    assert!(on_offer(&rt).find_id("72").is_some());
+    assert!(on_offer(&rt).find_id("71").is_some());
+    assert!(fs::remove_file(patch).is_ok());
+    find_workout(&mut rt.state.workouts, Some("Downloaded".into()));
+    settle(&mut rt);
+    assert!(on_offer(&rt).find_id("72").is_none());
+    let next = archive(&[("Workouts/b.xml", &shipped("Second", "73"))]);
+    assert!(fs::write(&places.archive, next).is_ok());
+    find_workout(&mut rt.state.workouts, Some("Second".into()));
+    settle(&mut rt);
+    assert!(on_offer(&rt).find_id("73").is_some());
+    assert!(on_offer(&rt).find_id("71").is_none());
+}
+
 // why: most riders have no workout files of their own, so the workouts Zwift ships must be read whether or not the folder is there.
 #[test]
 fn the_workouts_zwift_ships_are_read_even_with_no_folder_of_the_riders() {

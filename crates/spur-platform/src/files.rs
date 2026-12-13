@@ -1,9 +1,30 @@
 use std::{
     fs,
     io::{Error, Read},
-    os::unix::fs::OpenOptionsExt,
+    os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
 };
+
+// why: the file may be patched in place or atomically replaced between reads. Use both the file identity and its change time, including subsecond updates.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Revision {
+    device: u64,
+    inode: u64,
+    len: u64,
+    changed: (i64, i64),
+    modified: (i64, i64),
+}
+
+pub fn revision(path: &Path) -> Option<Revision> {
+    let meta = fs::symlink_metadata(path).ok()?;
+    meta.is_file().then(|| Revision {
+        device: meta.dev(),
+        inode: meta.ino(),
+        len: meta.len(),
+        changed: (meta.ctime(), meta.ctime_nsec()),
+        modified: (meta.mtime(), meta.mtime_nsec()),
+    })
+}
 
 // why: the workout database is one small member of a much larger app resource. Let the worker seek to just that member. A link or pipe in its place must never take the worker elsewhere or stall it.
 pub fn open_regular(path: &Path, max_bytes: u64) -> Option<fs::File> {

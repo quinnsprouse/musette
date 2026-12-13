@@ -54,6 +54,15 @@ fn the_exact_title_is_requested_and_a_manual_retry_preserves_the_clock() {
 
 #[test]
 fn a_late_partner_lookup_replays_a_skip_then_a_pause_from_the_opening_batch() {
+    assert_replay(false);
+}
+
+#[test]
+fn the_start_can_arrive_in_another_batch_while_the_name_is_still_being_resolved() {
+    assert_replay(true);
+}
+
+fn assert_replay(split: bool) {
     let folder = Folder::new("library-pause-skip");
     let lines = [
         (0, NAME_LINE),
@@ -61,11 +70,19 @@ fn a_late_partner_lookup_replays_a_skip_then_a_pause_from_the_opening_batch() {
         (6, "Trying to skip workout section"),
         (16, "PAUSE WORKOUT REQUEST"),
     ];
-    folder.write("Log.txt", &log(ago(60), &lines));
+    let start = ago(60);
+    let (first, rest) = lines.split_at(if split { 1 } else { lines.len() });
+    folder.write("Log.txt", &log(start, first));
     let mut overlay = reading(&folder);
     let asks = counted(&mut overlay);
     let mut tx = Tx::default();
     overlay.offer_workouts(SOURCE, listed(&[]), &mut tx);
+    if split {
+        for &(offset, line) in rest {
+            append(&folder, start.saturating_add(offset), line);
+        }
+        overlay.read_log(&mut tx);
+    }
     assert_eq!(asks.load(Ordering::Relaxed), 1);
     overlay.offer_workouts(SOURCE, listed(&[(NAMED, &timed(NAMED))]), &mut tx);
     assert!(matches!(
