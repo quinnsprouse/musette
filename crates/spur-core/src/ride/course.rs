@@ -119,7 +119,9 @@ impl Ride {
             LogLine::ResumeRequested => {
                 let wall = self.early(stamp);
                 self.stop = StopTracker::default();
-                if let Stage::Workout(clock) = &mut self.stage {
+                if let Stage::Workout(clock) | Stage::Before { clock: Some(clock) } =
+                    &mut self.stage
+                {
                     clock.resume(wall);
                 }
             }
@@ -147,7 +149,7 @@ impl Ride {
         let from = stamp.saturating_add(1_000).min(arrived.max(stamp));
         let open = self.stop_hold(arrived).filter(|hold| hold.is_open());
         self.stop = StopTracker::default();
-        let Stage::Workout(clock) = &mut self.stage else {
+        let (Stage::Workout(clock) | Stage::Before { clock: Some(clock) }) = &mut self.stage else {
             return;
         };
         if let Some(hold) = open {
@@ -160,6 +162,10 @@ impl Ride {
     }
 
     fn log_finish(&mut self, stamp: u64) {
+        if matches!(self.stage, Stage::Before { clock: Some(_) }) {
+            self.stage = Stage::Free;
+            return;
+        }
         let (Stage::Workout(clock), Some(workout)) = (&self.stage, self.timed()) else {
             return;
         };

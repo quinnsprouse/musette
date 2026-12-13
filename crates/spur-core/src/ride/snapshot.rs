@@ -8,6 +8,9 @@ use std::sync::Arc;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Snapshot {
     pub phase: Phase,
+    // why: the window may supply just the current block and missing live watts. Neither is a recorded sensor event or a substitute for a plan.
+    pub interval: Option<crate::zwift_hud::Interval>,
+    pub window_power: bool,
     pub power: Shown,
     pub heart_rate: Shown,
     pub heart_zone: Option<HrZone>,

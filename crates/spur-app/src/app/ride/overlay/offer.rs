@@ -63,7 +63,12 @@ impl Overlay {
             Offer::Nothing | Offer::PutAway(_) => None,
         };
         let peeking = self.ride.peeking();
-        showing.filter(|_| !self.snapshot.hidden && !peeking && idle(&self.snapshot.phase))
+        showing.filter(|_| {
+            self.snapshot.interval.is_none()
+                && !self.snapshot.hidden
+                && !peeking
+                && idle(&self.snapshot.phase)
+        })
     }
 
     // why: the one place the offer changes. The menu gains or loses its row at once, and a notice that comes or goes on a face that did not change is a change within the pill, so the glass takes its in-place spring.

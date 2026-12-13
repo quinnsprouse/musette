@@ -50,3 +50,22 @@ fn glass_is_left_alone_off_the_main_thread() {
 fn a_made_up_app_is_not_running() {
     assert!(!is_running(MADE_UP));
 }
+
+#[test]
+fn a_bare_executable_is_detected_even_without_a_workspace_entry() {
+    use std::sync::OnceLock;
+    static NAME: OnceLock<String> = OnceLock::new();
+    static PROGRAMS: OnceLock<[&str; 1]> = OnceLock::new();
+    let name = NAME.get_or_init(|| {
+        std::env::current_exe()
+            .ok()
+            .and_then(|path| path.file_name().map(|s| s.to_string_lossy().into_owned()))
+            .unwrap_or_default()
+    });
+    assert!(!name.is_empty());
+    let programs = PROGRAMS.get_or_init(|| [name.as_str()]);
+    assert!(is_running(Wanted {
+        programs,
+        ..MADE_UP
+    }));
+}

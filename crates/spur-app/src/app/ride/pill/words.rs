@@ -47,7 +47,7 @@ pub fn numbers_only(why: &NumbersOnly) -> &'static str {
         NumbersOnly::CannotFollow { reason, .. } => match reason {
             NumbersOnlyReason::DistanceBlock => "Can't time a distance workout",
             NumbersOnlyReason::RouteBased => "Can't time a route workout",
-            NumbersOnlyReason::NotFound => "Can't find this workout",
+            NumbersOnlyReason::NotFound => "No local workout file",
             NumbersOnlyReason::Unsupported => "Can't read this workout yet",
         },
     }

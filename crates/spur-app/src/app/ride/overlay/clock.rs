@@ -18,6 +18,7 @@ impl Overlay {
             .chain(replay)
             .chain(scripted)
             .chain(launch)
+            .chain(self.window.wake())
             .min();
         let mut wait = due.map(|due| Duration::from_millis(due.saturating_sub(now_ms)));
         let log = match &self.log {

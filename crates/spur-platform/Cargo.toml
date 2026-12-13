@@ -15,6 +15,10 @@ dispatch2 = { workspace = true, features = ["std", "block2", "objc2"] }
 libc.workspace = true
 objc2-core-bluetooth = { workspace = true, features = ["std", "bitflags", "dispatch2", "CBAdvertisementData", "CBAttribute", "CBCentralManager", "CBCharacteristic", "CBManager", "CBPeer", "CBPeripheral", "CBService", "CBUUID"] }
 objc2-service-management = { workspace = true, features = ["std", "objc2", "objc2-foundation", "SMAppService"] }
+objc2-core-foundation = { workspace = true, features = ["std", "CFCGTypes"] }
+objc2-core-graphics = { workspace = true, features = ["std", "CGImage", "CGWindow"] }
+objc2-screen-capture-kit = { workspace = true, features = ["std", "SCScreenshotManager", "SCStream", "SCShareableContent", "block2", "libc", "objc2-core-foundation", "objc2-core-graphics"] }
+objc2-vision = { workspace = true, features = ["std", "VNObservation", "VNRecognizeTextRequest", "VNRequest", "VNRequestHandler", "VNTypes", "objc2-core-foundation", "objc2-core-graphics"] }
 
 [dev-dependencies]
 objc2-foundation = { workspace = true, features = ["std", "NSDate", "NSGeometry", "NSRunLoop", "NSString"] }

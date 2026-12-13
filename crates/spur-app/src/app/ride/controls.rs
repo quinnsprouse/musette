@@ -56,10 +56,29 @@ pub fn chosen(id: &str, targets: &Targets) {
         Some(Choice::Spot(spot)) => move_pill(&targets.window, spot),
         Some(Choice::Scan) => live::scan(targets.sensors.as_ref(), &targets.overlay, true),
         Some(Choice::StopScan) => live::scan(targets.sensors.as_ref(), &targets.overlay, false),
+        Some(Choice::ReadWindow) => read_window(targets, true),
+        Some(Choice::StopWindow) => read_window(targets, false),
+        Some(Choice::Access(pane)) => {
+            if !spur_platform::apps::open_access(pane) {
+                log::event("menu", "could not open System Settings");
+            }
+        }
         Some(Choice::Update) => update(&targets.overlay),
         Some(Choice::Check) => check_updates(&targets.window),
         Some(Choice::Settings) => open_settings(&targets.window),
         Some(Choice::Quit) => targets.window.quit(),
         None => log::event("menu", format_args!("no row has the id {id}")),
     }
+}
+
+fn read_window(targets: &Targets, enabled: bool) {
+    if enabled {
+        spur_platform::window_text::request_access();
+    }
+    targets
+        .window
+        .update(move |s, _| s.preferences.set(super::window::READ_WINDOW, enabled));
+    targets
+        .overlay
+        .update_if(move |s, tx| s.enable_window(enabled, tx));
 }

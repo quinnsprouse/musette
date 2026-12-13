@@ -6,7 +6,7 @@ use crate::app::ride::now_ms;
 use crate::log;
 use rune::Tx;
 use spur_core::ride::{BarRequest, Event, OverlayRequest, Sensor};
-use spur_platform::sensors::{Reading, SensorEvent};
+use spur_platform::sensors::{Radio, Reading, SensorEvent};
 use spur_platform::status_item::MenuEntry;
 
 // why: the live half of the overlay's state: Bluetooth readings through the source rule, the rider's controls, the journal and the menu-bar item.
@@ -17,6 +17,8 @@ impl Overlay {
             plan: self.ride.plan(),
             spot: self.spot,
             sensors: self.sensors,
+            radio: self.radio,
+            window: self.window.state,
             update: self.offered(),
             offset_s,
         }
@@ -92,7 +94,13 @@ impl Overlay {
         match event {
             SensorEvent::Radio(radio) => {
                 log::event("sensors", format_args!("Bluetooth is {radio:?}"));
-                false
+                self.radio = Some(radio);
+                if radio != Radio::PoweredOn {
+                    for event in self.feeds.release(now_ms()) {
+                        self.apply(event);
+                    }
+                }
+                self.refresh(now_ms(), tx)
             }
             SensorEvent::Seen(device) => {
                 self.feeds.seen(&device);

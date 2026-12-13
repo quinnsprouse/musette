@@ -1,5 +1,5 @@
 use super::translate::{Offer, Untranslated, translate};
-use spur_core::ride::{Event, PerSensor, Sensor};
+use spur_core::ride::{Event, PerSensor, Sensor, THREE_SECOND_MS};
 use spur_core::sensor::{CadenceMeter, CadenceUpdate};
 use spur_platform::sensors::characteristic::INDOOR_BIKE_DATA;
 use spur_platform::sensors::{Device, MAX_DEVICES, Reading};
@@ -21,11 +21,17 @@ pub struct DeviceRow {
     pub connected: bool,
 }
 
-// why: the source rule, one source per number, so two devices never take turns on the pill. (1) Per number, the first source to send it is kept until its device disconnects or Musette lets go. (2) On the same device, a dedicated characteristic (Cycling Power 2A63, Heart Rate 2A37, Speed and Cadence 2A5B) takes the number over from Indoor Bike Data 2AD2, because a trainer sends power on both and the dedicated one is the power meter's own. (3) A trainer's target notice counts from the device feeding power, or from any device while none is.
+// why: after a full averaging window without a reading, another live stream may take over without mixing two meters' watts. An explicit choice has no timeout.
+#[derive(Debug)]
+struct Claim {
+    source: Source,
+    last_ms: Option<u64>,
+}
+
 #[derive(Debug, Default)]
 pub struct Feeds {
     devices: Vec<DeviceRow>,
-    sources: PerSensor<Option<Source>>,
+    sources: PerSensor<Option<Claim>>,
     meter: CadenceMeter,
     malformed: u64,
 }
@@ -36,7 +42,7 @@ impl Feeds {
     }
 
     pub fn source(&self, sensor: Sensor) -> Option<&Source> {
-        self.sources.get(sensor).as_ref()
+        self.sources.get(sensor).as_ref().map(|claim| &claim.source)
     }
 
     pub fn malformed(&self) -> u64 {
@@ -48,23 +54,38 @@ impl Feeds {
         if sensor == Sensor::Cadence {
             self.meter.reset();
         }
-        *self.sources.get_mut(sensor) = source;
+        *self.sources.get_mut(sensor) = source.map(|source| Claim {
+            source,
+            last_ms: None,
+        });
     }
 
-    fn claim(&mut self, sensor: Sensor, offered: &Source) -> bool {
-        let takes = match self.sources.get_mut(sensor) {
-            None => true,
-            Some(held) if held == offered => return true,
-            Some(held) => {
-                held.device == offered.device
-                    && held.characteristic == INDOOR_BIKE_DATA
-                    && offered.characteristic != INDOOR_BIKE_DATA
+    fn claim(&mut self, sensor: Sensor, offered: &Source, at_ms: u64) -> bool {
+        if let Some(held) = self.sources.get_mut(sensor) {
+            let Some(last) = held.last_ms else {
+                return held.source == *offered;
+            };
+            if at_ms < last {
+                return false;
             }
-        };
-        if takes {
-            self.choose(sensor, Some(offered.clone()));
+            if held.source == *offered {
+                return true;
+            }
+            let dedicated = held.source.device == offered.device
+                && held.source.characteristic == INDOOR_BIKE_DATA
+                && offered.characteristic != INDOOR_BIKE_DATA;
+            if !dedicated && at_ms.saturating_sub(last) < THREE_SECOND_MS {
+                return false;
+            }
         }
-        takes
+        if sensor == Sensor::Cadence {
+            self.meter.reset();
+        }
+        *self.sources.get_mut(sensor) = Some(Claim {
+            source: offered.clone(),
+            last_ms: Some(at_ms),
+        });
+        true
     }
 
     pub fn seen(&mut self, device: &Device) {
@@ -128,12 +149,10 @@ impl Feeds {
                 Offer::Power(watts) => (Sensor::Power, Some(watts)),
                 Offer::HeartRate(bpm) => (Sensor::HeartRate, Some(bpm)),
                 Offer::Cadence(rpm) => (Sensor::Cadence, Some(rpm)),
-                Offer::Crank(crank) => (Sensor::Cadence, self.crank_rpm(&from, crank)),
+                Offer::Crank(crank) => (Sensor::Cadence, self.crank_rpm(&from, crank, at_ms)),
                 Offer::Target(watts) => {
                     if self
-                        .sources
-                        .power
-                        .as_ref()
+                        .source(Sensor::Power)
                         .is_none_or(|power| power.device == from.device)
                     {
                         events.push(Event::TrainerTarget { watts, at_ms });
@@ -141,7 +160,14 @@ impl Feeds {
                     continue;
                 }
             };
-            if let Some(value) = value.filter(|_| self.claim(sensor, &from)) {
+            if let Some(value) = value.filter(|_| self.claim(sensor, &from, at_ms)) {
+                if let Some(Claim {
+                    last_ms: Some(last),
+                    ..
+                }) = self.sources.get_mut(sensor)
+                {
+                    *last = at_ms;
+                }
                 events.push(Event::Reading {
                     sensor,
                     value,
@@ -153,8 +179,13 @@ impl Feeds {
     }
 
     // why: a crank count only means something against the previous one from the same source, so only the source feeding cadence moves the meter.
-    fn crank_rpm(&mut self, from: &Source, crank: spur_core::sensor::CrankData) -> Option<u32> {
-        if !self.claim(Sensor::Cadence, from) {
+    fn crank_rpm(
+        &mut self,
+        from: &Source,
+        crank: spur_core::sensor::CrankData,
+        at_ms: u64,
+    ) -> Option<u32> {
+        if !self.claim(Sensor::Cadence, from, at_ms) {
             return None;
         }
         match self.meter.update(crank) {

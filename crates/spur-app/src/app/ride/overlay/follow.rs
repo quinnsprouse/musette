@@ -3,7 +3,7 @@ use crate::app::ride::journal::Entry;
 use crate::app::ride::library::{Finder, Library, name_key};
 use crate::app::ride::log::{Note, Told};
 use rune::Tx;
-use spur_core::ride::Event;
+use spur_core::ride::{Event, LogLine};
 use spur_core::workout::{NumbersOnlyReason, Plan};
 use std::sync::Arc;
 
@@ -21,7 +21,8 @@ pub const WORKOUTS_WAIT_MS: u64 = 2_000;
 // why: how the overlay asks for the workouts to be read again. It runs on the main thread and only starts the read; the answer comes back through `offer_workouts`.
 pub type AskForWorkouts = Arc<dyn Fn() + Send + Sync>;
 
-// why: how many workouts the overlay remembers asking for. Each is asked for once, so one that can never be found costs one read; past this the oldest is forgotten.
+// why: Zwift may still be writing the file when it logs the name. Try once more after the initial read, then stop for in-memory workouts.
+const FILE_GRACE_MS: u64 = 10_000;
 pub const MAX_ASKED: usize = 16;
 
 // why: which workout the overlay follows and why: what Zwift named, and where to find it. Nothing else decides the plan.
@@ -30,8 +31,10 @@ pub(super) struct Follow {
     logged: Logged,
     // why: the number on the last start line, dropped when Zwift names a different workout, so the number of the workout before is never asked for the one after.
     started: Option<String>,
+    finished: bool,
     library: Library,
     wait_until: Option<u64>,
+    retry: Option<u64>,
     ask: Option<AskForWorkouts>,
     asked: Vec<String>,
 }
@@ -54,16 +57,16 @@ impl Follow {
     }
 
     fn knows_a_workout(&self) -> bool {
-        self.logged.name.is_some() || self.started.is_some()
+        !self.finished && (self.logged.name.is_some() || self.started.is_some())
     }
 
     pub(super) fn waits(&self) -> Option<u64> {
-        self.wait_until
+        self.wait_until.or(self.retry)
     }
 
     // why: the workout Zwift named or started that nothing on offer has, under the name it is remembered by: its name, or its number when the log gave no name. None before the first offer, when there is nothing yet to have missed it.
     fn missing(&self) -> Option<String> {
-        if self.library.is_empty() || self.wait_until.is_some() {
+        if self.finished || self.library.is_empty() || self.wait_until.is_some() {
             return None;
         }
         let started = self.started.as_deref();
@@ -77,21 +80,27 @@ impl Follow {
         }
     }
 
-    // why: a workout made in Zwift a minute ago is in no list read before it, so the list is read again, once for each such workout.
-    fn ask_if_missing(&mut self) {
+    fn ask_if_missing(&mut self, now: u64) {
         let Some(missing) = self.missing() else {
+            self.retry = None;
+            return;
+        };
+        let Some(ask) = &self.ask else {
             return;
         };
         if self.asked.contains(&missing) {
-            return;
+            if self.retry.is_none_or(|due| now < due) {
+                return;
+            }
+            self.retry = None;
+        } else {
+            if self.asked.len() >= MAX_ASKED {
+                self.asked.remove(0);
+            }
+            self.asked.push(missing);
+            self.retry = Some(now.saturating_add(FILE_GRACE_MS));
         }
-        if self.asked.len() >= MAX_ASKED {
-            self.asked.remove(0);
-        }
-        self.asked.push(missing);
-        if let Some(ask) = &self.ask {
-            ask();
-        }
+        ask();
     }
 }
 
@@ -120,7 +129,7 @@ impl Overlay {
         if self.follow.knows_a_workout() {
             self.follow_plan(now);
         }
-        self.follow.ask_if_missing();
+        self.follow.ask_if_missing(now);
         self.refresh(now, tx)
     }
 
@@ -133,6 +142,7 @@ impl Overlay {
     // why: Zwift's game has just launched, so a workout made since the last read is found before the rider starts it. A new session of Zwift also forgets which workouts were asked for.
     pub fn zwift_launched(&mut self) -> bool {
         self.follow.asked.clear();
+        self.follow.retry = None;
         if let Some(ask) = &self.follow.ask {
             ask();
         }
@@ -170,6 +180,7 @@ impl Overlay {
         let follows = matches!(entry, Entry::WorkoutName { .. } | Entry::WorkoutHash { .. });
         self.note(stamp_s.saturating_mul(1_000), &entry);
         if follows {
+            self.follow.finished = false;
             self.follow_plan(now_ms);
         }
     }
@@ -196,9 +207,20 @@ impl Overlay {
         for told in read.told {
             match told {
                 Told::Note(note) => self.noted(note, now_ms),
-                Told::Event(event) => self.apply(event),
+                Told::Event(event) => {
+                    if matches!(
+                        event,
+                        Event::Log {
+                            line: LogLine::WorkoutFinished,
+                            ..
+                        }
+                    ) {
+                        self.follow.finished = true;
+                    }
+                    self.apply(event);
+                }
             }
         }
-        self.follow.ask_if_missing();
+        self.follow.ask_if_missing(now_ms);
     }
 }

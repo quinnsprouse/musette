@@ -6,7 +6,7 @@ It needs:
 
 - macOS 26 or later.
 - Zwift running on the same Mac. Musette reads Zwift's log and the workout files in `~/Documents/Zwift/Workouts`.
-- A trainer and a heart-rate strap on Bluetooth. Musette joins the sensors Zwift has connected and never connects to one first.
+- Bluetooth for direct readings from a trainer or heart-rate strap. Musette joins sensors Zwift has already connected. It can also read live watts from the Zwift workout display.
 
 ## Status
 
@@ -31,7 +31,15 @@ cargo run -- --replay demo
 
 `cargo run -- --replay demo` plays a scripted ride through the overlay, on the real clock. `cargo run` alone starts a live launch, which waits for Zwift. Bluetooth starts only inside the signed app that `cargo xtask bundle` makes. That app is built without the developer's modes: it reads no flag, so `--replay` and `--bench` work only from `cargo run`.
 
-You never choose a workout in Musette. The overlay follows the workout you start in Zwift, whether it is one of your own workout files or one of the workouts Zwift ships. Musette reads both again each time Zwift launches, and once more when Zwift starts a workout it has not seen. A few of Zwift's workouts have blocks Musette does not read yet; for those it shows your numbers without the plan.
+You choose your workout in Zwift. Musette looks for its plan in Zwift's built-in workouts and your local workout folders. It checks again when a missing workout starts and gives late downloads a second chance.
+
+### When Zwift has the workout but Musette has no plan
+
+Some synced workouts, including TrainerRoad rides, may have no local workout file. Choose **Read Zwift window for missing intervals and watts…** from Musette’s menu bar icon. Allow Screen Recording if macOS asks and reopen Musette if prompted. Leave the workout display on in Zwift and keep its window open. A movie can cover it.
+
+This option is off by default. Musette reads only Zwift’s game window on your Mac and discards each image after reading it. Choose **Stop reading Zwift window** to turn it off. The pill can show a countdown and target without a full plan. Open it to see the workout name and remaining time when available. A missing plan has no upcoming block chart.
+
+Fresh Bluetooth power takes priority, including zero. When it is missing, Musette can use the large live wattage displayed during a workout. A pause can hide that number. Musette leaves power blank if it cannot read a current value. Targets and averages never stand in for live power.
 
 You never type your FTP either. Zwift sets each target as a share of it, so Musette works it out from the targets, from the first one Zwift sets, and keeps it for the next ride. If you type your own in Settings, yours is used until you clear it.
 

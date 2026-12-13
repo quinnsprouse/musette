@@ -5,6 +5,7 @@ use spur_core::ride::{Phase, RiderAction, Snapshot, Trim, WorkoutView};
 use spur_core::workout::Plan;
 use spur_platform::status_item::{MenuEntry, MenuItem, Modifier, SubEntry};
 
+mod sources;
 mod status;
 pub use status::{Status, card, status};
 
@@ -84,6 +85,9 @@ pub enum Choice {
     Spot(Spot),
     Scan,
     StopScan,
+    ReadWindow,
+    StopWindow,
+    Access(spur_platform::apps::Access),
     Update,
     Check,
     Settings,
@@ -118,6 +122,7 @@ pub fn choice(id: &str) -> Option<Choice> {
         CHECK_ROW => Some(Choice::Check),
         "settings" => Some(Choice::Settings),
         "quit" => Some(Choice::Quit),
+        _ if let Some(action) = sources::choice(id) => Some(action),
         _ => spot()
             .map(Choice::Spot)
             .or_else(|| control().map(Choice::Control)),
@@ -129,6 +134,8 @@ pub struct MenuInput<'a> {
     pub plan: &'a Plan,
     pub spot: Spot,
     pub sensors: SensorsState,
+    pub radio: Option<spur_platform::sensors::Radio>,
+    pub window: super::window::WindowState,
     // why: the newer version the update checker found, or none.
     pub update: Option<Version>,
     pub offset_s: i32,
@@ -152,7 +159,9 @@ pub fn available(control: Control, input: &MenuInput<'_>) -> bool {
     match control {
         Control::Overlay => true,
         Control::Bar => !snapshot.hidden && !quiet(&snapshot.phase),
-        Control::Start => input.plan.workout().is_some() && view.is_none(),
+        Control::Start => {
+            snapshot.interval.is_none() && input.plan.workout().is_some() && view.is_none()
+        }
         Control::Next | Control::Ahead | Control::Back => view.is_some(),
         Control::Previous => view.is_some_and(|view| view.block > 0),
         Control::Confirm => {
@@ -226,9 +235,9 @@ pub fn describe(input: &MenuInput<'_>) -> Vec<MenuEntry> {
             title: "Position".to_owned(),
             entries: spots,
         },
-        MenuEntry::Item(scan_row(input.sensors)),
-        MenuEntry::Separator,
     ]);
+    sources::append(&mut entries, input);
+    entries.push(MenuEntry::Separator);
     // why: the row stays for as long as a newer version is known, during a workout and after Later, so the pill's notice is never the only way to update. With none known, the same place offers to look for one, in a build that has somewhere to look.
     let update = match input.update {
         Some(version) => Some(MenuItem::new(UPDATE_ROW, &words::update_to(version))),

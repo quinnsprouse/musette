@@ -66,6 +66,25 @@ fn a_workout_on_offer_asks_for_nothing() {
     assert_eq!(asks.load(Ordering::Relaxed), 0);
 }
 
+#[test]
+fn a_delayed_download_gets_one_bounded_retry_without_another_log_line() {
+    let folder = Folder::new("ride-ask-delayed");
+    folder.write("Log.txt", &log(ago(40), &[(0, NAME_LINE), (9, START_LINE)]));
+    let mut overlay = reading(&folder);
+    let asks = counted(&mut overlay);
+    let mut tx = Tx::default();
+    overlay.offer_workouts(SOURCE, listed(&[]), &mut tx);
+    let now = overlay.taken_ms();
+    assert_eq!(asks.load(Ordering::Relaxed), 1);
+    overlay.tick(now.saturating_add(11_000));
+    assert_eq!(asks.load(Ordering::Relaxed), 2);
+    overlay.tick(now.saturating_add(80_000));
+    assert_eq!(asks.load(Ordering::Relaxed), 2);
+    let plan = timed(NAMED);
+    overlay.offer_workouts(SOURCE, listed(&[(NAMED, &plan)]), &mut tx);
+    assert_eq!(overlay.ride().plan(), &plan);
+}
+
 // why: the first read is already on its way at launch, so a workout named before its answer has not been missed by anything yet.
 #[test]
 fn nothing_is_asked_for_before_the_first_workouts_arrive() {

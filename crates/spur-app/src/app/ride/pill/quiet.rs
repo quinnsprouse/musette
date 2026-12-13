@@ -175,7 +175,7 @@ fn content(
             tokens::PILL_GAP
         }
     };
-    if let Some(note) = face.note {
+    if let Some(note) = face.note.as_deref() {
         parts.push((divider(tokens::PILL_DIVIDER, ink), room(&parts)));
         parts.push((note_words(note, ink), tokens::PILL_GAP));
     }

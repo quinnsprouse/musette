@@ -71,9 +71,9 @@ fn follow_screen(handle: &Handle) -> Option<ScreenWatch> {
 }
 
 // why: Zwift starting lets Musette join its sensors and has the workouts read again; Zwift ending lets every sensor go, so the trainer is free and advertising for its next launch.
-fn follow_zwift(handle: &Handle, sensors: Option<SensorsLink>) -> Option<AppWatch> {
+fn follow_zwift(handle: &Handle, sensors: Option<SensorsLink>, running: bool) -> Option<AppWatch> {
     let handle = handle.clone();
-    AppWatch::new(ZWIFT, move |event| {
+    AppWatch::following(ZWIFT, running, move |event| {
         live::zwift_changed(sensors.as_ref(), &handle, event);
         send(&handle, zwift_event(event));
         if matches!(event, AppEvent::Launched) {
@@ -174,13 +174,16 @@ pub fn install<S: 'static>(
     };
     // why: the panel is made down. The overlay raises it itself, a beat after launch, so the pill is seen arriving (`presence.rs` in `overlay/`).
     let handle = app.overlay(configured(settings.spot, state.screen()), state);
+    if live {
+        super::window::attach(&handle, settings.read_window);
+    }
     let sensors = live
         .then(|| live::start_sensors(&handle, running))
         .flatten();
     let sources = Sources {
         _log: live.then(|| follow_log(&handle)).flatten(),
         _zwift: live
-            .then(|| follow_zwift(&handle, sensors.clone()))
+            .then(|| follow_zwift(&handle, sensors.clone(), running))
             .flatten(),
         _screen: follow_screen(&handle),
         sensors,

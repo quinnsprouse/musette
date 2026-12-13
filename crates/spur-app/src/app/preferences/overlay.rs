@@ -214,6 +214,7 @@ pub fn ride_settings(preferences: &Preferences) -> ride::Settings {
     ride::Settings {
         config,
         spot: preferences.get(POSITION).spot(),
+        read_window: preferences.get(ride::READ_WINDOW),
     }
 }
 

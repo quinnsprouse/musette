@@ -241,3 +241,5 @@ fn the_device_list_is_bounded() {
     }
     assert_eq!(feeds.devices().len(), MAX_DEVICE_ROWS);
 }
+
+mod recovery;

@@ -80,7 +80,7 @@ pub struct Kind {
     pub estimated: bool,
     pub numbers: Option<[Presence; 2]>,
     pub nudge: bool,
-    pub note: Option<&'static str>,
+    pub note: Option<String>,
     pub bar: Option<BarKind>,
 }
 
@@ -97,7 +97,7 @@ impl Kind {
                 .as_ref()
                 .map(|(power, heart)| [Presence::of(power), Presence::of(heart)]),
             nudge: face.nudge.is_some(),
-            note: face.note,
+            note: face.note.clone(),
             bar: face.bar.as_ref().map(BarKind::of),
         }
     }

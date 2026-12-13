@@ -8,11 +8,12 @@ use crate::{
 };
 use spur_core::workout::Plan;
 use spur_platform::files::{self, Listed, Unread};
-use std::{io::ErrorKind, path::Path, sync::Arc};
+use std::{collections::VecDeque, io::ErrorKind, path::Path, sync::Arc};
 
 // why: Zwift makes one folder per account number; a handful is plenty, and the cap stops a strange folder from holding a worker.
 pub const MAX_FOLDERS: usize = 8;
 pub const MAX_FILES: usize = 500;
+const MAX_SUBFOLDERS: usize = 64;
 // why: how many names a folder's listing is read for before it gives up, files that aren't workouts included.
 pub const MAX_NAMES_PER_FOLDER: usize = 2_000;
 pub const MAX_FILE_BYTES: usize = MAX_TEXT_BYTES;
@@ -106,17 +107,31 @@ fn workout(file: &Listed) -> Option<(Arc<str>, Plan)> {
 pub(super) fn read(root: &Path, cancel: &Cancel) -> Option<Names> {
     let mut found = Vec::new();
     let mut read: usize = 0;
+    let mut remaining = MAX_SUBFOLDERS;
     for place in places(root) {
-        let files = listing(&place.path);
-        for file in files.iter().filter(|file| is_workout(&file.name)) {
+        let mut folders = VecDeque::from([place.path]);
+        while let Some(folder) = folders.pop_front() {
             if cancel.is_cancelled() {
                 return None;
             }
             if read >= MAX_FILES {
                 break;
             }
-            read = read.saturating_add(1);
-            found.extend(workout(file));
+            for file in listing(&folder) {
+                if file.is_folder && remaining > 0 {
+                    folders.push_back(file.path);
+                    remaining = remaining.saturating_sub(1);
+                } else if !file.is_folder && is_workout(&file.name) {
+                    if cancel.is_cancelled() {
+                        return None;
+                    }
+                    read = read.saturating_add(1);
+                    found.extend(workout(&file));
+                    if read >= MAX_FILES {
+                        break;
+                    }
+                }
+            }
         }
     }
     let named = found.iter().map(|(name, plan)| (&**name, plan.clone()));

@@ -83,7 +83,12 @@ pub fn scan(sensors: Option<&SensorsLink>, handle: &Handle, on: bool) {
         return;
     }
     if on {
-        with_sensors(sensors, Sensors::scan);
+        with_sensors(sensors, |sensors| {
+            if sensors.is_released() {
+                sensors.resume();
+            }
+            sensors.scan();
+        });
         set_state(handle, SensorsState::Scanning);
     } else {
         with_sensors(sensors, Sensors::stop_scan);

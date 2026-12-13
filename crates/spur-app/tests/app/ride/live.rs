@@ -68,7 +68,14 @@ fn the_overlay_starts_with_the_saved_settings() {
         ..Config::default()
     };
     for spot in SPOTS {
-        let overlay = opening(Settings { config, spot }, 1_000);
+        let overlay = opening(
+            Settings {
+                config,
+                spot,
+                read_window: false,
+            },
+            1_000,
+        );
         assert_eq!(overlay.spot(), spot);
         assert_eq!(*overlay.ride().config(), config);
     }

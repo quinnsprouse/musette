@@ -201,6 +201,33 @@ fn of_numbers(snapshot: &Snapshot, why: &NumbersOnly) -> Sheet {
         NumbersOnly::CannotFollow { name, .. } => name.to_string(),
         NumbersOnly::NoPlan | NumbersOnly::NotStarted => words::RIDING.to_owned(),
     };
+    if let Some(interval) = snapshot.interval {
+        let activity = match interval.instruction {
+            spur_core::zwift_hud::Instruction::WarmUp => "Warmup",
+            spur_core::zwift_hud::Instruction::CoolDown => "Cooldown",
+            spur_core::zwift_hud::Instruction::Interval => "Interval",
+        };
+        let line = interval
+            .workout_left_s
+            .map(|seconds| vec![strong(spur_core::clock_text::time_left(u64::from(seconds)))])
+            .unwrap_or_default();
+        return Sheet {
+            lead: Lead::Clock(Time::of(u64::from(interval.left_s))),
+            caption: caption(if interval.paused { PAUSED } else { activity }, name),
+            power: reading(
+                Number::of(snapshot.power),
+                words::per_target(interval.target_watts),
+            ),
+            heart: heart(snapshot),
+            cadence: reading(Number::of(snapshot.cadence), ""),
+            tail: Tail {
+                cells: Vec::new(),
+                line,
+            },
+            finish: false,
+            block: None,
+        };
+    }
     Sheet {
         lead: Lead::None,
         caption: caption(name, words::numbers_only(why)),

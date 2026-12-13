@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-// why: one name in a folder's listing. `is_folder` follows a link to what it points at.
+// why: only real folders and regular files belong in a workout search. Links can lead outside the library and opening pipes can hang a worker.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Listed {
     pub name: String,
@@ -18,11 +18,14 @@ pub fn list(folder: &Path, max: usize) -> Result<Vec<Listed>, Error> {
         .take(max)
         .filter_map(Result::ok)
         .filter_map(|item| {
-            let path = item.path();
+            let kind = item.file_type().ok()?;
+            if !kind.is_dir() && !kind.is_file() {
+                return None;
+            }
             Some(Listed {
                 name: item.file_name().into_string().ok()?,
-                is_folder: path.is_dir(),
-                path,
+                is_folder: kind.is_dir(),
+                path: item.path(),
             })
         })
         .collect();

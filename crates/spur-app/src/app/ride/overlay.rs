@@ -31,6 +31,7 @@ mod offer;
 mod presence;
 mod reach;
 mod roll;
+mod window;
 
 pub use clock::poll;
 use follow::Follow;
@@ -63,7 +64,9 @@ pub struct Overlay {
     replay: Option<Replay>,
     spot: Spot,
     feeds: Feeds,
+    window: super::window::WindowReader,
     sensors: SensorsState,
+    radio: Option<spur_platform::sensors::Radio>,
     follow: Follow,
     journal: Option<Journal>,
     showing: Option<Entry>,
@@ -112,7 +115,9 @@ impl Overlay {
             replay: None,
             spot: DEFAULT_SPOT,
             feeds: Feeds::default(),
+            window: super::window::WindowReader::default(),
             sensors: SensorsState::Unavailable,
+            radio: None,
             follow: Follow::default(),
             journal: None,
             showing: None,
@@ -208,6 +213,19 @@ impl Overlay {
         if let Some((at_ms, entry)) = journal::entry_for(&event) {
             self.note(at_ms, &entry);
         }
+        if matches!(
+            event,
+            Event::PlanChosen { .. }
+                | Event::PlanCleared { .. }
+                | Event::ZwiftDisconnected { .. }
+                | Event::Log {
+                    line: spur_core::ride::LogLine::WorkoutStarted
+                        | spur_core::ride::LogLine::WorkoutFinished,
+                    ..
+                }
+        ) {
+            self.window.reset();
+        }
         self.ride.apply(event);
     }
 
@@ -249,7 +267,8 @@ impl Overlay {
     }
 
     pub fn settle(&mut self, now_ms: u64) -> bool {
-        let snapshot = self.ride.snapshot(now_ms);
+        let mut snapshot = self.ride.snapshot(now_ms);
+        self.window.settle(&mut snapshot, now_ms);
         let (was, now) = (Face::of(&self.snapshot), Face::of(&snapshot));
         let changed = now != was;
         if changed {

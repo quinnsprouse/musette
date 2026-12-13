@@ -13,6 +13,7 @@ pub mod sensors;
 pub mod status_item;
 pub mod update;
 pub mod watch;
+pub mod window_text;
 
 use objc2_app_kit::{NSAppearance, NSWorkspace};
 

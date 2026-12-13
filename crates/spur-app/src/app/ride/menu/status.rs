@@ -20,6 +20,17 @@ fn ends_at(ends_at_ms: u64, offset_s: i32) -> String {
     clock_of_day(u16::try_from(minutes).unwrap_or(0))
 }
 
+fn interval_status(interval: spur_core::zwift_hud::Interval) -> String {
+    let state = if interval.paused {
+        "Paused"
+    } else {
+        "Interval"
+    };
+    let time = clock(u64::from(interval.left_s));
+    let target = interval.target_watts;
+    format!("{state} · {time} · target {target} W")
+}
+
 // why: two lines that say only what Musette knows, never more.
 pub fn status(input: &MenuInput<'_>) -> (String, String) {
     let name = plan_name(input.plan);
@@ -27,6 +38,12 @@ pub fn status(input: &MenuInput<'_>) -> (String, String) {
         name.clone()
             .unwrap_or_else(|| "No workout running".to_owned())
     };
+    if let Some(interval) = input.snapshot.interval {
+        return (
+            name.unwrap_or_else(|| "Zwift workout".to_owned()),
+            interval_status(interval),
+        );
+    }
     let text = |line: &str| line.to_owned();
     match &input.snapshot.phase {
         Phase::WaitingForZwift => (text("Waiting for Zwift"), chosen()),
@@ -38,7 +55,7 @@ pub fn status(input: &MenuInput<'_>) -> (String, String) {
             let why = match reason {
                 NumbersOnlyReason::DistanceBlock => "Numbers only: it has distance blocks",
                 NumbersOnlyReason::RouteBased => "Numbers only: it follows a route",
-                NumbersOnlyReason::NotFound => "Numbers only: Musette can't find it",
+                NumbersOnlyReason::NotFound => "No local plan · live readings still available",
                 NumbersOnlyReason::Unsupported => {
                     "Numbers only: Musette can't read this workout yet"
                 }
@@ -93,6 +110,14 @@ impl Default for Status {
 }
 
 fn following(input: &MenuInput<'_>) -> String {
+    if let Some(interval) = input.snapshot.interval {
+        let name = plan_name(input.plan).unwrap_or_else(|| "Zwift workout".to_owned());
+        return if interval.paused {
+            format!("{name}, paused")
+        } else {
+            format!("{name}, following Zwift’s display")
+        };
+    }
     let name = || plan_name(input.plan).unwrap_or_else(|| "No workout running".to_owned());
     match &input.snapshot.phase {
         Phase::WaitingForZwift | Phase::Reconnecting => String::new(),

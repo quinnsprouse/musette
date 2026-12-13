@@ -16,10 +16,17 @@ pub trait Finder: Send + Sync {
 // why: how many sources the overlay keeps. There is one today, the rider's Zwift folder with the workouts Zwift ships; one offered past the limit is not kept.
 pub const MAX_SOURCES: usize = 4;
 
-// why: two names are one workout when they differ only in case, or in the space around and between their words.
+// why: ignore spacing around a trailing signed level, but keep both the sign and all the digits. A base workout must never stand in for a variant.
 pub fn name_key(name: &str) -> String {
     let words: Vec<&str> = name.split_whitespace().collect();
-    words.join(" ").to_lowercase()
+    let key = words.join(" ").to_lowercase();
+    if let Some((base, level)) = key.rsplit_once('+') {
+        let level = level.trim();
+        if !level.is_empty() && level.bytes().all(|b| b.is_ascii_digit()) {
+            return format!("{} +{level}", base.trim_end());
+        }
+    }
+    key
 }
 
 // why: a source that already holds its workouts, each under its name; of two with one name the first is kept. It holds as many as its source read, which the source bounds.

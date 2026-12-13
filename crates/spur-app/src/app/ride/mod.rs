@@ -26,6 +26,7 @@ mod shell;
 mod sources;
 mod stories;
 mod translate;
+mod window;
 pub mod workout_file;
 
 pub use carry::{Carry, Settle, bounded, nearest};
@@ -81,6 +82,10 @@ pub use sources::screen;
 pub use sources::{Sources, ZWIFT, install, opening};
 pub use stories::{Fixture, STORIES, board_config, names, playground};
 pub use translate::{Offer, Untranslated, translate};
+pub use window::{
+    MAX_FRAME_AGE_MS, Observation, READ_WINDOW, Request as WindowRequest, RequestWindow,
+    WindowState, read_interval,
+};
 
 use rune::{AppHandle, OverlayHandle};
 use spur_core::ride::{Event, Sensor};
@@ -130,10 +135,11 @@ pub fn trainer_target(handle: &Handle, watts: u32) {
 pub struct Settings {
     pub config: spur_core::ride::Config,
     pub spot: Spot,
+    pub read_window: bool,
 }
 
 pub fn apply_settings(handle: &Handle, settings: Settings) {
-    let Settings { config, spot } = settings;
+    let Settings { config, spot, .. } = settings;
     // why: the strip moves only when the spot changed, so saving zones never nudges the pill.
     handle.update_if(move |s, tx| {
         s.set_spot(spot);

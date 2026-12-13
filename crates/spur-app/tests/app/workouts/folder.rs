@@ -100,6 +100,56 @@ fn a_file_with_no_name_inside_is_found_by_its_own() {
 }
 
 #[test]
+fn a_nested_variant_resolves_without_matching_the_base_or_another_level() {
+    let folder = Folder::new("workouts-nested");
+    put(
+        &folder,
+        &format!("{ACCOUNT}/Rides/TrainerRoad/Today.ZWO"),
+        &steady("Ericsson +2"),
+    );
+    put(
+        &folder,
+        &format!("{ROOT}/Downloaded/Partner/afternoon.zwo"),
+        &steady("Partner A"),
+    );
+    let rt = open(&folder);
+    let found = on_offer(&rt);
+    for name in ["Ericsson+2", "ericsson + 2", "Ericsson +2"] {
+        assert_eq!(name_of(found.find(name)).as_deref(), Some("Ericsson +2"));
+    }
+    for name in ["Ericsson", "Ericsson -2", "Ericsson +1", "Ericsson +20"] {
+        assert_eq!(found.find(name), None);
+    }
+    assert!(matches!(found.find("Partner A"), Some(Plan::Timed(_))));
+}
+
+#[test]
+fn linked_workout_files_and_folders_are_not_followed_outside_zwift() {
+    let folder = Folder::new("workouts-links");
+    put(&folder, &format!("{ACCOUNT}/own.zwo"), &steady("Own"));
+    put(&folder, "elsewhere/a.zwo", &steady("Outside"));
+    let link = std::os::unix::fs::symlink;
+    assert!(
+        link(
+            folder.file("elsewhere"),
+            folder.file(&format!("{ACCOUNT}/linked"))
+        )
+        .is_ok()
+    );
+    assert!(
+        link(
+            folder.file("elsewhere/a.zwo"),
+            folder.file(&format!("{ACCOUNT}/linked.zwo"))
+        )
+        .is_ok()
+    );
+    let rt = open(&folder);
+    let found = on_offer(&rt);
+    assert_eq!(found.folder().len(), 1);
+    assert_eq!(found.find("Outside"), None);
+}
+
+#[test]
 fn of_two_files_with_one_name_the_riders_own_is_found_over_a_downloaded_one() {
     let folder = Folder::new("workouts-twice");
     let short = workout("Twice", r#"<SteadyState Duration="60" Power="0.9"/>"#);

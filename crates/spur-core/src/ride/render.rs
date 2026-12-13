@@ -84,6 +84,8 @@ impl Ride {
             .and_then(|position| self.nudge(now, position));
         Snapshot {
             phase,
+            interval: None,
+            window_power: false,
             power: self.power.shown(now, self.config.power_shown),
             heart_rate,
             heart_zone,

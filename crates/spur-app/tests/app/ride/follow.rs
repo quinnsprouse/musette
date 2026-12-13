@@ -1,5 +1,6 @@
 mod asking;
 mod numbered;
+mod synced;
 
 use crate::support::Folder;
 use rune::Tx;
@@ -156,6 +157,33 @@ fn a_ride_joined_part_way_finds_its_workout_before_its_start_and_pause_lines() {
 }
 
 #[test]
+fn a_plan_arriving_after_the_log_preserves_pauses_and_does_not_restart_a_finished_ride() {
+    let folder = Folder::new("ride-follow-late");
+    let lines = [
+        (0, NAME_LINE),
+        (9, START_LINE),
+        (109, "PAUSE WORKOUT REQUEST"),
+        (159, "RESUME WORKOUT REQUEST"),
+        (200, "PAUSE WORKOUT REQUEST"),
+    ];
+    let from = ago(500);
+    folder.write("Log.txt", &log(from, &lines));
+    let mut overlay = reading(&folder);
+    let mut tx = Tx::default();
+    overlay.offer_workouts(SOURCE, listed(&[]), &mut tx);
+    assert_eq!(overlay.snapshot().phase, cannot_find(NAMED));
+    let plan = timed(NAMED);
+    overlay.offer_workouts(SOURCE, listed(&[(NAMED, &plan)]), &mut tx);
+    assert!(matches!(&overlay.snapshot().phase, Phase::Paused(view)
+        if view.block == 0 && (152..=160).contains(&view.block_left_shown_s)));
+    append(&folder, from.saturating_add(475), "Finished workout 'Test'");
+    let mut late = reading(&folder);
+    late.offer_workouts(SOURCE, listed(&[]), &mut tx);
+    late.offer_workouts(SOURCE, listed(&[(NAMED, &plan)]), &mut tx);
+    assert!(matches!(late.snapshot().phase, Phase::FreeRide(_)));
+}
+
+#[test]
 fn the_log_is_read_once_the_wait_is_over_even_if_no_list_came() {
     let folder = Folder::new("ride-follow-wait");
     folder.write("Log.txt", &log(ago(30), &[(0, NAME_LINE)]));
@@ -169,7 +197,7 @@ fn the_log_is_read_once_the_wait_is_over_even_if_no_list_came() {
 }
 
 #[test]
-fn a_named_workout_nothing_has_keeps_the_numbers_and_says_it_cannot_be_found() {
+fn an_unknown_workout_keeps_the_name_and_live_numbers() {
     let folder = Folder::new("ride-follow-unknown");
     folder.write("Log.txt", &log(ago(40), &[(0, NAME_LINE), (9, START_LINE)]));
     let mut overlay = reading(&folder);
@@ -187,7 +215,13 @@ fn a_named_workout_nothing_has_keeps_the_numbers_and_says_it_cannot_be_found() {
         | Phase::Finished(_)
         | Phase::FreeRide(_) => "",
     };
-    assert_eq!(said, "Can't find this workout");
+    assert_eq!(said, "No local workout file");
+    assert_eq!(
+        spur::app::ride::Face::of(overlay.snapshot())
+            .note
+            .as_deref(),
+        Some(NAMED)
+    );
     let power = Event::Reading {
         sensor: Sensor::Power,
         value: 180,

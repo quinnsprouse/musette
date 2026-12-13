@@ -1,8 +1,8 @@
 use super::pill::sheet::Sheet;
 use super::pill::words;
 use spur_core::clock_text::{ClockParts, MISSING, clock_parts};
-use spur_core::ride::{Certainty, Nudge, Phase, Shown, Snapshot};
-use spur_core::workout::Plan;
+use spur_core::ride::{Certainty, Nudge, NumbersOnly, Phase, Shown, Snapshot};
+use spur_core::workout::{NumbersOnlyReason, Plan};
 use spur_core::zone::Effort;
 
 // why: what the pill and the bar show, worked out from the snapshot alone; the view draws it, and the overlay compares it to decide whether to draw again.
@@ -17,7 +17,7 @@ pub struct Face {
     pub numbers: Option<(Number, Number)>,
     pub nudge: Option<Nudge>,
     // why: why a ride shows numbers only, in a few words after them.
-    pub note: Option<&'static str>,
+    pub note: Option<String>,
     // why: the open bar's contents; None while it is shut.
     pub bar: Option<Sheet>,
 }
@@ -140,9 +140,26 @@ impl Face {
     // why: the finish bar fills the workout's profile, which the snapshot no longer carries once the ride is done; the plan does, and it does not change while the bar shows.
     pub fn with_plan(snapshot: &Snapshot, plan: &Plan) -> Face {
         let phase = &snapshot.phase;
-        let (mark, lead) = mark_and_lead(phase);
+        let (mark, lead) = match snapshot.interval {
+            Some(interval) => (
+                if interval.paused {
+                    Mark::Paused
+                } else {
+                    Mark::Riding
+                },
+                Lead::Clock(Time::of(u64::from(interval.left_s))),
+            ),
+            None => mark_and_lead(phase),
+        };
         // why: with no Zwift the overlay is one line, as the ride model keeps it; a pause shows only that it is paused (the quiet-pill board).
         let numbers = match phase {
+            Phase::NumbersOnly(_)
+                if snapshot.interval.is_some_and(|interval| interval.paused)
+                    && snapshot.power == Shown::Missing
+                    && snapshot.heart_rate == Shown::Missing =>
+            {
+                None
+            }
             Phase::WaitingForZwift | Phase::Reconnecting | Phase::Connected | Phase::Paused(_) => {
                 None
             }
@@ -160,16 +177,7 @@ impl Face {
             | Phase::Reconnecting
             | Phase::Connected => false,
         };
-        let note = match phase {
-            Phase::NumbersOnly(why) => Some(words::numbers_only(why)),
-            Phase::Workout(_)
-            | Phase::Paused(_)
-            | Phase::FreeRide(_)
-            | Phase::Finished(_)
-            | Phase::WaitingForZwift
-            | Phase::Reconnecting
-            | Phase::Connected => None,
-        };
+        let note = note(snapshot);
         let bar = snapshot
             .bar
             .is_open()
@@ -186,5 +194,28 @@ impl Face {
             note,
             bar,
         }
+    }
+}
+
+fn note(snapshot: &Snapshot) -> Option<String> {
+    match &snapshot.phase {
+        Phase::NumbersOnly(why) => Some(match (snapshot.interval, why) {
+            (Some(interval), _) => format!("Target {} W", interval.target_watts),
+            (
+                None,
+                NumbersOnly::CannotFollow {
+                    name,
+                    reason: NumbersOnlyReason::NotFound,
+                },
+            ) => name.to_string(),
+            (None, _) => words::numbers_only(why).to_owned(),
+        }),
+        Phase::Workout(_)
+        | Phase::Paused(_)
+        | Phase::FreeRide(_)
+        | Phase::Finished(_)
+        | Phase::WaitingForZwift
+        | Phase::Reconnecting
+        | Phase::Connected => None,
     }
 }

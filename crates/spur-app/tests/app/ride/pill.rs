@@ -103,7 +103,7 @@ fn assert_story(story: &Fixture) {
         story.name
     );
     assert!(
-        face.note.is_none_or(|note| drawn(&rt, note)),
+        face.note.as_deref().is_none_or(|note| drawn(&rt, note)),
         "{} says why it shows numbers only",
         story.name
     );
