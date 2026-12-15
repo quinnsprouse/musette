@@ -7,10 +7,10 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-syn = { version = "=2.0.117", features = ["full", "visit"] }
-proc-macro2 = { version = "=1.0.106", features = ["span-locations"] }
+syn = { version = "=3.0.9", features = ["full", "visit"] }
+proc-macro2 = { version = "=1.0.107", features = ["span-locations"] }
 quote = "=1.0.47"
-toml = "=0.9.8"
+toml = "=1.2.0"
 serde_json.workspace = true
 
 [lints]
